@@ -16,7 +16,8 @@ AI-Native 개발 하네스 (원본: 바탕화면 `claude code setting`). 실패 
 - backend 테스트: `cd backend && venv/Scripts/python -m pytest Test -q` (전역 python은 fastapi 버전이 달라 실패)
 - 하네스 테스트: `python -m pytest .claude/hooks .github/scripts qa_evidence -q` (`browser` 마커는 기본 제외)
 - 린트 (바뀐 파일만): `python -m ruff check <파일>` · `python -m ruff format <파일>`
-- 타입: `python -m mypy .claude/hooks .github/scripts <그 밖에서 바뀐 파일>`
+- 타입: `python -m mypy .claude/hooks .github/scripts qa_evidence <그 밖에서 바뀐 파일>`
+- 루트 `pyproject.toml`의 `addopts`가 `eval`·`browser` 마커를 기본 제외한다 → 그 테스트는 `-m eval`/`-m browser`로 직접 고른다 (`-k`만 쓰면 조용히 빠짐)
 - 커밋 후 PR 전체 검사: `python .claude/hooks/gate.py check origin/main`
 
 ## 게이트 (훅이 강제)

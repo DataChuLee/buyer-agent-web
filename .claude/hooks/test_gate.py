@@ -400,6 +400,20 @@ def test_harness_change_runs_harness_tests(repo, monkeypatch):
     assert any("pytest" in c and ".claude/hooks" in c for c in commands)
 
 
+def test_qa_evidence_change_runs_its_tests_and_mypy(repo, monkeypatch):
+    # gate의 HARNESS_DIRS와 ci.yml의 하네스 테스트·mypy 대상이 같은 기준이어야 한다
+    qa = repo / "qa_evidence"
+    qa.mkdir()
+    (qa / "core.py").write_text("X = 1\n")
+    commands = [cmd for cmd, _ in _planned_with_fake_run(repo, monkeypatch)]
+    assert any("pytest" in c and "qa_evidence" in c for c in commands)
+    assert any("mypy" in c and "qa_evidence" in c for c in commands)
+    ci = (Path(gate.__file__).parents[2] / ".github/workflows/ci.yml").read_text(
+        encoding="utf-8"
+    )
+    assert all(d in ci for d in gate.HARNESS_DIRS)
+
+
 def _planned_with_fake_run(repo: Path, monkeypatch) -> list[tuple[str, list[str]]]:
     """git 호출은 진짜로, 검사 도구(python -m ...)는 성공한 척 기록만 한다."""
     calls: list[tuple[str, list[str]]] = []

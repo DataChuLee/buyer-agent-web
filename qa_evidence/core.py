@@ -1,9 +1,11 @@
 """Validate capture plans, execute bounded browser steps, and write evidence drafts.
 
-1/3: 시나리오 설정 검증. 촬영 실행·보고서 생성은 다음 PR (PR 크기 500줄 상한 때문에 분할).
+1/4 시나리오 설정 검증 · 2/4 촬영 실행·전후 비교 조건. 보고서 생성은 3/4 (PR 크기 500줄 상한 때문에 분할).
 """
 
 from dataclasses import dataclass
+from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any, cast
 from urllib.parse import urlsplit, urlunsplit
 
@@ -187,3 +189,84 @@ def unavailable(capture: Capture, error: str) -> CaptureResult:
         execution="failed",
         error_kind=error,
     )
+
+
+def capture_page(
+    page: Any, capture: Capture, screenshot_path: Path, browser_version: str
+) -> CaptureResult:
+    """Stop at the first failed step; never serialize input values or exception text."""
+    if screenshot_path.exists():
+        raise ValueError("기존 이미지를 덮어쓸 수 없습니다")
+    result = unavailable(capture, "navigation_failed")
+    result.browser_version = browser_version
+    try:
+        response = page.goto(capture.url, wait_until="domcontentloaded")
+    except Exception:
+        return result
+    result.execution, result.error_kind = "completed", None
+    result.http_status = response.status if response is not None else None
+    if response is not None and response.status >= 400:
+        result.execution, result.error_kind = "failed", "http_error"
+    else:
+        for index, step in enumerate(capture.steps, 1):
+            try:
+                if step.action == "fill":
+                    page.get_by_label(step.label, exact=True).fill(step.value)
+                elif step.action == "click":
+                    page.get_by_role(step.role, name=step.name, exact=True).click()
+                elif step.action == "reload":
+                    response = page.reload(wait_until="domcontentloaded")
+                    result.http_status = (
+                        response.status if response is not None else None
+                    )
+                    if result.http_status is not None and result.http_status >= 400:
+                        result.error_kind = "http_error"
+                        raise RuntimeError("HTTP response failed")
+                else:
+                    page.get_by_text(step.text, exact=True).wait_for(state="visible")
+                    result.completed_checks += 1
+            except Exception:
+                result.execution, result.failure_step = "failed", index
+                result.error_kind = result.error_kind or (
+                    "check_failed" if step.action == "expect_text" else "action_failed"
+                )
+                if step.action == "expect_text":
+                    result.checks = "failed"
+                break
+    if result.execution == "completed" and result.completed_checks:
+        result.checks = "passed"
+    result.actual_url = safe_url(page.url)
+    try:
+        page.screenshot(
+            path=str(screenshot_path),
+            full_page=True,
+            mask=[page.locator("input[type=password], input[type=email]")],
+        )
+        if not screenshot_path.is_file() or not screenshot_path.read_bytes().startswith(
+            b"\x89PNG\r\n\x1a\n"
+        ):
+            raise ValueError("PNG가 생성되지 않았습니다")
+        result.screenshot = screenshot_path.name
+        result.captured_at = datetime.now(timezone.utc).isoformat()
+    except Exception:
+        result.screenshot_error = "capture_failed"
+    return result
+
+
+def comparison(scenario: Scenario) -> dict[str, Any]:
+    pair = {c.phase: c for c in scenario.captures}
+    if not {"before", "after"} <= pair.keys():
+        return {"compatible": False, "reason": "수정 전후 쌍 없음"}
+    before, after = pair["before"], pair["after"]
+    compatible = (
+        before.viewport == after.viewport
+        and before.steps == after.steps
+        and (scenario.allow_url_difference or before.url == after.url)
+    )
+    return {
+        "compatible": compatible,
+        "url_difference_allowed": scenario.allow_url_difference,
+        "reason": "설정된 화면 크기·동작·입력·검사 정의 일치. 서비스 데이터 동일성은 별도 확인 필요"
+        if compatible
+        else "촬영 조건 차이: 동일 조건 비교로 해석하지 않음",
+    }
