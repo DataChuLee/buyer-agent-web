@@ -4,7 +4,6 @@ import re
 import unittest
 from pathlib import Path
 
-
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 NOTEBOOK_PATH = BACKEND_DIR / "Product_Search.ipynb"
 
@@ -25,6 +24,8 @@ def _cell_containing(text):
     raise AssertionError(f"Notebook code cell containing {text!r} not found")
 
 
+# 노트북은 .gitignore 대상(backend/*.ipynb)이라 CI에는 없다 → 로컬에서만 검사
+@unittest.skipUnless(NOTEBOOK_PATH.exists(), "Product_Search.ipynb 없음 (git 미추적)")
 class ProductSearchNotebookTest(unittest.TestCase):
     def test_lcel_parallel_tavily_cells_exist(self):
         code = "\n".join(_code_cells())
@@ -97,7 +98,9 @@ class ProductSearchNotebookTest(unittest.TestCase):
         parser_source = source.split("\n\nproduct_items = extract_product_items", 1)[0]
         namespace = {
             "re": re,
-            "_compact_spaces": lambda value: re.sub(r"\s+", " ", str(value or "")).strip(),
+            "_compact_spaces": lambda value: re.sub(
+                r"\s+", " ", str(value or "")
+            ).strip(),
             "_excerpt": lambda value, limit=320: str(value or "")[:limit],
         }
         exec(parser_source, namespace)
@@ -135,12 +138,16 @@ class ProductSearchNotebookTest(unittest.TestCase):
 
     def test_rule_based_filter_excludes_non_boots_and_extracts_series(self):
         parser_source = _cell_containing("def extract_product_items_from_candidate")
-        parser_source = parser_source.split("\n\nproduct_items = extract_product_items", 1)[0]
+        parser_source = parser_source.split(
+            "\n\nproduct_items = extract_product_items", 1
+        )[0]
         normalizer_source = _cell_containing("def normalize_product_item")
         normalizer_source = normalizer_source.split("\n\nnormalized_products", 1)[0]
         namespace = {
             "re": re,
-            "_compact_spaces": lambda value: re.sub(r"\s+", " ", str(value or "")).strip(),
+            "_compact_spaces": lambda value: re.sub(
+                r"\s+", " ", str(value or "")
+            ).strip(),
             "_excerpt": lambda value, limit=320: str(value or "")[:limit],
             "_extract_requested_price_range": lambda query: (100000, 199999),
             "_requested_brand_aliases": lambda query: ("\ub098\uc774\ud0a4", "nike"),
@@ -183,11 +190,15 @@ class ProductSearchNotebookTest(unittest.TestCase):
             },
         ]
 
-        filtered = namespace["filter_normalized_products"](items, "\ub098\uc774\ud0a4 10\ub9cc\uc6d0\ub300 AG \ucd95\uad6c\ud654")
+        filtered = namespace["filter_normalized_products"](
+            items, "\ub098\uc774\ud0a4 10\ub9cc\uc6d0\ub300 AG \ucd95\uad6c\ud654"
+        )
 
         self.assertEqual(len(filtered), 1)
         self.assertEqual(filtered[0]["surface"], "AG-PRO")
-        self.assertEqual(filtered[0]["series_name"], "\uba38\ud050\ub9ac\uc5bc \ubca0\uc774\ud37c 16")
+        self.assertEqual(
+            filtered[0]["series_name"], "\uba38\ud050\ub9ac\uc5bc \ubca0\uc774\ud37c 16"
+        )
         self.assertEqual(filtered[0]["sale_price"], 186000)
 
     def test_tavily_candidate_filter_uses_score_threshold_without_seller_top_k(self):
@@ -213,7 +224,9 @@ class ProductSearchNotebookTest(unittest.TestCase):
 
         self.assertIn("from Agent.product_search_agent import", code)
         self.assertIn("import importlib", code)
-        self.assertIn("import Agent.product_search_agent as product_search_agent_module", code)
+        self.assertIn(
+            "import Agent.product_search_agent as product_search_agent_module", code
+        )
         self.assertIn("importlib.reload(product_search_agent_module)", code)
         self.assertIn("build_product_search_pipeline_result", code)
         self.assertIn("run_product_search_pipeline", code)
