@@ -1,5 +1,7 @@
 # TODO
 
+- [x] `Test/test_product_search_notebook.py`: `Product_Search.ipynb`가 git 미추적(`backend/*.ipynb`)이라 CI에서 7개가 FileNotFoundError로 실패 → 노트북이 없으면 클래스 전체 skip (로컬에서는 그대로 검사)
+
 - [x] Added `benchmarks/measure_rag_embedding_cache.py`: an isolated retrieval benchmark that records uncached, cache-cold, and cache-warm mean/p50/p95 latency plus hit rate in JSON.
 - [x] Added `benchmarks/measure_rag_filter_compliance.py` and `measure_chat_stream_e2e.py`: separate structured-condition compliance from SSE first-event/completion latency, with JSON reports and explicit measurement scopes.
 - [x] `measure_chat_stream_e2e.py` can launch a temporary local uvicorn server with `FastAPI.loop_factory:selector_loop_factory`, avoiding the Windows Psycopg/ProactorEventLoop startup conflict before measuring SSE latency.

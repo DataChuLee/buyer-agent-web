@@ -1,7 +1,7 @@
 """검증 게이트 훅. 재시도 횟수를 모델의 말이 아니라 파일(.claude/state/gate.json)로 센다.
 
 모드 (settings.json에서 첫 인자로 지정):
-  stop        Stop: 바뀐 .py가 있으면 pytest·ruff·mypy·TODO 검사. 실패 시 2회까지 되돌려 보내고 3번째에 멈춤
+  stop        Stop: 바뀐 .py·backend/requirements.txt가 있으면 pytest·ruff·mypy·TODO 검사. 실패 시 2회까지 되돌려 보내고 3번째에 멈춤
   check [ref] stop과 같은 검사를 지금 바로 실행해 결과만 출력 (카운터 안 건드림). 기본은 마지막 커밋 대비라
               커밋 후에는 대상이 없다 → ship은 `check origin/main`으로 그 사이 커밋까지 검사 (ref가 없으면 실패)
   reset       UserPromptExpansion(/gate-reset): 사람이 직접 입력했을 때만 재시도 횟수 초기화
@@ -27,6 +27,7 @@ DEADLINE_SECONDS = 570
 BACKEND = "backend"
 BACKEND_TESTS = "backend/Test"
 BACKEND_TODO = "backend/TODO.md"
+BACKEND_REQUIREMENTS = "backend/requirements.txt"
 HARNESS_DIRS = (".claude/hooks", ".github/scripts")
 
 
@@ -38,6 +39,11 @@ def _reviewable(name: str) -> bool:
         name.endswith(".py")
         or name.startswith((".claude/", ".github/workflows/"))
         or name == "pyproject.toml"
+        # 이 저장소 전용: 공급망(requirements), Vercel 배포 대상(frontend), 에이전트 지시문(CLAUDE.md)
+        or name == BACKEND_REQUIREMENTS
+        or name.startswith("frontend/")
+        # backend는 `Claude.md`(대소문자 혼합)·`AGENTS.md`를 쓴다
+        or name.lower().endswith(("claude.md", "agents.md"))
     )
 
 
@@ -105,6 +111,11 @@ def _todo_failures(files: list[str]) -> list[tuple[str, str]]:
     return []
 
 
+def _needs_checks(files: list[str]) -> bool:
+    """검사할 변경이 있는가: .py, 또는 backend 의존성(설치가 바뀌면 테스트가 깨질 수 있음)."""
+    return any(f.endswith(".py") or f == BACKEND_REQUIREMENTS for f in files)
+
+
 def changed_py(root: Path, files: list[str]) -> list[str]:
     """바뀐 .py 중 지금 존재하는 것. 기존 코드의 위반은 건드린 파일만 검사한다 (전체 검사 X)."""
     return [f for f in files if f.endswith(".py") and (root / f).exists()]
@@ -132,7 +143,7 @@ def run_checks(root: Path, files: list[str]) -> list[tuple[str, str]]:
     checks: list[tuple[str, list[str], Path]] = []
     py_files = changed_py(root, files)
     # 테스트 트리거는 삭제된 .py도 포함 (모듈 삭제로 깨진 import를 놓치지 않게). ruff·mypy 인자는 py_files만
-    touched = [f for f in files if f.endswith(".py")]
+    touched = [f for f in files if f.endswith(".py") or f == BACKEND_REQUIREMENTS]
     if (
         any(f.startswith(BACKEND + "/") for f in touched)
         and (root / BACKEND_TESTS).is_dir()
@@ -218,7 +229,7 @@ def stop(payload: dict, root: Path) -> dict | None:
     """Stop 훅 응답(JSON). None이면 그대로 멈춰도 됨."""
     session = str(payload.get("session_id", "unknown"))
     files = changed_files(root)
-    if not any(f.endswith(".py") for f in files):
+    if not _needs_checks(files):
         return None
     state = load_state(root)
     entry = state.setdefault(session, {"attempts": 0, "passed_hash": None})
@@ -356,8 +367,8 @@ def check(root: Path, base: str | None) -> int:
         print(f"[gate] 기준 ref를 찾을 수 없음: {base} (origin/main 을 쓰세요)")
         return 1
     files = changed_files(root, base)
-    if not any(f.endswith(".py") for f in files):
-        print("[gate] 검사 대상 없음 (바뀐 .py 없음)")
+    if not _needs_checks(files):
+        print("[gate] 검사 대상 없음 (바뀐 .py·requirements 없음)")
         return 0
     failures = run_checks(root, files)
     for name, out in failures:

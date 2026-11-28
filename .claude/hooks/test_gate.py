@@ -446,6 +446,29 @@ def test_check_base_includes_committed_changes(repo, capsys):
     assert "대상 없음" in capsys.readouterr().out
 
 
+def test_requirements_change_runs_backend_tests(repo, monkeypatch):
+    (repo / "backend" / "requirements.txt").write_text("pytest\n")
+    commands = [cmd for cmd, _ in _planned_with_fake_run(repo, monkeypatch)]
+    assert any("pytest" in c and "Test" in c for c in commands)
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "backend/requirements.txt",
+        "frontend/app/page.tsx",
+        "CLAUDE.md",
+        "backend/Claude.md",
+        "backend/AGENTS.md",
+    ],
+)
+def test_repo_specific_paths_need_review(repo, name):
+    path = repo / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("x\n")
+    assert not gate.review_matches(repo)
+
+
 def test_check_with_unknown_base_fails(repo, capsys):
     assert gate.check(repo, "no-such-ref") == 1
     assert "찾을 수 없음" in capsys.readouterr().out

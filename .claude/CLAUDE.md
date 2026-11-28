@@ -20,13 +20,14 @@ AI-Native 개발 하네스 (원본: 바탕화면 `claude code setting`). 실패 
 - 커밋 후 PR 전체 검사: `python .claude/hooks/gate.py check origin/main`
 
 ## 게이트 (훅이 강제)
-- 응답 종료 시, 마지막 커밋 대비 바뀐 .py가 있으면:
-  - backend .py → backend 테스트 · `.claude/hooks`·`.github/scripts` .py → 하네스 테스트
+- 응답 종료 시, 마지막 커밋 대비 바뀐 .py 또는 `backend/requirements.txt`가 있으면:
+  - backend .py 또는 `backend/requirements.txt` → backend 테스트 · `.claude/hooks`·`.github/scripts` .py → 하네스 테스트
   - ruff check·format은 바뀐 .py만, mypy는 하네스 폴더 전체 + 바뀐 .py (기존 코드 위반은 그 파일을 건드릴 때 고친다)
   - 삭제된 .py도 해당 테스트를 깨운다. 전체 제한 570초 (Stop 훅 timeout 600초)
   - backend 코드(Test 제외)가 바뀌면 `backend/TODO.md` 갱신 필수
   - 실패하면 최대 2회 재시도 후 멈춤
-- 커밋 시: reviewer가 본 코드와 지금 코드가 같아야 함
+- 커밋 시: reviewer가 본 코드와 지금 코드가 같아야 함 (대상: .py, `.claude/`, 워크플로, pyproject, `backend/requirements.txt`, `frontend/`, `CLAUDE.md`·`Claude.md`·`AGENTS.md`)
+- guard는 문자열 휴리스틱이라 우회 가능 → 최종 방어선은 Ruleset `main`과 사람 머지
 - 상태·로그: `.claude/state/` (gate.json, review.json, gate-log.jsonl) · 요약 `python .claude/hooks/observe.py`
 
 ## 실패 환류 (docs/LEARNING.md)

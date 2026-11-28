@@ -15,5 +15,16 @@
 - 남은 것(사람): Secret `CLAUDE_CODE_OAUTH_TOKEN`, 첫 CI 통과 후 required check `check` 추가
 - 확인(읽기 전용): `gh api repos/DataChuLee/buyer-agent-web/rules/branches/main`
 
+## 알려진 한계 (PR #3 claude-review 지적, 원본 하네스에도 있음)
+- guard는 명령줄 문자열을 보는 휴리스틱이다. `$(git push ...)`·`eval "..."`·서브셸·`python -c`의 os.environ 등은 통과한다. **최종 방어선은 Ruleset `main`과 사람 머지**
+- requirements가 바뀌어도 로컬 venv는 자동 재설치되지 않는다 → 실제 설치 검증은 CI 몫
+- ci.yml PR 크기 계산의 `endswith("CLAUDE.md")`가 대소문자를 구분해 `backend/**/Claude.md`를 사람용 문서로 센다 (후속 이슈)
+- 그 밖의 설계 지적(agent-fix 지시 댓글 선택을 모델에 맡김, 리뷰 시 PR head의 `.claude/` 설정 사용, `id-token: write`, CODEOWNERS 없음 등)은 후속 이슈로 분리
+
 ## 실패와 해결
-- (없음)
+- **PR #3 첫 CI**:
+  - `test_product_search_notebook.py` 7개가 git 미추적 노트북(`backend/*.ipynb`)을 읽어 실패 → 노트북이 없으면 skip
+  - `requirements.txt`의 Linux 설치와 나머지 backend 테스트(165개)는 `.env` 없이 통과
+- **PR #3 claude-review의 결과 확인 단계 실패**: 판정 스크립트를 기본 브랜치에서 가져오는데 main에 아직 없다. 하네스를 처음 들이는 PR에서만 생기는 문제
+- **이식 빈틈**: `backend/requirements.txt`·`frontend/`·`CLAUDE.md`가 리뷰 대상이 아니었고, requirements만 바뀌면 테스트도 돌지 않았다 → `_reviewable`·`_needs_checks`에 추가
+- **PR #3 크기 예외(사용자 결정)**: 하네스 전체(약 4,300줄)를 처음 들이는 PR이라 500줄 상한을 이번만 예외로 한다. 쪼개면 서로 의존하는 PR이 9개 넘게 생기고 중간 상태에서 훅이 깨질 위험이 있다
