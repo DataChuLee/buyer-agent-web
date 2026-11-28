@@ -259,19 +259,25 @@ def test_initial_http_error_skips_steps_but_keeps_the_screenshot(tmp_path):
     assert result.screenshot  # 오류 화면 자체는 증거로 남긴다
 
 
+class BrokenLocator(FakeLocator):
+    def fill(self, value):
+        raise RuntimeError(SECRET)
+
+    def click(self):
+        raise RuntimeError(SECRET)
+
+
+def failing_action_page(action: str = "click") -> FakePage:
+    """fill 또는 click이 예외(비밀 문구 포함)를 내는 페이지."""
+    page = FakePage()
+    getter = "get_by_label" if action == "fill" else "get_by_role"
+    setattr(page, getter, lambda *a, **k: BrokenLocator(page, action, a))
+    return page
+
+
 @pytest.mark.parametrize("failing", ["fill", "click"])
 def test_action_failure_is_classified_and_stops_later_steps(tmp_path, failing):
-    page = FakePage()
-
-    class Broken(FakeLocator):
-        def fill(self, value):
-            raise RuntimeError(SECRET)
-
-        def click(self):
-            raise RuntimeError(SECRET)
-
-    getter = "get_by_label" if failing == "fill" else "get_by_role"
-    setattr(page, getter, lambda *a, **k: Broken(page, failing, a))
+    page = failing_action_page(failing)
     first = (
         {"action": "fill", "label": "Memo", "value": "x"}
         if failing == "fill"
@@ -292,17 +298,13 @@ def test_action_failure_is_classified_and_stops_later_steps(tmp_path, failing):
 def test_check_passed_then_action_failed_is_not_reported_as_passed(tmp_path):
     # 의도된 의미: 실행이 실패하면 앞선 검사가 통과했어도 checks는 'passed'가 아니다.
     # 통과한 검사 수(completed_checks)는 그대로 남겨 보고서에 '실행 실패 · 통과한 검사 1개'로 보인다 (3/4)
-    page = FakePage()
-    page.get_by_role = lambda *a, **k: SimpleNamespace(
-        click=lambda: (_ for _ in ()).throw(RuntimeError(SECRET))
-    )
     data = scenario_data(
         [
             {"action": "expect_text", "text": "Ready"},
             {"action": "click", "role": "button", "name": "Save"},
         ]
     )
-    _, result = capture(tmp_path, data, page)
+    _, result = capture(tmp_path, data, failing_action_page())
     assert (result.execution, result.checks, result.completed_checks) == (
         "failed",
         "not_run",
