@@ -44,7 +44,7 @@ jobs:
         working-directory: backend
         run: python -m pytest Test -q -p no:cacheprovider -m "not eval and not browser"
       - name: 하네스 테스트
-        run: python -m pytest .claude/hooks .github/scripts -q -p no:cacheprovider
+        run: python -m pytest .claude/hooks .github/scripts qa_evidence -q -p no:cacheprovider
       - name: PR에서 바뀐 .py (기존 코드 위반은 건드린 파일만 검사 — 로컬 gate.py와 같은 기준)
         env:
           GH_TOKEN: ${{ github.token }}
@@ -61,8 +61,8 @@ jobs:
       - name: mypy (하네스 폴더 + 그 밖에서 바뀐 파일)
         run: |
           # 하네스 폴더 안 파일을 폴더와 함께 넘기면 'Duplicate module' 오류 → 빼고 넘긴다 (gate.py mypy_targets와 같은 기준)
-          grep -v -e '^\.claude/hooks/' -e '^\.github/scripts/' "$RUNNER_TEMP/changed_py.txt" > "$RUNNER_TEMP/mypy_extra.txt" || true
-          xargs -d '\n' python -m mypy .claude/hooks .github/scripts < "$RUNNER_TEMP/mypy_extra.txt"
+          grep -v -e '^\.claude/hooks/' -e '^\.github/scripts/' -e '^qa_evidence/' "$RUNNER_TEMP/changed_py.txt" > "$RUNNER_TEMP/mypy_extra.txt" || true
+          xargs -d '\n' python -m mypy .claude/hooks .github/scripts qa_evidence < "$RUNNER_TEMP/mypy_extra.txt"
       - name: actionlint (워크플로 문법·shellcheck)
         env:
           V: 1.7.12

@@ -14,14 +14,14 @@ AI-Native 개발 하네스 (원본: 바탕화면 `claude code setting`). 실패 
 ## 명령
 - 게이트와 같은 검사 한 번에: `python .claude/hooks/gate.py check`
 - backend 테스트: `cd backend && venv/Scripts/python -m pytest Test -q` (전역 python은 fastapi 버전이 달라 실패)
-- 하네스 테스트: `python -m pytest .claude/hooks .github/scripts -q`
+- 하네스 테스트: `python -m pytest .claude/hooks .github/scripts qa_evidence -q` (`browser` 마커는 기본 제외)
 - 린트 (바뀐 파일만): `python -m ruff check <파일>` · `python -m ruff format <파일>`
 - 타입: `python -m mypy .claude/hooks .github/scripts <그 밖에서 바뀐 파일>`
 - 커밋 후 PR 전체 검사: `python .claude/hooks/gate.py check origin/main`
 
 ## 게이트 (훅이 강제)
 - 응답 종료 시, 마지막 커밋 대비 바뀐 .py 또는 `backend/requirements.txt`가 있으면:
-  - backend .py 또는 `backend/requirements.txt` → backend 테스트 · `.claude/hooks`·`.github/scripts` .py → 하네스 테스트
+  - backend .py 또는 `backend/requirements.txt` → backend 테스트 · `.claude/hooks`·`.github/scripts`·`qa_evidence` .py → 하네스 테스트
   - ruff check·format은 바뀐 .py만, mypy는 하네스 폴더 전체 + 바뀐 .py (기존 코드 위반은 그 파일을 건드릴 때 고친다)
   - 삭제된 .py도 해당 테스트를 깨운다. 전체 제한 570초 (Stop 훅 timeout 600초)
   - backend 코드(Test 제외)가 바뀌면 `backend/TODO.md` 갱신 필수

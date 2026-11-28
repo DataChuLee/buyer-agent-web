@@ -28,7 +28,8 @@ BACKEND = "backend"
 BACKEND_TESTS = "backend/Test"
 BACKEND_TODO = "backend/TODO.md"
 BACKEND_REQUIREMENTS = "backend/requirements.txt"
-HARNESS_DIRS = (".claude/hooks", ".github/scripts")
+# 전역 python으로 테스트·mypy를 돌리는 폴더 (하네스 + QA 캡처 도구)
+HARNESS_DIRS = (".claude/hooks", ".github/scripts", "qa_evidence")
 
 
 def _reviewable(name: str) -> bool:

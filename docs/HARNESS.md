@@ -7,12 +7,14 @@
 - TODO 검사는 `backend/TODO.md` 하나로
 - CI 워크플로: Python 3.11, `backend/requirements.txt` 설치, ci는 backend 테스트 + 하네스 테스트 + PR에서 바뀐 .py만 ruff·mypy
 - 기존 `buyer-search.yml`의 action을 커밋 SHA로 고정 (`test_workflows.py` 공급망 규칙)
-- 제외: `qa-evidence`(원본 `src/qa_evidence` 패키지 필요), `scaffold`(새 프로젝트용), 플러그인 설정
+- 제외: `scaffold`(새 프로젝트용), 플러그인 설정
+- QA 캡처(`qa_evidence`)는 나중에 3개 PR로 나눠 이식 (`docs/specs/qa-evidence.md`)
 
 ## 저장소 설정 (2026-11-28, 사용자 승인으로 이번 1회 에이전트가 대신 설정)
 - 라벨 `agent:spec`·`agent:build` 생성, Actions의 PR 생성 허용(`can_approve_pull_request_reviews`)
 - Ruleset `main` (id 28286076): 삭제·force push 금지, PR 필수(승인 0), Bypass 없음. guard.py는 바꾸지 않고 1회용 스크립트로 생성
-- 남은 것(사람): Secret `CLAUDE_CODE_OAUTH_TOKEN`, 첫 CI 통과 후 required check `check` 추가
+- Secret `CLAUDE_CODE_OAUTH_TOKEN`: 사용자가 직접 등록 (PR #3에서 claude-review 댓글로 동작 확인)
+- PR #3 머지 후 required check `check`(GitHub Actions 앱 15368로 고정)를 같은 Ruleset에 추가 — 사용자 승인으로 1회용 스크립트 사용
 - 확인(읽기 전용): `gh api repos/DataChuLee/buyer-agent-web/rules/branches/main`
 
 ## 알려진 한계 (PR #3 claude-review 지적, 원본 하네스에도 있음)
