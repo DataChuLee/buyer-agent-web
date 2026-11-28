@@ -240,6 +240,11 @@ def capture_page(
         result.checks = "passed"
     result.actual_url = safe_url(page.url)
     try:
+        # 스크롤된 채 전체 페이지를 찍으면 고정 메뉴가 중간에 그려진다 (이슈 #9). 도구 고정 스크립트, 시나리오 입력 아님
+        page.evaluate("window.scrollTo(0, 0)")
+    except Exception:
+        pass  # 스크롤 실패는 촬영을 막지 않는다
+    try:
         page.screenshot(
             path=str(screenshot_path),
             full_page=True,
