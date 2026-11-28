@@ -115,7 +115,10 @@ def test_executes_authorized_steps_and_counts_successful_checks(tmp_path):
     )
     assert result.failure_step is None
     assert (tmp_path / result.screenshot).read_bytes().startswith(PNG)
-    assert page.masks
+    # 비밀번호·이메일 입력란을 가리는 locator가 실제로 mask에 들어갔는지 (빈 목록 여부만 보지 않음)
+    assert [(m.kind, m.value) for m in page.masks] == [
+        ("mask", "input[type=password], input[type=email]")
+    ]
 
 
 @pytest.mark.parametrize("screenshot_error", [False, True])
@@ -142,6 +145,7 @@ def test_assertion_failure_stops_steps_and_records_screenshot_failure_separately
     else:
         assert (tmp_path / result.screenshot).is_file()
         assert result.screenshot_error is None
+    assert SECRET not in repr(result)  # 예외 문구가 결과에 남지 않음
 
 
 def test_second_failed_check_cannot_be_reported_as_passed(tmp_path):
@@ -234,3 +238,73 @@ def test_comparison_requires_matching_inputs_and_viewports(
 
 def test_comparison_without_before_after_pair_is_incompatible():
     assert comparison(parse_scenario(scenario_data()))["compatible"] is False
+
+
+def test_initial_http_error_skips_steps_but_keeps_the_screenshot(tmp_path):
+    page = FakePage()
+
+    def goto(url, **kwargs):
+        page.url = url
+        return SimpleNamespace(status=404)
+
+    page.goto = goto
+    data = scenario_data([{"action": "click", "role": "button", "name": "Save"}])
+    _, result = capture(tmp_path, data, page)
+    assert (result.execution, result.error_kind, result.http_status) == (
+        "failed",
+        "http_error",
+        404,
+    )
+    assert not any(event[0] == "click" for event in page.events)
+    assert result.screenshot  # 오류 화면 자체는 증거로 남긴다
+
+
+@pytest.mark.parametrize("failing", ["fill", "click"])
+def test_action_failure_is_classified_and_stops_later_steps(tmp_path, failing):
+    page = FakePage()
+
+    class Broken(FakeLocator):
+        def fill(self, value):
+            raise RuntimeError(SECRET)
+
+        def click(self):
+            raise RuntimeError(SECRET)
+
+    getter = "get_by_label" if failing == "fill" else "get_by_role"
+    setattr(page, getter, lambda *a, **k: Broken(page, failing, a))
+    first = (
+        {"action": "fill", "label": "Memo", "value": "x"}
+        if failing == "fill"
+        else {"action": "click", "role": "button", "name": "Save"}
+    )
+    data = scenario_data([first, {"action": "expect_text", "text": "Saved"}])
+    _, result = capture(tmp_path, data, page)
+    assert (result.execution, result.error_kind, result.failure_step) == (
+        "failed",
+        "action_failed",
+        1,
+    )
+    assert result.checks == "not_run"
+    assert not any(event[0] == "expect_text" for event in page.events)
+    assert SECRET not in repr(result)
+
+
+def test_check_passed_then_action_failed_is_not_reported_as_passed(tmp_path):
+    # 의도된 의미: 실행이 실패하면 앞선 검사가 통과했어도 checks는 'passed'가 아니다.
+    # 통과한 검사 수(completed_checks)는 그대로 남겨 보고서에 '실행 실패 · 통과한 검사 1개'로 보인다 (3/4)
+    page = FakePage()
+    page.get_by_role = lambda *a, **k: SimpleNamespace(
+        click=lambda: (_ for _ in ()).throw(RuntimeError(SECRET))
+    )
+    data = scenario_data(
+        [
+            {"action": "expect_text", "text": "Ready"},
+            {"action": "click", "role": "button", "name": "Save"},
+        ]
+    )
+    _, result = capture(tmp_path, data, page)
+    assert (result.execution, result.checks, result.completed_checks) == (
+        "failed",
+        "not_run",
+        1,
+    )

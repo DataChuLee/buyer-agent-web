@@ -107,6 +107,21 @@ def test_rejects_out_of_range_settings(key, value):
         parse_scenario(data)
 
 
+@pytest.mark.parametrize(
+    "key, value",
+    [
+        ("viewport", {"width": 200, "height": 4096}),
+        ("timeout_ms", 100),
+        ("timeout_ms", 60000),
+        ("title", "x" * 10000),
+    ],
+)
+def test_accepts_settings_on_the_allowed_boundary(key, value):
+    data = scenario_data()
+    data[key] = value
+    assert parse_scenario(data).captures
+
+
 def test_rejects_more_than_100_steps():
     with pytest.raises(ValueError):
         parse_scenario(scenario_data(steps=[{"action": "reload"}] * 101))

@@ -411,7 +411,16 @@ def test_qa_evidence_change_runs_its_tests_and_mypy(repo, monkeypatch):
     ci = (Path(gate.__file__).parents[2] / ".github/workflows/ci.yml").read_text(
         encoding="utf-8"
     )
-    assert all(d in ci for d in gate.HARNESS_DIRS)
+    # 주석이 아니라 실제 실행 줄(하네스 pytest, mypy)에 각 폴더가 있어야 한다
+    run_lines = [
+        line.strip()
+        for line in ci.splitlines()
+        if not line.strip().startswith("#")
+        and ("python -m pytest" in line or "python -m mypy" in line)
+        and ".claude/hooks" in line
+    ]
+    assert len(run_lines) == 2, run_lines
+    assert all(d in line for line in run_lines for d in gate.HARNESS_DIRS)
 
 
 def _planned_with_fake_run(repo: Path, monkeypatch) -> list[tuple[str, list[str]]]:

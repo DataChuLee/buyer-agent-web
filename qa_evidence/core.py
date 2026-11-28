@@ -1,9 +1,12 @@
 """Validate capture plans, execute bounded browser steps, and write evidence drafts.
 
-1/4 시나리오 설정 검증 · 2/4 촬영 실행·전후 비교 조건. 보고서 생성은 3/4 (PR 크기 500줄 상한 때문에 분할).
+이식(PR 크기 500줄 상한 때문에 분할): 1/4 설정 검증 · 2/4 촬영 실행·비교 조건 · 3/4 보고서·증거 묶음.
+CLI(__main__)는 4/4. 호출자가 page의 기본 제한 시간과 화면 크기를 설정해야 한다 (capture_page는 받지 않음).
 """
 
-from dataclasses import dataclass
+import html
+import json
+from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, cast
@@ -270,3 +273,165 @@ def comparison(scenario: Scenario) -> dict[str, Any]:
         if compatible
         else "촬영 조건 차이: 동일 조건 비교로 해석하지 않음",
     }
+
+
+def _md(value: str) -> str:
+    value = html.escape(value).replace("\n", " ").replace("\r", " ")
+    for char in "\\`|[]!*_":
+        value = value.replace(char, "\\" + char)
+    return value
+
+
+def step_records(capture: Capture, result: CaptureResult) -> list[dict[str, Any]]:
+    """Keep reproducible actions and assertions, but exclude entered values."""
+    values = sorted(
+        {step.value for step in capture.steps if step.action == "fill" and step.value},
+        key=len,
+        reverse=True,
+    )
+
+    def redact(text: str) -> str:
+        for value in values:
+            text = text.replace(value, "[입력값 제외]")
+        return text
+
+    records = []
+    for index, step in enumerate(capture.steps, 1):
+        executed = result.execution == "completed" or (
+            result.failure_step is not None and index < result.failure_step
+        )
+        status = (
+            ("passed" if step.action == "expect_text" else "completed")
+            if executed
+            else ("failed" if index == result.failure_step else "not_run")
+        )
+        target = (
+            step.label
+            if step.action == "fill"
+            else f"{step.role} / {step.name}"
+            if step.action == "click"
+            else "현재 페이지"
+            if step.action == "reload"
+            else "표시 텍스트"
+        )
+        records.append(
+            {
+                "number": index,
+                "action": step.action,
+                "target": redact(target),
+                "expectation": redact(step.text),
+                "status": status,
+            }
+        )
+    return records
+
+
+def render_report(scenario: Scenario, results: list[CaptureResult], kind: str) -> str:
+    selected = [r for r in results if kind == "pr" or r.phase != "after"]
+    lines = [
+        f"### {_md(scenario.title)}",
+        "",
+        "로컬 증거 초안 · GitHub 미첨부. 아래 설명·서비스 버전은 사용자 입력이며 도구가 사실 여부를 확인한 것은 아닙니다.",
+        "",
+    ]
+    if kind == "pr":
+        lines.extend([_md(comparison(scenario)["reason"]), ""])
+    if not selected:
+        lines.extend(
+            [
+                "문제 화면은 미확보입니다. 수정 후 자료만으로 문제 재현을 주장하지 않습니다.",
+                "",
+            ]
+        )
+    labels = {"before": "수정 전", "after": "수정 후", "error": "오류 재현"}
+    checks = {
+        "not_run": "기능 미검증",
+        "passed": "정의된 기능 검사 통과",
+        "failed": "기능 검사 실패",
+    }
+    for result in selected:
+        lines.extend(
+            [
+                f"**{labels[result.phase]}** — {_md(result.description)}",
+                "",
+                f"{checks[result.checks]} · 실행 {'완료' if result.execution == 'completed' else '실패'} · 통과한 검사 {result.completed_checks}개",
+                "",
+                "| 촬영 조건 | 값 |",
+                "|---|---|",
+                f"| 서비스 버전 (입력) | {_md(result.declared_version)} |",
+                f"| 촬영 시점 주소 (관찰, 쿼리 제외) | {_md(result.actual_url)} |",
+                f"| 화면 크기 | {result.viewport[0]} × {result.viewport[1]} |",
+                f"| Chromium (관찰) | {_md(result.browser_version)} |",
+                f"| 촬영 시각 (UTC) | {result.captured_at or '촬영 미확보'} |",
+                "",
+            ]
+        )
+        if result.error_kind:
+            lines.extend(
+                [
+                    f"실패 단계: {result.failure_step or '접속/시작'} · 분류: {result.error_kind}",
+                    "",
+                ]
+            )
+        capture = next(c for c in scenario.captures if c.phase == result.phase)
+        records = step_records(capture, result)
+        if records:
+            lines.extend(["재현 동작과 검사 (입력값 제외):", ""])
+            for record in records:
+                detail = (
+                    f" — 기대: {_md(record['expectation'])}"
+                    if record["expectation"]
+                    else ""
+                )
+                lines.append(
+                    f"{record['number']}. {record['action']} · {_md(record['target'])}{detail} · {record['status']}"
+                )
+            lines.append("")
+        if result.screenshot:
+            lines.extend([f"![{labels[result.phase]} 화면](./{result.screenshot})", ""])
+        else:
+            lines.extend(
+                ["증거 이미지 미확보. 촬영 실패를 기능 정상으로 해석하지 않습니다.", ""]
+            )
+    return "\n".join(lines)
+
+
+def write_bundle(
+    scenario: Scenario, results: list[CaptureResult], output: Path
+) -> None:
+    """Write only drafts backed by real local PNGs. No GitHub API is called."""
+    if [r.phase for r in results] != [c.phase for c in scenario.captures]:
+        raise ValueError("시나리오와 실행 결과가 일치하지 않습니다")
+    for result in results:
+        if result.screenshot:
+            image = output / result.screenshot
+            if (
+                result.screenshot != f"{result.phase}.png"
+                or image.is_symlink()
+                or not image.is_file()
+                or not image.read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+            ):
+                raise ValueError("실제 PNG 파일을 확인할 수 없습니다")
+    manifest = {
+        "title": scenario.title,
+        "publication": "not_uploaded",
+        "comparison": comparison(scenario),
+        "results": [
+            {**asdict(r), "steps": step_records(c, r)}
+            for c, r in zip(scenario.captures, results, strict=True)
+        ],
+    }
+    attachments = {
+        "publication": "not_uploaded",
+        "files": [r.screenshot for r in results if r.screenshot],
+        "issue": [r.screenshot for r in results if r.screenshot and r.phase != "after"],
+        "pr": [r.screenshot for r in results if r.screenshot],
+    }
+    for name, value in [("manifest.json", manifest), ("attachments.json", attachments)]:
+        (output / name).write_text(
+            json.dumps(value, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+    for kind in ("issue", "pr"):
+        (output / f"{kind}-evidence.md").write_text(
+            render_report(scenario, results, kind), encoding="utf-8"
+        )
