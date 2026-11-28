@@ -122,6 +122,14 @@ def test_accepts_settings_on_the_allowed_boundary(key, value):
     assert parse_scenario(data).captures
 
 
+def test_rejects_text_that_cannot_be_written_as_utf8():
+    # 짝 없는 서로게이트는 길이·공백 검사를 통과하지만 기록 파일을 쓰는 도중 실패한다 (PR #11 후속 리뷰)
+    data = scenario_data()
+    data["title"] = "t\ud800"
+    with pytest.raises(ValueError):
+        parse_scenario(data)
+
+
 def test_rejects_more_than_100_steps():
     with pytest.raises(ValueError):
         parse_scenario(scenario_data(steps=[{"action": "reload"}] * 101))

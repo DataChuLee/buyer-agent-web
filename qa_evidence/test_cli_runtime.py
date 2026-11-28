@@ -131,6 +131,22 @@ def test_write_failure_says_partial_files_may_remain(monkeypatch, tmp_path, caps
     assert "일부 파일" in message and "설정" not in message
 
 
+def test_inconsistent_result_is_not_reported_as_write_failure(
+    monkeypatch, tmp_path, capsys
+):
+    # write_bundle의 ValueError는 쓰기 전 검사(결과 불일치·PNG 미생성)다. 디스크 쓰기 실패로 안내하면 원인이 어긋난다
+    install_fake_playwright(monkeypatch, FakeBrowser())
+
+    def inconsistent(*_args):
+        raise ValueError("실제 PNG 파일을 확인할 수 없습니다")
+
+    monkeypatch.setattr(cli, "write_bundle", inconsistent)
+    assert _main(monkeypatch, _config(tmp_path), "--output", tmp_path / "out") == 2
+    message = capsys.readouterr().out
+    assert "쓰지 못했습니다" not in message
+    assert "결과" in message and "이미지" in message
+
+
 def test_existing_folder_and_bad_config_have_distinct_messages(
     monkeypatch, tmp_path, capsys
 ):

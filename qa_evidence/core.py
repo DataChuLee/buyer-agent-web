@@ -92,6 +92,11 @@ def safe_url(value: str) -> str:
 
 
 def parse_scenario(value: object) -> Scenario:
+    # 짝 없는 서로게이트 등은 다른 검사를 통과한 뒤 기록 파일을 쓰는 도중 실패한다 → 입력 경계에서 거부
+    try:
+        json.dumps(value, ensure_ascii=False).encode("utf-8")
+    except UnicodeEncodeError:
+        raise ValueError("UTF-8로 쓸 수 없는 문자가 있습니다") from None
     data = _mapping(
         value,
         {
