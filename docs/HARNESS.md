@@ -8,7 +8,8 @@
 - CI 워크플로: Python 3.11, `backend/requirements.txt` 설치, ci는 backend 테스트 + 하네스 테스트 + PR에서 바뀐 .py만 ruff·mypy
 - 기존 `buyer-search.yml`의 action을 커밋 SHA로 고정 (`test_workflows.py` 공급망 규칙)
 - 제외: `scaffold`(새 프로젝트용), 플러그인 설정
-- QA 캡처(`qa_evidence`)는 나중에 3개 PR로 나눠 이식 (`docs/specs/qa-evidence.md`)
+- QA 캡처(`qa_evidence`)는 PR 500줄 상한 때문에 4개 PR(#5·#6·#7·4/4)로 나눠 이식 (`docs/specs/qa-evidence.md`). 원본 데모 화면과 그 테스트는 제외
+  - 실제 Chromium 테스트(`-m browser`)는 로컬에서만 돌리고 게이트·CI에서는 제외한다 (CI에 Chromium 설치 없음)
 
 ## 저장소 설정 (2026-11-28, 사용자 승인으로 이번 1회 에이전트가 대신 설정)
 - 라벨 `agent:spec`·`agent:build` 생성, Actions의 PR 생성 허용(`can_approve_pull_request_reviews`)

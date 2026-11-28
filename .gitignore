@@ -28,6 +28,7 @@ backend/benchmarks/results/
 !.claude/skills/ship/
 !.claude/skills/spec/
 !.claude/skills/tdd/
+!.claude/skills/qa-evidence/
 .claude/state/
 .claude/tmp/
 # QA 캡처 출력(PNG·실행 기록)은 게시 전 검토 대상이라 커밋하지 않는다 (루트만)

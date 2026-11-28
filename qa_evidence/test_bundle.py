@@ -3,12 +3,11 @@
 
 import copy
 import json
-from types import SimpleNamespace
 
 import pytest
 
-from qa_evidence.core import capture_page, parse_scenario, write_bundle
-from qa_evidence.test_capture import SECRET, FakePage, capture
+from qa_evidence.core import _md, capture_page, comparison, parse_scenario, write_bundle
+from qa_evidence.test_capture import SECRET, FakePage, capture, failing_action_page
 from qa_evidence.test_core import scenario_data
 
 REPORTS = ("manifest.json", "issue-evidence.md", "pr-evidence.md", "attachments.json")
@@ -80,17 +79,13 @@ def test_bundle_rejects_a_result_whose_image_has_disappeared(tmp_path):
 
 def test_passed_check_before_failed_action_reads_as_failed_run(tmp_path):
     # test_capture의 같은 상황: checks는 not_run, 통과한 검사 1개 → 보고서는 '실행 실패'로 읽혀야 한다
-    page = FakePage()
-    page.get_by_role = lambda *a, **k: SimpleNamespace(
-        click=lambda: (_ for _ in ()).throw(RuntimeError(SECRET))
-    )
     data = scenario_data(
         [
             {"action": "expect_text", "text": "Ready"},
             {"action": "click", "role": "button", "name": "Save"},
         ]
     )
-    scenario, result = capture(tmp_path, data, page)
+    scenario, result = capture(tmp_path, data, failing_action_page())
     write_bundle(scenario, [result], tmp_path)
     body = (tmp_path / "issue-evidence.md").read_text(encoding="utf-8")
     assert "실행 실패" in body and "통과한 검사 1개" in body
@@ -113,6 +108,23 @@ def test_pr_report_states_comparison_condition(tmp_path, allow, compatible):
     manifest = json.loads((tmp_path / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["comparison"]["compatible"] is compatible
     pr = (tmp_path / "pr-evidence.md").read_text(encoding="utf-8")
-    assert ("일치" in pr) is compatible
+    assert _md(comparison(scenario)["reason"]) in pr  # 실제 판정 문구가 그대로 실림
     issue = (tmp_path / "issue-evidence.md").read_text(encoding="utf-8")
     assert "after.png" not in issue  # 이슈에는 수정 후 화면을 넣지 않는다
+
+
+def test_screenshot_failure_alone_is_reported_as_missing_evidence(tmp_path):
+    scenario, result = capture(tmp_path, page=FakePage(screenshot_error=True))
+    assert result.execution == "completed" and result.screenshot is None
+    write_bundle(scenario, [result], tmp_path)
+    body = (tmp_path / "issue-evidence.md").read_text(encoding="utf-8")
+    assert "증거 이미지 미확보" in body
+    assert "before.png" not in body
+
+
+def test_bundle_rejects_results_that_do_not_match_the_scenario(tmp_path):
+    scenario, result = capture(tmp_path)
+    with pytest.raises(ValueError):
+        write_bundle(scenario, [result, result], tmp_path)
+    with pytest.raises(ValueError):
+        write_bundle(scenario, [], tmp_path)
