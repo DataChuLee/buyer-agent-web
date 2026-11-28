@@ -9,6 +9,8 @@ select = ["E", "F", "I"]
 ignore = ["E501"]  # 줄 길이는 ruff format이 관리. 한글 문자열은 2칸으로 세어 오탐
 
 [tool.pytest.ini_options]
+pythonpath = ["."]  # 루트의 qa_evidence 패키지를 설치 없이 import
+addopts = "-m 'not eval and not browser'"
 markers = [
     "eval: LLM 평가 (API 비용 발생, 기본 게이트에서 제외)",
     "browser: 실제 브라우저 검사 (기본 게이트에서 제외)",
