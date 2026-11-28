@@ -86,6 +86,31 @@ def test_safe_url_drops_query_fragment_and_credentials():
     url = "https://user:pw@example.test/a?token=secret#frag"
     assert safe_url(url) == "https://example.test/a"
     assert safe_url("javascript:alert(1)") == "확인 불가"
+    assert safe_url("http://a@b@host.test/p") == "http://host.test/p"  # @ 여러 개
+
+
+@pytest.mark.parametrize(
+    "key, value",
+    [
+        ("viewport", {"width": 199, "height": 720}),
+        ("viewport", {"width": 1280, "height": 4097}),
+        ("viewport", {"width": True, "height": 720}),  # bool은 정수로 보지 않음
+        ("timeout_ms", 99),
+        ("timeout_ms", 60001),
+        ("title", "x" * 10001),
+    ],
+)
+def test_rejects_out_of_range_settings(key, value):
+    data = scenario_data()
+    data[key] = value
+    with pytest.raises(ValueError):
+        parse_scenario(data)
+
+
+def test_rejects_more_than_100_steps():
+    with pytest.raises(ValueError):
+        parse_scenario(scenario_data(steps=[{"action": "reload"}] * 101))
+    assert len(parse_scenario(scenario_data([{"action": "reload"}] * 100)).captures)
 
 
 def test_unavailable_result_is_failed_without_image():
