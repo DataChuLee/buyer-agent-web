@@ -69,6 +69,17 @@ class FakePage:
         assert selector == "input[type=password], input[type=email]"
         return FakeLocator(self, "mask", selector)
 
+    def evaluate(self, script):
+        # 도구가 쓰는 고정 스크립트만 허용 (시나리오에서 오는 JS는 없다)
+        assert script == "window.scrollTo(0, 0)"
+        self.events.append(("scroll_top",))
+
+    def set_default_timeout(self, ms):
+        self.events.append(("timeout", ms))
+
+    def set_default_navigation_timeout(self, ms):
+        self.events.append(("navigation_timeout", ms))
+
     def screenshot(self, *, path, full_page=True, mask):
         assert full_page
         self.events.append(("screenshot",))
@@ -106,6 +117,7 @@ def test_executes_authorized_steps_and_counts_successful_checks(tmp_path):
         "click",
         "reload",
         "expect_text",
+        "scroll_top",  # 고정 메뉴가 페이지 중간에 찍히지 않게 촬영 전 맨 위로 (이슈 #9)
         "screenshot",
     ]
     assert (result.execution, result.checks, result.completed_checks) == (
@@ -310,3 +322,15 @@ def test_check_passed_then_action_failed_is_not_reported_as_passed(tmp_path):
         "not_run",
         1,
     )
+
+
+def test_scroll_failure_does_not_block_the_screenshot(tmp_path):
+    page = FakePage()
+
+    def broken_evaluate(script):
+        raise RuntimeError(SECRET)
+
+    page.evaluate = broken_evaluate
+    _, result = capture(tmp_path, page=page)
+    assert result.screenshot and result.screenshot_error is None
+    assert SECRET not in repr(result)

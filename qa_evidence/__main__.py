@@ -1,22 +1,41 @@
 """Command line capture, with optional Playwright dependency and no publishing."""
 
 import argparse
+import io
 import json
+import os
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any
 
 from .core import Scenario, capture_page, parse_scenario, unavailable, write_bundle
+
+# 기본 출력은 실행 위치와 상관없이 저장소 루트의 tmp/ (gitignore `/tmp/` 대상, 이슈 #9)
+REPO_ROOT = Path(__file__).resolve().parents[1]
+
+
+def _utf8_unless_console(stream: Any) -> bool:
+    """파이프·리다이렉트면 UTF-8로 (Windows 기본 cp949로 한글이 깨짐).
+    콘솔이거나 사용자가 PYTHONIOENCODING으로 직접 정했으면 그대로 둔다."""
+    if stream.isatty() or os.environ.get("PYTHONIOENCODING"):
+        return False
+    stream.reconfigure(encoding="utf-8")
+    return True
 
 
 def run(scenario: Scenario, output: Path) -> int:
     output.mkdir(parents=True, exist_ok=False)
     results = []
     browser_failed = False
+    # 시작 전 예외는 '브라우저 없음', 시작 뒤 예외는 촬영 중 오류로 구분한다 (이슈 #9)
+    error_kind = "browser_unavailable"
     try:
         from playwright.sync_api import sync_playwright
 
         with sync_playwright() as runtime:
             browser = runtime.chromium.launch()
+            error_kind = "capture_crashed"
             try:
                 for capture in scenario.captures:
                     context = browser.new_context(
@@ -44,7 +63,7 @@ def run(scenario: Scenario, output: Path) -> int:
     except Exception:
         browser_failed = True
         for capture in scenario.captures[len(results) :]:
-            results.append(unavailable(capture, "browser_unavailable"))
+            results.append(unavailable(capture, error_kind))
     write_bundle(scenario, results, output)
     return int(
         browser_failed
@@ -53,6 +72,9 @@ def run(scenario: Scenario, output: Path) -> int:
 
 
 def main() -> int:
+    for stream in (sys.stdout, sys.stderr):
+        if isinstance(stream, io.TextIOWrapper):
+            _utf8_unless_console(stream)
     parser = argparse.ArgumentParser(
         description="지정한 브라우저 동작과 실제 화면을 로컬 증거 초안으로 저장합니다. 외부 게시 없음."
     )
@@ -60,20 +82,35 @@ def main() -> int:
     parser.add_argument(
         "--output",
         type=Path,
-        default=Path("tmp/evidence")
+        default=REPO_ROOT
+        / "tmp"
+        / "evidence"
         / datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S-%f"),
     )
     args = parser.parse_args()
+    # 실패 원인별로 안내를 나눈다. 예외 문구는 출력하지 않는다 (경로·입력값이 섞일 수 있음)
     try:
         scenario = parse_scenario(json.loads(args.scenario.read_text(encoding="utf-8")))
-        result = run(scenario, args.output)
     except (OSError, ValueError):
-        print("설정 또는 새 출력 경로를 확인하세요. 기존 폴더는 덮어쓰지 않습니다.")
+        print("시나리오 설정 파일을 읽지 못했거나 설정이 올바르지 않습니다.")
+        return 2
+    try:
+        result = run(scenario, args.output)
+    except FileExistsError:
+        print(
+            "이미 있는 출력 폴더입니다. 새 경로를 지정하세요 (기존 폴더는 덮어쓰지 않음)."
+        )
+        return 2
+    except (OSError, ValueError):
+        print(
+            f"증거 파일을 쓰지 못했습니다. {args.output.resolve()} 에 일부 파일만 남았을 수 있으니 확인 후 지우세요."
+        )
         return 2
     print(f"로컬 초안: {args.output.resolve()} (GitHub 미첨부)")
     if result:
         print(
-            "실행 또는 촬영 실패가 있습니다. manifest.json을 확인하세요. 브라우저 시작 실패 시 qa 의존성과 Chromium 설치를 확인하세요."
+            "실행 또는 촬영 실패가 있습니다. manifest.json의 error_kind를 확인하세요. "
+            "browser_unavailable이면 Playwright와 Chromium(python -m playwright install chromium)을 확인하세요."
         )
     return result
 
