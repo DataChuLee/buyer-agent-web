@@ -101,9 +101,17 @@ def main() -> int:
             "이미 있는 출력 폴더입니다. 새 경로를 지정하세요 (기존 폴더는 덮어쓰지 않음)."
         )
         return 2
-    except (OSError, ValueError):
+    except OSError:
         print(
             f"증거 파일을 쓰지 못했습니다. {args.output.resolve()} 에 일부 파일만 남았을 수 있으니 확인 후 지우세요."
+        )
+        return 2
+    except ValueError:
+        # write_bundle의 사전 검사 실패: 기록은 쓰기 전에 멈추지만 찍힌 이미지는 남을 수 있다
+        # (capture_page 안의 예외는 run이 capture_crashed로 기록하므로 여기까지 오지 않는다. 쓸 수 없는 문자는 parse_scenario가 먼저 거부)
+        print(
+            "촬영 결과를 증거로 묶지 못했습니다 (결과와 시나리오 불일치 또는 이미지 확인 불가). "
+            f"기록 파일은 만들지 않았고, {args.output.resolve()} 에 이미지만 남았을 수 있습니다."
         )
         return 2
     print(f"로컬 초안: {args.output.resolve()} (GitHub 미첨부)")
