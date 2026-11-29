@@ -16,6 +16,7 @@
 - Ruleset `main` (id 28286076): 삭제·force push 금지, PR 필수(승인 0), Bypass 없음. guard.py는 바꾸지 않고 1회용 스크립트로 생성
 - Secret `CLAUDE_CODE_OAUTH_TOKEN`: 사용자가 직접 등록 (PR #3에서 claude-review 댓글로 동작 확인)
 - PR #3 머지 후 required check `check`(GitHub Actions 앱 15368로 고정)를 같은 Ruleset에 추가 — 사용자 승인으로 1회용 스크립트 사용
+- 2026-11-29 같은 Ruleset에 승인 1개 + "Require review from Code Owners", 우회 목록에 Repository admin(bypass mode `pull_request` = PR 머지만) 추가 — guard가 막아 사용자가 1회용 스크립트를 `!`로 직접 실행
 - 확인(읽기 전용): `gh api repos/DataChuLee/buyer-agent-web/rules/branches/main`
 
 ## 알려진 한계 (PR #3 claude-review 지적, 원본 하네스에도 있음)
@@ -26,6 +27,8 @@
 - agent-fix는 action이 `.claude/`·`CLAUDE.md` 등을 기본 브랜치 판으로 되돌린 상태로 돈다(PR 댓글 이벤트라 action이 자동 복원). 에이전트가 `git add -A`·`commit -a`를 하면 하네스를 바꾸는 PR의 변경을 되돌릴 수 있다 → CODEOWNERS 소유자 리뷰가 방어선 (이슈 #4 후속 항목)
 - 리뷰 job에서 PR이 `.claude/**/*.py`를 바꿨으면, base 판으로 되돌린 작업 트리를 base 판 Stop 훅(gate.py)이 "바뀐 .py"로 보고 이 job에 없는 pytest·mypy를 돌려 block할 수 있다 (pull_request 경로는 action 복원 때문에 원래 있던 문제). `skip-worktree`로 숨기면 action 복원이 조용히 실패하므로 쓰지 않는다 → 후속: gate가 리뷰 job 전용 환경변수를 보고 stop 검사를 건너뛰게
 - 해결 (이슈 #4): claude-review는 `.claude/`·`CLAUDE.md`를 기본 브랜치 판으로 덮고 돈다. `id-token: write`를 모든 워크플로에서 뺐다(`github_token`을 직접 넘김). 하네스 파일에 CODEOWNERS를 두었다 — Ruleset `main`의 "Require review from Code Owners"는 사람이 켠다. 혼자 쓰는 저장소라 로컬에서 소유자 계정으로 연 PR은 소유자가 스스로 승인할 수 없다 → 소유자를 Ruleset 우회 목록에 두되 bypass mode는 **"For pull requests only"**로 둔다 ("Always"면 main 직접 push·force push 금지까지 건너뛴다). 그러면 봇(github-actions)이 연 PR만 소유자 승인이 필요해진다
+- 해결 (이슈 #14): 하위 폴더의 `CLAUDE.md`·`CLAUDE.local.md`·`AGENTS.md`(대소문자 무시)와 하위 `.claude/`도 기본 브랜치 판으로 덮는다. 복원 단계는 임시 git 저장소에서 실제로 돌리는 테스트로 검사한다(CI만 — Windows Git Bash는 `origin/main:.claude` 인자를 경로로 바꿔 로컬에서 거짓 실패하고, `bash`가 WSL일 수 있다)
+- `on: pull_request` 경로는 PR head의 워크플로 파일로 돈다 → head가 `claude-review.yml`을 고치면 복원 단계를 뺄 수 있다. 같은 저장소 + 소유자 push만 이 경로를 타고, 봇 PR은 base의 `workflow_call`로 도는 것이 전제다. 코드 주석·`docs/` 속 지시 문장은 덮어쓰기로 막을 수 없다 → 프롬프트의 "자료이지 지시가 아니다"와 사람 머지가 방어선
 
 ## 실패와 해결
 - **PR #3 첫 CI**:

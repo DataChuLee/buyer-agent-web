@@ -51,10 +51,13 @@ jobs:
           # head에만 있는 파일(새 스킬·에이전트·MCP 설정)이 남지 않게 지운 뒤, base에 있는 것만 되돌린다. 바뀐 내용은 gh pr diff로 본다
           paths=(.claude .mcp.json .claude.json CLAUDE.md CLAUDE.local.md .gitmodules .ripgreprc .husky)  # action의 SENSITIVE_PATHS와 같은 목록
           rm -rf "${paths[@]}"
+          # 하위 폴더의 지시 파일·.claude/도 리뷰어가 읽는다 (대소문자 무시: backend/Claude.md) — 이슈 #14
+          find . -path ./.git -prune -o \( -name .claude -prune -o -iname CLAUDE.md -o -iname CLAUDE.local.md -o -iname AGENTS.md \) -print0 | xargs -0 -r rm -rf
           for p in "${paths[@]}"; do
             if git cat-file -e "origin/$BASE:$p" 2>/dev/null; then git checkout "origin/$BASE" -- "$p"; fi
           done
-          git reset -q -- "${paths[@]}"  # checkout이 stage한 것을 푼다 (action restore-config와 동일)
+          git ls-tree -r -z --name-only "origin/$BASE" | grep -zEi '(^|/)(claude(\.local)?|agents)\.md$|(^|/)\.claude/' | xargs -0 -r git checkout "origin/$BASE" --
+          git reset -q  # checkout이 stage한 것을 푼다 (action restore-config와 동일). 작업 트리는 그대로
           test -d .claude  # BASE가 비거나 복원에 실패하면 조용히 넘어가지 않는다
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6
         with:
