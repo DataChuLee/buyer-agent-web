@@ -22,7 +22,10 @@
 - guard는 명령줄 문자열을 보는 휴리스틱이다. `$(git push ...)`·`eval "..."`·서브셸·`python -c`의 os.environ 등은 통과한다. **최종 방어선은 Ruleset `main`과 사람 머지**
 - requirements가 바뀌어도 로컬 venv는 자동 재설치되지 않는다 → 실제 설치 검증은 CI 몫
 - ci.yml PR 크기 계산의 `endswith("CLAUDE.md")`가 대소문자를 구분해 `backend/**/Claude.md`를 사람용 문서로 센다 (후속 이슈)
-- 그 밖의 설계 지적(agent-fix 지시 댓글 선택을 모델에 맡김, 리뷰 시 PR head의 `.claude/` 설정 사용, `id-token: write`, CODEOWNERS 없음 등)은 후속 이슈로 분리
+- 그 밖의 설계 지적(agent-fix 지시 댓글 선택을 모델에 맡김 등)은 이슈 #4에서 다룬다
+- agent-fix는 action이 `.claude/`·`CLAUDE.md` 등을 기본 브랜치 판으로 되돌린 상태로 돈다(PR 댓글 이벤트라 action이 자동 복원). 에이전트가 `git add -A`·`commit -a`를 하면 하네스를 바꾸는 PR의 변경을 되돌릴 수 있다 → CODEOWNERS 소유자 리뷰가 방어선 (이슈 #4 후속 항목)
+- 리뷰 job에서 PR이 `.claude/**/*.py`를 바꿨으면, base 판으로 되돌린 작업 트리를 base 판 Stop 훅(gate.py)이 "바뀐 .py"로 보고 이 job에 없는 pytest·mypy를 돌려 block할 수 있다 (pull_request 경로는 action 복원 때문에 원래 있던 문제). `skip-worktree`로 숨기면 action 복원이 조용히 실패하므로 쓰지 않는다 → 후속: gate가 리뷰 job 전용 환경변수를 보고 stop 검사를 건너뛰게
+- 해결 (이슈 #4): claude-review는 `.claude/`·`CLAUDE.md`를 기본 브랜치 판으로 덮고 돈다. `id-token: write`를 모든 워크플로에서 뺐다(`github_token`을 직접 넘김). 하네스 파일에 CODEOWNERS를 두었다 — Ruleset `main`의 "Require review from Code Owners"는 사람이 켠다. 혼자 쓰는 저장소라 로컬에서 소유자 계정으로 연 PR은 소유자가 스스로 승인할 수 없다 → 소유자를 Ruleset 우회 목록에 두되 bypass mode는 **"For pull requests only"**로 둔다 ("Always"면 main 직접 push·force push 금지까지 건너뛴다). 그러면 봇(github-actions)이 연 PR만 소유자 승인이 필요해진다
 
 ## 실패와 해결
 - **PR #3 첫 CI**:
