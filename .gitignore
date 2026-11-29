@@ -25,7 +25,7 @@ backend/benchmarks/results/
 !.claude/skills/gate-reset/
 !.claude/skills/github-writing/
 !.claude/skills/review/
-!.claude/skills/ship/
+!.claude/skills/agent-ship/
 !.claude/skills/spec/
 !.claude/skills/tdd/
 !.claude/skills/qa-evidence/

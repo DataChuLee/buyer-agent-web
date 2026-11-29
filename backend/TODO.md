@@ -1,5 +1,9 @@
 # TODO
 
+- [x] (하네스, 이슈 #4 일부) claude-review가 `.claude/`·`CLAUDE.md`·MCP 설정을 기본 브랜치 판으로 덮고 돌게, `id-token: write` 제거, CODEOWNERS 추가. 리뷰 기록 2026-11-29: 🔴 HARNESS.md의 agent-fix 설명 정정, 🟡 덮는 경로 확대·`git reset`으로 staged 정리, 💡 순서 검사 assert·`.gitignore` 소유 — 모두 반영. 3차 🔴: 2차 제안으로 넣은 `skip-worktree`가 action 복원을 조용히 깨뜨림(로컬 재현) → 제거하고 테스트로 금지
+- [ ] (하네스 후속) 리뷰 job에서 PR이 `.claude/**/*.py`를 바꾸면 base 판 Stop 훅이 없는 pytest·mypy로 block할 수 있음 → gate가 리뷰 job 환경변수를 보고 stop 검사를 건너뛰게
+- [ ] (하네스, 이슈 #4 후속) agent-fix 에이전트가 `git add -A`·`commit -a`로 action이 되돌린 `.claude/`를 커밋해 하네스 변경 PR을 되돌릴 수 있음
+
 - [x] `Test/test_product_search_notebook.py`: `Product_Search.ipynb`가 git 미추적(`backend/*.ipynb`)이라 CI에서 7개가 FileNotFoundError로 실패 → 노트북이 없으면 클래스 전체 skip (로컬에서는 그대로 검사)
 
 - [x] Added `benchmarks/measure_rag_embedding_cache.py`: an isolated retrieval benchmark that records uncached, cache-cold, and cache-warm mean/p50/p95 latency plus hit rate in JSON.

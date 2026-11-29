@@ -159,6 +159,58 @@ def test_build_requires_owner_thumbs_up_before_agent() -> None:
     assert any("spec_approval.py" in str(s.get("run", "")) for s in steps[:agent])
 
 
+def test_review_agent_runs_with_base_branch_harness_config() -> None:
+    # PR head의 .claude/(훅·설정·스킬)와 CLAUDE.md는 검사 대상 자신 → 리뷰어가 그 규칙으로 돌면 안 된다 (이슈 #4)
+    doc = yaml.safe_load((WORKFLOWS / "claude-review.yml").read_text(encoding="utf-8"))
+    steps = doc["jobs"]["review"]["steps"]
+    agent = next(
+        i
+        for i, s in enumerate(steps)
+        if str(s.get("uses", "")).startswith("anthropics/claude-code-action")
+    )
+    checkout = next(
+        i for i, s in enumerate(steps) if "checkout" in str(s.get("uses", ""))
+    )
+    restore = next(
+        (
+            i
+            for i, s in enumerate(steps)
+            if 'rm -rf "${paths[@]}"' in str(s.get("run", ""))
+        ),
+        None,
+    )
+    # checkout 뒤·에이전트 앞이어야 덮어쓰기가 유효하다
+    assert restore is not None and checkout < restore < agent
+    run = str(steps[restore]["run"])
+    # head에만 있는 파일이 남지 않게 지운 뒤 기본 브랜치 판으로 되돌린다
+    # bash 배열: 따옴표 없는 $paths는 shellcheck SC2086으로 actionlint가 실패한다 (PR #13 CI)
+    paths = set(run.split("paths=(")[1].split(")")[0].split())
+    assert {".claude", ".mcp.json", "CLAUDE.md"} <= paths
+    assert 'git checkout "origin/$BASE"' in run
+    # skip-worktree를 걸면 action의 자체 복원(git checkout origin/<base> -- .claude)이 거부되고
+    # 에러가 삼켜져 리뷰어가 하네스 없이 돈다 (리뷰 3차 🔴, 로컬 재현)
+    assert "--skip-worktree" not in run
+    # 복원 실패(BASE 비어 있음 등)를 조용히 넘기지 않는 검사가 주석에 묻히지 않고 실제 줄로 있어야 한다
+    assert any(line.strip().startswith("test -d .claude") for line in run.splitlines())
+
+
+def test_no_workflow_requests_oidc_token() -> None:
+    # claude-code-action에 github_token을 직접 넘기므로 OIDC(id-token: write)는 쓰지 않는다 (이슈 #4)
+    for path in _workflow_files():
+        assert "id-token" not in path.read_text(encoding="utf-8"), path.name
+
+
+def test_codeowners_covers_harness_files() -> None:
+    # 하네스 파일 변경은 소유자 리뷰를 거친다 (Ruleset의 Code Owners 리뷰 요구와 함께 동작)
+    text = (WORKFLOWS.parent / "CODEOWNERS").read_text(encoding="utf-8")
+    owned = {
+        line.split()[0]
+        for line in text.splitlines()
+        if line.strip() and not line.startswith("#")
+    }
+    assert {"/.claude/", "/.github/", "/pyproject.toml", "/CLAUDE.md"} <= owned
+
+
 def test_spec_outcome_check_runs_format_check_copy() -> None:
     # 질문마다 제안 — 스킬 문장이 아니라 결과 확인 단계가 검사한다 (LEARNING: SPEC 답 전달 2회째)
     doc = yaml.safe_load((WORKFLOWS / "agent-spec.yml").read_text(encoding="utf-8"))

@@ -1,5 +1,5 @@
 ---
-name: ship
+name: agent-ship
 description: "리뷰·커밋이 끝난 작업을 agent/<이슈번호>-<요약> 브랜치로 push하고 draft PR을 만든다. 본문은 변경 규모에 맞게 작성한다. 머지는 사람이 한다."
 when_to_use: "'PR 올려줘', '올려줘', 'draft PR 만들어줘', 'ship', '푸시해줘', 이슈 작업이 끝나 사람에게 넘길 때. 예: '이슈 12 끝났으면 PR 올려줘'"
 argument-hint: "[이슈번호]"

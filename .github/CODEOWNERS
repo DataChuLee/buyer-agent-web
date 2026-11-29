@@ -1,0 +1,8 @@
+# 하네스(검사 규칙) 변경은 소유자 리뷰를 거친다. Ruleset main의 "Require review from Code Owners"와 함께 동작 (이슈 #4)
+/.claude/ @DataChuLee
+/.github/ @DataChuLee
+/pyproject.toml @DataChuLee
+/.gitignore @DataChuLee
+/CLAUDE.md @DataChuLee
+/AGENTS.md @DataChuLee
+**/Claude.md @DataChuLee

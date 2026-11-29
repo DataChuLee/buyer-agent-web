@@ -9,7 +9,6 @@ permissions:
   contents: write
   pull-requests: write
   issues: write
-  id-token: write
 
 jobs:
   fix:
@@ -155,7 +154,6 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
-      id-token: write
     uses: ./.github/workflows/claude-review.yml
     with:
       pr: ${{ fromJSON(needs.fix.outputs.pr) }}
