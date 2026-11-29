@@ -172,14 +172,19 @@ def test_review_agent_runs_with_base_branch_harness_config() -> None:
         i for i, s in enumerate(steps) if "checkout" in str(s.get("uses", ""))
     )
     restore = next(
-        (i for i, s in enumerate(steps) if "rm -rf $paths" in str(s.get("run", ""))),
+        (
+            i
+            for i, s in enumerate(steps)
+            if 'rm -rf "${paths[@]}"' in str(s.get("run", ""))
+        ),
         None,
     )
     # checkout 뒤·에이전트 앞이어야 덮어쓰기가 유효하다
     assert restore is not None and checkout < restore < agent
     run = str(steps[restore]["run"])
     # head에만 있는 파일이 남지 않게 지운 뒤 기본 브랜치 판으로 되돌린다
-    paths = set(run.split('paths="')[1].split('"')[0].split())
+    # bash 배열: 따옴표 없는 $paths는 shellcheck SC2086으로 actionlint가 실패한다 (PR #13 CI)
+    paths = set(run.split("paths=(")[1].split(")")[0].split())
     assert {".claude", ".mcp.json", "CLAUDE.md"} <= paths
     assert 'git checkout "origin/$BASE"' in run
     # skip-worktree를 걸면 action의 자체 복원(git checkout origin/<base> -- .claude)이 거부되고

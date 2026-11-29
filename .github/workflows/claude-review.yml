@@ -49,12 +49,12 @@ jobs:
         run: |
           # action은 PR·PR 댓글 이벤트에서만 설정을 복원한다 → issues 경로(agent-build의 workflow_call)를 위해 직접 덮는다
           # head에만 있는 파일(새 스킬·에이전트·MCP 설정)이 남지 않게 지운 뒤, base에 있는 것만 되돌린다. 바뀐 내용은 gh pr diff로 본다
-          paths=".claude .mcp.json .claude.json CLAUDE.md CLAUDE.local.md .gitmodules .ripgreprc .husky"  # action의 SENSITIVE_PATHS와 같은 목록
-          rm -rf $paths
-          for p in $paths; do
+          paths=(.claude .mcp.json .claude.json CLAUDE.md CLAUDE.local.md .gitmodules .ripgreprc .husky)  # action의 SENSITIVE_PATHS와 같은 목록
+          rm -rf "${paths[@]}"
+          for p in "${paths[@]}"; do
             if git cat-file -e "origin/$BASE:$p" 2>/dev/null; then git checkout "origin/$BASE" -- "$p"; fi
           done
-          git reset -q -- $paths  # checkout이 stage한 것을 푼다 (action restore-config와 동일)
+          git reset -q -- "${paths[@]}"  # checkout이 stage한 것을 푼다 (action restore-config와 동일)
           test -d .claude  # BASE가 비거나 복원에 실패하면 조용히 넘어가지 않는다
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6
         with:
