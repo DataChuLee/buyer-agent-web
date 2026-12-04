@@ -22,7 +22,7 @@ const themeInitScript = `try{if(localStorage.getItem("theme-mode")!=="light")doc
 
 export const metadata: Metadata = {
   title: "Buyer Agent",
-  description: "구매자를 대신해 구매 과정을 수행하는 Agent",
+  description: "축구화 조건을 말하면 판매처까지 찾아 비교해 주는 구매 에이전트",
 };
 
 export default function RootLayout({

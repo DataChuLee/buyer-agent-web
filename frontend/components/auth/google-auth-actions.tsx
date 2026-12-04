@@ -22,7 +22,8 @@ export default function GoogleAuthActions() {
       setPending("signin");
       await signInWithGoogle();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to sign in.");
+      console.error(err);
+      setError("로그인하지 못했어요. 잠시 후 다시 시도해 주세요.");
       setPending(null);
     }
   };
@@ -34,7 +35,8 @@ export default function GoogleAuthActions() {
       await signOut();
       setPending(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to sign out.");
+      console.error(err);
+      setError("로그아웃하지 못했어요. 잠시 후 다시 시도해 주세요.");
       setPending(null);
     }
   };
@@ -46,7 +48,7 @@ export default function GoogleAuthActions() {
         disabled
         className="mt-8 inline-flex w-full items-center justify-center gap-3 rounded-control border border-slate-300/80 bg-white px-6 py-3 text-sm font-medium text-slate-500 dark:border-white/20 dark:bg-white/10 dark:text-slate-300"
       >
-        Checking session...
+        로그인 상태 확인 중...
       </button>
     );
   }
@@ -55,14 +57,14 @@ export default function GoogleAuthActions() {
     return (
       <div className="mt-8 space-y-3">
         <p className="text-sm text-slate-700 dark:text-slate-200">
-          Signed in as <span className="font-semibold">{user.email}</span>. Moving to dashboard...
+          <span className="font-semibold">{user.email}</span>(으)로 로그인했어요. 이동하는 중...
         </p>
         <button
           type="button"
           onClick={() => router.replace("/dashboard")}
           className="inline-flex w-full items-center justify-center gap-3 rounded-control border border-slate-300/80 bg-white px-6 py-3 text-sm font-medium text-slate-900 transition hover:bg-slate-50 dark:border-white/20 dark:bg-white/10 dark:text-white dark:hover:bg-white/15"
         >
-          Go to dashboard now
+          바로 이동하기
         </button>
         <button
           type="button"
@@ -70,7 +72,7 @@ export default function GoogleAuthActions() {
           disabled={pending === "signout"}
           className="inline-flex w-full items-center justify-center gap-3 rounded-control border border-slate-300/80 bg-white px-6 py-3 text-sm font-medium text-slate-900 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-white/20 dark:bg-white/10 dark:text-white dark:hover:bg-white/15"
         >
-          {pending === "signout" ? "Signing out..." : "Use another account"}
+          {pending === "signout" ? "로그아웃 중..." : "다른 계정으로 로그인"}
         </button>
       </div>
     );
@@ -102,7 +104,7 @@ export default function GoogleAuthActions() {
             fill="#EA4335"
           />
         </svg>
-        {pending === "signin" ? "Redirecting..." : "Continue with Google to Dashboard"}
+        {pending === "signin" ? "이동하는 중..." : "Google로 계속하기"}
       </button>
 
       {error ? <p className="mt-3 text-xs text-rose-600">{error}</p> : null}

@@ -15,23 +15,14 @@ export default function AuthPage() {
 
       <section className="relative z-10 w-full px-6">
         <div className="mx-auto w-full max-w-md rounded-card border border-slate-200 bg-white p-8 text-center shadow-sm dark:border-white/10 dark:bg-zinc-800/60">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500 dark:text-slate-300">
-            Dashboard Access
-          </p>
-          <h1
-            className="mt-4 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-white"
-          >
-            Sign in to continue
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
+            로그인하고 시작하기
           </h1>
-          <p className="mt-4 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-            Use Google once and move directly into your Buyer Agent dashboard.
+          <p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+            Google 계정으로 로그인하면 바로 축구화 찾기 화면으로 이동해요.
           </p>
 
           <GoogleAuthActions />
-
-          <p className="mt-5 text-xs text-slate-500 dark:text-slate-400">
-            By continuing, you agree to our Terms and Privacy Policy.
-          </p>
         </div>
       </section>
     </Hero>
