@@ -2,11 +2,9 @@
 
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { getConversationPreview, type PreviewMessage } from "@/lib/chat-display";
 
-interface HistoryMessage {
-  role: "user" | "assistant";
-  content: string;
-}
+type HistoryMessage = PreviewMessage;
 
 interface HistoryConversation {
   id: string;
@@ -86,14 +84,6 @@ function formatUpdatedAt(updatedAt: string) {
     month: "short",
     day: "numeric",
   }).format(date);
-}
-
-function getPreview(messages: HistoryMessage[]) {
-  const latestAssistant = [...messages]
-    .reverse()
-    .find((m) => m.role === "assistant" && m.content.trim().length > 0);
-  if (!latestAssistant) return "대화를 시작해보세요";
-  return latestAssistant.content;
 }
 
 function truncate(value: string, maxLength: number) {
@@ -207,7 +197,7 @@ export default function HistorySidebar({
 
             {/* ── History label ── */}
             <div className="mt-5 mb-2 flex items-center justify-between px-1">
-              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-600">최근 대화</p>
+              <p className="text-xs font-semibold text-slate-500">최근 대화</p>
               {conversations.length > 0 && (
                 <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-[10px] font-medium text-slate-500">
                   {conversations.length}
@@ -270,7 +260,7 @@ export default function HistorySidebar({
                           onClick={() => onSelectConversation(conversation.id)}
                           className="mt-1.5 block w-full text-left text-[12px] leading-[1.5] text-slate-600 line-clamp-2"
                         >
-                          {truncate(getPreview(conversation.messages), 60)}
+                          {truncate(getConversationPreview(conversation.messages), 60)}
                         </button>
                       </div>
                     </div>

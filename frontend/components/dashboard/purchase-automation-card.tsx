@@ -41,8 +41,8 @@ export default function PurchaseAutomationCard({
     <section className="rounded-card border border-brand-bright/20 bg-brand/[0.06] p-5 text-white">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-brand-bright/80">
-            Purchase Automation
+          <p className="text-xs font-semibold text-brand-bright">
+            자동 주문
           </p>
           <h3 className="text-lg font-semibold text-white">{checkoutSession.product.name}</h3>
           <p className="text-sm text-slate-300">{statusText}</p>
@@ -54,13 +54,13 @@ export default function PurchaseAutomationCard({
 
       <dl className="mt-4 grid gap-3 text-sm text-slate-300 md:grid-cols-2">
         <div className="rounded-card border border-white/8 bg-black/15 p-3">
-          <dt className="text-xs uppercase tracking-[0.2em] text-slate-500">Option</dt>
+          <dt className="text-xs font-medium text-slate-400">옵션</dt>
           <dd className="mt-2 text-white">
             사이즈 {checkoutSession.product.size ?? "-"} / 수량 {checkoutSession.product.quantity ?? 1}
           </dd>
         </div>
         <div className="rounded-card border border-white/8 bg-black/15 p-3">
-          <dt className="text-xs uppercase tracking-[0.2em] text-slate-500">Shipping</dt>
+          <dt className="text-xs font-medium text-slate-400">배송지</dt>
           <dd className="mt-2 text-white">{checkoutSession.shipping_info.recipient_name ?? "-"}</dd>
           <dd className="mt-1 text-slate-300">
             {checkoutSession.shipping_info.address ?? ""} {checkoutSession.shipping_info.detail_address ?? ""}

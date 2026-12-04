@@ -2,7 +2,10 @@
 
 - [x] (frontend, 이슈 #16 PR 1) 랜딩·로그인 디자인 정리 1·2단계: Pretendard·`lang="ko"`·오로라 제거·테마 깜빡임 제거·브랜드/표면/라운드 토큰·파랑 계열 제거·lint 오류 2개 수정. 리뷰 기록 2026-12-04: 🔴 없음, 🟡 Hero 높이가 CSS 순서에 기댐(→ `fullHeight` prop)·구매 카드 보조 버튼 알약 모양·"선택 완료" hover 대비 — 모두 반영, 💡 완료 아이콘 색 반영. 미반영 💡: 인라인 script 개발 모드 콘솔 확인, 테마 아이콘 첫 프레임, README 폰트 라이선스 한 줄, 쓰이지 않는 `fillValue` prop 정리
 - [x] (frontend, 이슈 #16 PR 2) 3단계 문구: 축구화 도메인 랜딩 카피·실험 수치 출처·로그인 한국어·대시보드 고지·마이크 버튼 삭제 (`agent/16-landing-copy`). 리뷰 기록 2026-12-04: 🔴 기능 카드 "사이즈·연령대를 먼저 물어봄"이 실제 필수 조건(브랜드·예산·지면)과 다름 → 수정, 🟡 Features 부제 지시어·Results 제목 범위·히어로 되묻기 표현 → 수정, 💡 로그인 오류 고정 한국어 문구·히어로 "사이즈" 표현 → 반영
-- [ ] (frontend 후속) `purchase-approval-modal.tsx`의 영어 alt("Automation review screenshot") 한국어로, 쓰이지 않는 `prompt-area` `fillValue` prop 정리, README에 Pretendard 라이선스 한 줄
+- [x] (frontend, 이슈 #19 PR 1) 대화창 정리: 모바일 전송 버튼 잘림(입력칸 `min-w-0`), 영어 문구 한국어로, 원인별 오류 문구(`lib/chat-display.ts`, 내부 주소 비노출), 내부 에이전트 이름 숨김, 완료 단계 취소선 제거, 사이드바 미리보기 마크다운 제거·대기 문구, 작은 제목 대문자·자간 제거. #16 후속(영어 alt, `fillValue` 제거, README Pretendard 라이선스) 함께 처리. 리뷰 기록 2026-12-04: 🔴 없음, 🟡 자동 주문 오류에 영어 원문 노출(→ 고정 한국어 문구)·stripMarkdown이 한글 옆 밑줄을 강조로 오인(→ `*`/`_` 규칙 분리, 회귀 테스트) — 모두 반영, 💡 done 이후 스트림 오류가 답변을 덮어씀 → 반영. 미반영 💡: HTTP 오류 본문 읽는 중 중지, localStorage에 남은 예전 영어 제목·오류 문구(알려진 제한)
+- [ ] (frontend, 이슈 #19 PR 2) 대화창 라이트 모드
+- [ ] (frontend, 이슈 #20) 축구화 캐릭터 로고 교체 — #19 PR 2 다음
+- [ ] (frontend 후속) 답변 대기 중 새로고침하면 `pending` 메시지가 저장된 채 "진행 중"으로 남는 문제(코드상 추정, 확인 필요) — 별도 이슈 필요
 
 - [x] (하네스, 이슈 #4 일부) claude-review가 `.claude/`·`CLAUDE.md`·MCP 설정을 기본 브랜치 판으로 덮고 돌게, `id-token: write` 제거, CODEOWNERS 추가. 리뷰 기록 2026-11-29: 🔴 HARNESS.md의 agent-fix 설명 정정, 🟡 덮는 경로 확대·`git reset`으로 staged 정리, 💡 순서 검사 assert·`.gitignore` 소유 — 모두 반영. 3차 🔴: 2차 제안으로 넣은 `skip-worktree`가 action 복원을 조용히 깨뜨림(로컬 재현) → 제거하고 테스트로 금지
 - [ ] (하네스 후속) 리뷰 job에서 PR이 `.claude/**/*.py`를 바꾸면 base 판 Stop 훅이 없는 pytest·mypy로 block할 수 있음 → gate가 리뷰 job 환경변수를 보고 stop 검사를 건너뛰게
