@@ -94,7 +94,7 @@ type ChatConversation = {
 const HISTORY_STORAGE_KEY = "buyer-agent:chat-history";
 const ACTIVE_CONVERSATION_STORAGE_KEY = "buyer-agent:active-conversation";
 const DISCLAIMER_TEXT =
-  "Buyer Agent\uB294 \uC2E4\uC218\uB97C \uD560 \uC218 \uC788\uC2B5\uB2C8\uB2E4. \uC911\uC694\uD55C \uC815\uBCF4\uB294 \uC7AC\uCC28 \uD655\uC778\uD558\uC138\uC694.";
+  "가격·재고는 판매처에서 바뀔 수 있어요. 구매 전에 판매처 페이지에서 한 번 더 확인하세요.";
 
 function getConversationTitle(message: string) {
   const trimmedMessage = message.trim();

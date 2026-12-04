@@ -1,7 +1,8 @@
 # TODO
 
 - [x] (frontend, 이슈 #16 PR 1) 랜딩·로그인 디자인 정리 1·2단계: Pretendard·`lang="ko"`·오로라 제거·테마 깜빡임 제거·브랜드/표면/라운드 토큰·파랑 계열 제거·lint 오류 2개 수정. 리뷰 기록 2026-12-04: 🔴 없음, 🟡 Hero 높이가 CSS 순서에 기댐(→ `fullHeight` prop)·구매 카드 보조 버튼 알약 모양·"선택 완료" hover 대비 — 모두 반영, 💡 완료 아이콘 색 반영. 미반영 💡: 인라인 script 개발 모드 콘솔 확인, 테마 아이콘 첫 프레임, README 폰트 라이선스 한 줄, 쓰이지 않는 `fillValue` prop 정리
-- [ ] (frontend, 이슈 #16 PR 2) 3단계 문구: 축구화 도메인 랜딩 카피·실험 수치 출처·로그인 한국어·대시보드 고지·마이크 버튼 삭제 (`agent/16-landing-copy`)
+- [x] (frontend, 이슈 #16 PR 2) 3단계 문구: 축구화 도메인 랜딩 카피·실험 수치 출처·로그인 한국어·대시보드 고지·마이크 버튼 삭제 (`agent/16-landing-copy`). 리뷰 기록 2026-12-04: 🔴 기능 카드 "사이즈·연령대를 먼저 물어봄"이 실제 필수 조건(브랜드·예산·지면)과 다름 → 수정, 🟡 Features 부제 지시어·Results 제목 범위·히어로 되묻기 표현 → 수정, 💡 로그인 오류 고정 한국어 문구·히어로 "사이즈" 표현 → 반영
+- [ ] (frontend 후속) `purchase-approval-modal.tsx`의 영어 alt("Automation review screenshot") 한국어로, 쓰이지 않는 `prompt-area` `fillValue` prop 정리, README에 Pretendard 라이선스 한 줄
 
 - [x] (하네스, 이슈 #4 일부) claude-review가 `.claude/`·`CLAUDE.md`·MCP 설정을 기본 브랜치 판으로 덮고 돌게, `id-token: write` 제거, CODEOWNERS 추가. 리뷰 기록 2026-11-29: 🔴 HARNESS.md의 agent-fix 설명 정정, 🟡 덮는 경로 확대·`git reset`으로 staged 정리, 💡 순서 검사 assert·`.gitignore` 소유 — 모두 반영. 3차 🔴: 2차 제안으로 넣은 `skip-worktree`가 action 복원을 조용히 깨뜨림(로컬 재현) → 제거하고 테스트로 금지
 - [ ] (하네스 후속) 리뷰 job에서 PR이 `.claude/**/*.py`를 바꾸면 base 판 Stop 훅이 없는 pytest·mypy로 block할 수 있음 → gate가 리뷰 job 환경변수를 보고 stop 검사를 건너뛰게
