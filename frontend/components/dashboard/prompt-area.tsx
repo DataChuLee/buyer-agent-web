@@ -103,7 +103,7 @@ export default function PromptArea({
 
         {imagePreview ? (
           <div className="mb-3 flex">
-            <div className="relative inline-flex rounded-xl border border-white/20 bg-white/5 p-1">
+            <div className="relative inline-flex rounded-xl border border-ink/20 bg-ink/5 p-1">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={imagePreview} alt="첨부한 이미지 미리보기" className="h-14 w-14 rounded-lg object-cover" />
               <button
@@ -119,14 +119,14 @@ export default function PromptArea({
         ) : null}
 
         <div
-          className={`flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.07] px-4 py-2.5 shadow-[0_20px_50px_-35px_rgba(0,0,0,0.95)] backdrop-blur-xl ${
+          className={`flex items-center gap-2 rounded-full border border-ink/10 bg-ink/[0.07] px-4 py-2.5 shadow-[0_20px_50px_-35px_rgba(0,0,0,0.95)] backdrop-blur-xl ${
             mode === "hero" ? "md:py-3" : ""
           }`}
         >
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white/90 transition hover:bg-white/15"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink/90 transition hover:bg-ink/15"
             aria-label="이미지 첨부"
           >
             <PlusIcon className="h-6 w-6" />
@@ -138,7 +138,7 @@ export default function PromptArea({
             onChange={(event) => setValue(event.target.value)}
             onKeyDown={handleInputKeyDown}
             placeholder={placeholder}
-            className={`h-10 min-w-0 flex-1 border-0 bg-transparent text-white placeholder:text-slate-400 focus:outline-none ${
+            className={`h-10 min-w-0 flex-1 border-0 bg-transparent text-ink placeholder:text-slate-600 dark:placeholder:text-slate-400 focus:outline-none ${
               mode === "hero" ? "text-base md:text-lg" : "text-lg"
             }`}
           />
@@ -147,7 +147,7 @@ export default function PromptArea({
             type={isSubmitting ? "button" : "submit"}
             onClick={isSubmitting ? onStop : undefined}
             disabled={!isSubmitting && !hasValue}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-black transition hover:bg-white/90 disabled:cursor-not-allowed disabled:bg-white/40"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ink text-white dark:text-black transition hover:bg-ink/90 disabled:cursor-not-allowed disabled:bg-ink/40"
             aria-label={isSubmitting ? "생성 중지" : "보내기"}
           >
             {isSubmitting ? <StopIcon className="h-4 w-4" /> : <SendIcon className="h-5 w-5" />}

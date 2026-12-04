@@ -354,8 +354,8 @@ export default function DashboardPage() {
     return (
       <main className="flex min-h-screen items-center justify-center bg-surface-0">
         <div className="flex flex-col items-center gap-3">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-white/10 border-t-brand-bright" />
-          <p className="text-[13px] text-slate-500">불러오는 중...</p>
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-ink/10 border-t-brand-bright" />
+          <p className="text-[13px] text-slate-600 dark:text-slate-500">불러오는 중...</p>
         </div>
       </main>
     );
@@ -808,7 +808,7 @@ export default function DashboardPage() {
   };
 
   return (
-    <main className="relative min-h-screen overflow-hidden bg-surface-0 text-slate-100">
+    <main className="relative min-h-screen overflow-hidden bg-surface-0 text-slate-800 dark:text-slate-100">
       <div className="relative z-10 flex min-h-screen w-full">
         <HistorySidebar
           conversations={conversations}
@@ -843,7 +843,7 @@ export default function DashboardPage() {
               >
                 {/* Headline */}
                 <div className="text-center">
-                  <h1 className="text-3xl font-bold tracking-tight text-white md:text-4xl">
+                  <h1 className="text-3xl font-bold tracking-tight text-ink md:text-4xl">
                     어떤 축구화를 찾고 계세요?
                   </h1>
                 </div>
@@ -861,7 +861,7 @@ export default function DashboardPage() {
                       onClick={() =>
                         handlePromptSubmit({ message: suggestion, imagePreview: null, selectedTool: null })
                       }
-                      className="rounded-full border border-white/[0.09] bg-white/[0.04] px-4 py-2 text-[13px] text-slate-400 transition hover:border-white/20 hover:bg-white/[0.08] hover:text-white"
+                      className="rounded-full border border-ink/[0.09] bg-ink/[0.04] px-4 py-2 text-[13px] text-slate-600 dark:text-slate-400 transition hover:border-ink/20 hover:bg-ink/[0.08] hover:text-ink"
                     >
                       {suggestion}
                     </button>
@@ -895,24 +895,24 @@ export default function DashboardPage() {
 
                             <div className={message.role === "user" ? "max-w-[78%] md:max-w-[65%]" : "min-w-0 max-w-[84%] space-y-4"}>
                               {message.role === "user" ? (
-                                <div className="rounded-card rounded-br-md bg-white/[0.1] px-4 py-3 text-[15px] leading-relaxed text-white ring-1 ring-white/[0.06]">
+                                <div className="rounded-card rounded-br-md bg-ink/[0.1] px-4 py-3 text-[15px] leading-relaxed text-ink ring-1 ring-ink/[0.06]">
                                   {message.content}
                                 </div>
                               ) : message.pending && message.progressSteps !== null ? (
-                                <div className="rounded-card rounded-bl-md bg-white/[0.04] px-4 py-3 ring-1 ring-white/[0.06]">
+                                <div className="rounded-card rounded-bl-md bg-ink/[0.04] px-4 py-3 ring-1 ring-ink/[0.06]">
                                   <AgentProgress steps={message.progressSteps ?? []} />
                                 </div>
                               ) : message.pending ? (
-                                <div className="text-[15px] leading-relaxed text-white/90">
+                                <div className="text-[15px] leading-relaxed text-ink/90">
                                   <ReactMarkdown remarkPlugins={[remarkGfm]} components={{
                                     p: ({ children }) => <p className="mb-2 last:mb-0">{children}</p>,
-                                    strong: ({ children }) => <strong className="font-semibold text-white">{children}</strong>,
-                                    a: ({ href, children }) => <a href={href} target="_blank" rel="noopener noreferrer" className="text-brand-bright underline underline-offset-2 hover:text-brand-soft">{children}</a>,
+                                    strong: ({ children }) => <strong className="font-semibold text-ink">{children}</strong>,
+                                    a: ({ href, children }) => <a href={href} target="_blank" rel="noopener noreferrer" className="text-brand-strong dark:text-brand-bright underline underline-offset-2 hover:text-brand dark:hover:text-brand-soft">{children}</a>,
                                     ul: ({ children }) => <ul className="mb-2 ml-4 list-disc space-y-1">{children}</ul>,
                                     ol: ({ children }) => <ol className="mb-2 ml-4 list-decimal space-y-1">{children}</ol>,
                                     li: ({ children }) => <li className="leading-relaxed">{children}</li>,
                                   }}>{message.content}</ReactMarkdown>
-                                  <span className="ml-0.5 inline-block h-4 w-0.5 animate-pulse bg-white/60 align-middle" />
+                                  <span className="ml-0.5 inline-block h-4 w-0.5 animate-pulse bg-ink/60 align-middle" />
                                 </div>
                               ) : message.options && message.options.length > 0 && !message.pendingAction ? (
                                 <RequirementChoices
@@ -933,24 +933,24 @@ export default function DashboardPage() {
                                     <div
                                       className={`text-[15px] leading-relaxed ${
                                         message.error
-                                          ? "rounded-xl bg-rose-500/10 px-4 py-3 text-rose-300 ring-1 ring-rose-500/20"
-                                          : "text-white/90"
+                                          ? "rounded-xl bg-rose-500/10 px-4 py-3 text-rose-700 dark:text-rose-300 ring-1 ring-rose-500/20"
+                                          : "text-ink/90"
                                       }`}
                                     >
                                       <ReactMarkdown
                                         remarkPlugins={[remarkGfm]}
                                         components={{
                                           p: ({ children }) => <p className="mb-2 last:mb-0">{children}</p>,
-                                          strong: ({ children }) => <strong className="font-semibold text-white">{children}</strong>,
+                                          strong: ({ children }) => <strong className="font-semibold text-ink">{children}</strong>,
                                           a: ({ href, children }) => (
-                                            <a href={href} target="_blank" rel="noopener noreferrer" className="text-brand-bright underline underline-offset-2 hover:text-brand-soft">
+                                            <a href={href} target="_blank" rel="noopener noreferrer" className="text-brand-strong dark:text-brand-bright underline underline-offset-2 hover:text-brand dark:hover:text-brand-soft">
                                               {children}
                                             </a>
                                           ),
                                           ul: ({ children }) => <ul className="mb-2 ml-4 list-disc space-y-1">{children}</ul>,
                                           ol: ({ children }) => <ol className="mb-2 ml-4 list-decimal space-y-1">{children}</ol>,
                                           li: ({ children }) => <li className="leading-relaxed">{children}</li>,
-                                          code: ({ children }) => <code className="rounded bg-white/10 px-1 py-0.5 text-[13px] font-mono">{children}</code>,
+                                          code: ({ children }) => <code className="rounded bg-ink/10 px-1 py-0.5 text-[13px] font-mono">{children}</code>,
                                         }}
                                       >
                                         {message.content}
@@ -965,14 +965,14 @@ export default function DashboardPage() {
                                   ) : null}
 
                                   {message.pendingAction ? (
-                                    <div className="rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-slate-100">
+                                    <div className="rounded-xl border border-ink/10 bg-ink/[0.04] px-4 py-3 text-sm text-slate-800 dark:text-slate-100">
                                       <div className="mb-2 flex items-center gap-2">
-                                        <span className="rounded-md bg-white/10 px-2 py-1 text-xs font-medium text-slate-200">
+                                        <span className="rounded-md bg-ink/10 px-2 py-1 text-xs font-medium text-slate-800 dark:text-slate-200">
                                           {getPendingActionLabel(message.pendingAction.type)}
                                         </span>
                                       </div>
                                       {message.pendingAction.message ? (
-                                        <p className="leading-relaxed text-slate-200">
+                                        <p className="leading-relaxed text-slate-800 dark:text-slate-200">
                                           {message.pendingAction.message} (아래 채팅창에 이름이나 번호를 입력해주세요)
                                         </p>
                                       ) : null}
@@ -1026,8 +1026,8 @@ export default function DashboardPage() {
                   onStop={handleStop}
                 />
               </div>
-              {hasConversation ? <p className="mt-3 text-center text-xs text-slate-400">{DISCLAIMER_TEXT}</p> : null}
-              {authError ? <p className="mt-3 text-center text-sm text-rose-400">{authError}</p> : null}
+              {hasConversation ? <p className="mt-3 text-center text-xs text-slate-600 dark:text-slate-400">{DISCLAIMER_TEXT}</p> : null}
+              {authError ? <p className="mt-3 text-center text-sm text-rose-700 dark:text-rose-400">{authError}</p> : null}
             </div>
           </section>
         </div>

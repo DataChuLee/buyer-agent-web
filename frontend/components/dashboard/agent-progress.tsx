@@ -14,8 +14,8 @@ export default function AgentProgress({ steps }: { steps: AgentStep[] }) {
   if (steps.length === 0) {
     return (
       <div className="flex items-center gap-2 px-1 py-1">
-        <CircleDotDashed className="h-4 w-4 text-brand-bright animate-[spin_2s_linear_infinite]" />
-        <span className="text-sm text-white/60">시작하는 중...</span>
+        <CircleDotDashed className="h-4 w-4 text-brand dark:text-brand-bright animate-[spin_2s_linear_infinite]" />
+        <span className="text-sm text-ink/60">시작하는 중...</span>
       </div>
     );
   }
@@ -24,7 +24,7 @@ export default function AgentProgress({ steps }: { steps: AgentStep[] }) {
     <div className="relative py-1">
       {/* 세로 연결선 */}
       {steps.length > 1 && (
-        <div className="absolute top-3 bottom-3 left-[7px] border-l-2 border-dashed border-white/15" />
+        <div className="absolute top-3 bottom-3 left-[7px] border-l-2 border-dashed border-ink/15" />
       )}
 
       <ul className="space-y-2">
@@ -53,11 +53,11 @@ export default function AgentProgress({ steps }: { steps: AgentStep[] }) {
                     transition={{ duration: 0.18, ease: [0.2, 0.65, 0.3, 0.9] }}
                   >
                     {step.status === "completed" ? (
-                      <CheckCircle2 className="h-4 w-4 text-slate-400" />
+                      <CheckCircle2 className="h-4 w-4 text-slate-600 dark:text-slate-400" />
                     ) : step.status === "in-progress" ? (
-                      <CircleDotDashed className="h-4 w-4 text-brand-bright animate-[spin_2s_linear_infinite]" />
+                      <CircleDotDashed className="h-4 w-4 text-brand dark:text-brand-bright animate-[spin_2s_linear_infinite]" />
                     ) : (
-                      <Circle className="h-4 w-4 text-white/25" />
+                      <Circle className="h-4 w-4 text-ink/25" />
                     )}
                   </motion.div>
                 </AnimatePresence>
@@ -67,10 +67,10 @@ export default function AgentProgress({ steps }: { steps: AgentStep[] }) {
               <span
                 className={`text-sm transition-colors duration-300 ${
                   step.status === "completed"
-                    ? "text-white/45"
+                    ? "text-slate-600 dark:text-ink/45"
                     : step.status === "in-progress"
-                      ? "text-white"
-                      : "text-white/30"
+                      ? "text-ink"
+                      : "text-ink/30"
                 }`}
               >
                 {step.message}
@@ -79,7 +79,7 @@ export default function AgentProgress({ steps }: { steps: AgentStep[] }) {
               {/* in-progress 뱃지 */}
               {step.status === "in-progress" && (
                 <motion.span
-                  className="ml-auto flex-shrink-0 rounded-full bg-brand/15 px-2 py-0.5 text-[11px] text-brand-bright"
+                  className="ml-auto flex-shrink-0 rounded-full bg-brand/15 px-2 py-0.5 text-[11px] text-brand-strong dark:text-brand-bright"
                   initial={{ opacity: 0, scale: 0.8 }}
                   animate={{ opacity: 1, scale: 1 }}
                   transition={{ duration: 0.2 }}
