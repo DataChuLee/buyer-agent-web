@@ -14,7 +14,7 @@ export default function AgentProgress({ steps }: { steps: AgentStep[] }) {
   if (steps.length === 0) {
     return (
       <div className="flex items-center gap-2 px-1 py-1">
-        <CircleDotDashed className="h-4 w-4 text-blue-400 animate-[spin_2s_linear_infinite]" />
+        <CircleDotDashed className="h-4 w-4 text-brand-bright animate-[spin_2s_linear_infinite]" />
         <span className="text-sm text-white/60">시작하는 중...</span>
       </div>
     );
@@ -53,9 +53,9 @@ export default function AgentProgress({ steps }: { steps: AgentStep[] }) {
                     transition={{ duration: 0.18, ease: [0.2, 0.65, 0.3, 0.9] }}
                   >
                     {step.status === "completed" ? (
-                      <CheckCircle2 className="h-4 w-4 text-green-400" />
+                      <CheckCircle2 className="h-4 w-4 text-slate-400" />
                     ) : step.status === "in-progress" ? (
-                      <CircleDotDashed className="h-4 w-4 text-blue-400 animate-[spin_2s_linear_infinite]" />
+                      <CircleDotDashed className="h-4 w-4 text-brand-bright animate-[spin_2s_linear_infinite]" />
                     ) : (
                       <Circle className="h-4 w-4 text-white/25" />
                     )}
@@ -79,7 +79,7 @@ export default function AgentProgress({ steps }: { steps: AgentStep[] }) {
               {/* in-progress 뱃지 */}
               {step.status === "in-progress" && (
                 <motion.span
-                  className="ml-auto flex-shrink-0 rounded-full bg-blue-500/15 px-2 py-0.5 text-[11px] text-blue-400"
+                  className="ml-auto flex-shrink-0 rounded-full bg-brand/15 px-2 py-0.5 text-[11px] text-brand-bright"
                   initial={{ opacity: 0, scale: 0.8 }}
                   animate={{ opacity: 1, scale: 1 }}
                   transition={{ duration: 0.2 }}

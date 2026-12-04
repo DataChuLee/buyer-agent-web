@@ -41,7 +41,7 @@ export default function AnalysisCards({ analysis }: AnalysisCardsProps) {
     <div className="flex flex-col gap-3 w-full">
       {/* Header */}
       <div className="flex items-center gap-2 px-1">
-        <span className="h-1 w-4 rounded-full bg-blue-500" />
+        <span className="h-1 w-4 rounded-full bg-brand" />
         <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-slate-500">
           제품 비교 분석
         </p>
@@ -53,7 +53,7 @@ export default function AnalysisCards({ analysis }: AnalysisCardsProps) {
           return (
             <div
               key={idx}
-              className="group relative flex flex-col overflow-hidden rounded-2xl border border-white/[0.07] bg-[#13141a] transition duration-200 hover:border-white/[0.14] hover:bg-[#16171e]"
+              className="group relative flex flex-col overflow-hidden rounded-card border border-white/[0.07] bg-surface-2 transition duration-200 hover:border-white/[0.14] hover:bg-surface-3"
             >
 
               {/* Image area */}
@@ -91,7 +91,7 @@ export default function AnalysisCards({ analysis }: AnalysisCardsProps) {
                 {/* Price + Size row */}
                 <div className="flex flex-wrap items-center gap-1.5">
                   {item.price && (
-                    <span className="rounded-lg bg-blue-500/15 px-2.5 py-1 text-[13px] font-bold text-blue-300 ring-1 ring-blue-500/20">
+                    <span className="rounded-lg bg-brand/15 px-2.5 py-1 text-[13px] font-bold text-brand-bright ring-1 ring-brand/25">
                       {item.price}
                     </span>
                   )}

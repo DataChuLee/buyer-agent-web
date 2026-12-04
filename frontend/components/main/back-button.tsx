@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
 
 interface BackButtonProps {
   className?: string;
@@ -21,9 +22,9 @@ export default function BackButton({ className = "" }: BackButtonProps) {
     <button
       type="button"
       onClick={handleBack}
-      className={`inline-flex items-center gap-2 rounded-full border border-slate-300/80 bg-white/70 px-4 py-2 text-sm font-medium text-slate-900 backdrop-blur-sm transition hover:bg-white dark:border-white/20 dark:bg-white/10 dark:text-white dark:hover:bg-white/15 ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-control border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-900 transition hover:bg-slate-50 dark:border-white/15 dark:bg-white/5 dark:text-white dark:hover:bg-white/10 ${className}`}
     >
-      <span aria-hidden="true">{"<-"}</span>
+      <ArrowLeft className="size-4" aria-hidden="true" />
       Back
     </button>
   );

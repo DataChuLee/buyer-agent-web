@@ -6,20 +6,43 @@
   --foreground: #171717;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
 .dark {
   --background: #0a0a0a;
   --foreground: #ededed;
 }
 
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-pretendard), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono);
+}
+
+/* 디자인 토큰: 화면 코드에는 hex를 쓰지 않고 이 토큰을 쓴다 (docs/specs/design-deai.md) */
+@theme {
+  /* 브랜드: 잔디 그린 1색 */
+  --color-brand: #15803d;
+  --color-brand-strong: #166534;
+  --color-brand-soft: #dcfce7;
+  --color-brand-bright: #4ade80;
+
+  /* 대시보드 다크 표면 (어두운 순) */
+  --color-surface-deep: #020617;
+  --color-surface-0: #0e1016;
+  --color-surface-1: #111318;
+  --color-surface-2: #13141a;
+  --color-surface-3: #16171e;
+  --color-surface-raised: #0b1220;
+
+  /* 라운드 2단계 */
+  --radius-control: 8px;
+  --radius-card: 12px;
+}
+
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-pretendard), system-ui, sans-serif;
+  word-break: keep-all;
+  overflow-wrap: break-word;
 }

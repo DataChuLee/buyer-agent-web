@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 interface PromptAreaProps {
   mode?: "hero" | "chat";
@@ -60,16 +60,18 @@ export default function PromptArea({
 }: PromptAreaProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const [value, setValue] = useState("");
+  const [value, setValue] = useState(fillValue ?? "");
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const hasValue = value.trim().length > 0;
 
-  // 외부에서 조건 수집 완료 후 prompt 입력창 채우기
-  useEffect(() => {
+  // 외부에서 조건 수집 완료 후 prompt 입력창 채우기 (fillValue가 바뀐 렌더에서만 반영)
+  const [prevFillValue, setPrevFillValue] = useState(fillValue);
+  if (fillValue !== prevFillValue) {
+    setPrevFillValue(fillValue);
     if (fillValue !== undefined && fillValue !== "") {
       setValue(fillValue);
     }
-  }, [fillValue]);
+  }
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];

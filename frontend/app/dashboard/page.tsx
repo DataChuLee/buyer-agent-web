@@ -340,9 +340,9 @@ export default function DashboardPage() {
 
   if (loading || !historyReady) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#0e1016]">
+      <main className="flex min-h-screen items-center justify-center bg-surface-0">
         <div className="flex flex-col items-center gap-3">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-white/10 border-t-blue-400" />
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-white/10 border-t-brand-bright" />
           <p className="text-[13px] text-slate-500">불러오는 중...</p>
         </div>
       </main>
@@ -789,8 +789,7 @@ export default function DashboardPage() {
   };
 
   return (
-    <main className="relative min-h-screen overflow-hidden bg-[#0e1016] text-slate-100">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(99,102,241,0.04),transparent_60%)]" />
+    <main className="relative min-h-screen overflow-hidden bg-surface-0 text-slate-100">
       <div className="relative z-10 flex min-h-screen w-full">
         <HistorySidebar
           conversations={conversations}
@@ -868,7 +867,7 @@ export default function DashboardPage() {
                             className={`flex items-start gap-3 ${message.role === "user" ? "justify-end" : "justify-start"}`}
                           >
                             {message.role === "assistant" && (
-                              <div className="mb-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-blue-500 to-violet-600 shadow-md">
+                              <div className="mb-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-brand">
                                 <svg className="h-4 w-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                                   <path d="M2 17L2 8C4 8 5 11 8 12C11 13 11 8 15 7C19 6 22 10 21 14L20 17L2 17M5 17L5 19.5M11 17L11 19.5M17 17L17 19.5" strokeLinecap="round" strokeLinejoin="round" />
                                 </svg>
@@ -877,11 +876,11 @@ export default function DashboardPage() {
 
                             <div className={message.role === "user" ? "max-w-[78%] md:max-w-[65%]" : "min-w-0 max-w-[84%] space-y-4"}>
                               {message.role === "user" ? (
-                                <div className="rounded-2xl rounded-br-md bg-white/[0.1] px-4 py-3 text-[15px] leading-relaxed text-white ring-1 ring-white/[0.06]">
+                                <div className="rounded-card rounded-br-md bg-white/[0.1] px-4 py-3 text-[15px] leading-relaxed text-white ring-1 ring-white/[0.06]">
                                   {message.content}
                                 </div>
                               ) : message.pending && message.progressSteps !== null ? (
-                                <div className="rounded-2xl rounded-bl-md bg-white/[0.04] px-4 py-3 ring-1 ring-white/[0.06]">
+                                <div className="rounded-card rounded-bl-md bg-white/[0.04] px-4 py-3 ring-1 ring-white/[0.06]">
                                   <AgentProgress steps={message.progressSteps ?? []} />
                                 </div>
                               ) : message.pending ? (
@@ -889,7 +888,7 @@ export default function DashboardPage() {
                                   <ReactMarkdown remarkPlugins={[remarkGfm]} components={{
                                     p: ({ children }) => <p className="mb-2 last:mb-0">{children}</p>,
                                     strong: ({ children }) => <strong className="font-semibold text-white">{children}</strong>,
-                                    a: ({ href, children }) => <a href={href} target="_blank" rel="noopener noreferrer" className="text-blue-400 underline underline-offset-2 hover:text-blue-300">{children}</a>,
+                                    a: ({ href, children }) => <a href={href} target="_blank" rel="noopener noreferrer" className="text-brand-bright underline underline-offset-2 hover:text-brand-soft">{children}</a>,
                                     ul: ({ children }) => <ul className="mb-2 ml-4 list-disc space-y-1">{children}</ul>,
                                     ol: ({ children }) => <ol className="mb-2 ml-4 list-decimal space-y-1">{children}</ol>,
                                     li: ({ children }) => <li className="leading-relaxed">{children}</li>,
@@ -925,7 +924,7 @@ export default function DashboardPage() {
                                           p: ({ children }) => <p className="mb-2 last:mb-0">{children}</p>,
                                           strong: ({ children }) => <strong className="font-semibold text-white">{children}</strong>,
                                           a: ({ href, children }) => (
-                                            <a href={href} target="_blank" rel="noopener noreferrer" className="text-blue-400 underline underline-offset-2 hover:text-blue-300">
+                                            <a href={href} target="_blank" rel="noopener noreferrer" className="text-brand-bright underline underline-offset-2 hover:text-brand-soft">
                                               {children}
                                             </a>
                                           ),
@@ -947,17 +946,17 @@ export default function DashboardPage() {
                                   ) : null}
 
                                   {message.pendingAction ? (
-                                    <div className="rounded-xl border border-blue-400/20 bg-blue-400/[0.08] px-4 py-3 text-sm text-blue-50">
+                                    <div className="rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-slate-100">
                                       <div className="mb-2 flex items-center gap-2">
-                                        <span className="rounded-md bg-blue-400/15 px-2 py-1 text-xs font-medium text-blue-100">
+                                        <span className="rounded-md bg-white/10 px-2 py-1 text-xs font-medium text-slate-200">
                                           {getPendingActionLabel(message.pendingAction.type)}
                                         </span>
                                         {message.activeAgent ? (
-                                          <span className="text-xs text-blue-100/70">{message.activeAgent}</span>
+                                          <span className="text-xs text-slate-400">{message.activeAgent}</span>
                                         ) : null}
                                       </div>
                                       {message.pendingAction.message ? (
-                                        <p className="leading-relaxed text-blue-50/90">
+                                        <p className="leading-relaxed text-slate-200">
                                           {message.pendingAction.message} (아래 채팅창에 이름이나 번호를 입력해주세요)
                                         </p>
                                       ) : null}
@@ -999,7 +998,7 @@ export default function DashboardPage() {
 
             <div
               className={cn(
-                "pointer-events-none fixed bottom-0 right-0 z-20 bg-gradient-to-t from-[#0e1016] via-[#0e1016]/90 to-transparent px-3 pb-3 pt-8 md:px-6 lg:px-8",
+                "pointer-events-none fixed bottom-0 right-0 z-20 bg-gradient-to-t from-surface-0 via-surface-0/90 to-transparent px-3 pb-3 pt-8 md:px-6 lg:px-8",
                 isDesktopViewport ? (desktopSidebarOpen ? "lg:left-72" : "lg:left-[60px]") : "left-0"
               )}
             >

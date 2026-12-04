@@ -103,7 +103,7 @@ export default function DashboardNavbar({
             // eslint-disable-next-line @next/next/no-img-element
             <img src={avatarUrl} alt="프로필" className="h-7 w-7 rounded-full object-cover" />
           ) : (
-            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-blue-500 to-violet-600 text-xs font-bold text-white">
+            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-brand text-xs font-bold text-white">
               {initials}
             </span>
           )}
@@ -118,7 +118,7 @@ export default function DashboardNavbar({
         {/* Dropdown */}
         <div
           className={cn(
-            "absolute right-0 top-[calc(100%+8px)] w-60 rounded-2xl border border-white/[0.08] bg-[#111318]/95 p-3 shadow-2xl backdrop-blur-xl transition-all duration-150",
+            "absolute right-0 top-[calc(100%+8px)] w-60 rounded-card border border-white/[0.08] bg-surface-1 p-3 shadow-2xl transition-all duration-150",
             open ? "translate-y-0 opacity-100" : "pointer-events-none -translate-y-1 opacity-0"
           )}
         >
@@ -127,7 +127,7 @@ export default function DashboardNavbar({
               // eslint-disable-next-line @next/next/no-img-element
               <img src={avatarUrl} alt="프로필" className="h-8 w-8 rounded-full object-cover" />
             ) : (
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-blue-500 to-violet-600 text-sm font-bold text-white">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand text-sm font-bold text-white">
                 {initials}
               </span>
             )}

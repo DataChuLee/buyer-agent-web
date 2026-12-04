@@ -40,11 +40,11 @@ export default function PurchaseApprovalModal({
   const summary = run.summary ?? {};
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#020617]/80 px-4 py-8 backdrop-blur-sm">
-      <div className="w-full max-w-4xl overflow-hidden rounded-[32px] border border-white/10 bg-[#0b1220] shadow-[0_40px_120px_-50px_rgba(0,0,0,0.95)]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-surface-deep/80 px-4 py-8">
+      <div className="w-full max-w-4xl overflow-hidden rounded-card border border-white/10 bg-surface-raised shadow-[0_40px_120px_-50px_rgba(0,0,0,0.95)]">
         <div className="flex items-start justify-between gap-4 border-b border-white/8 px-6 py-5">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-cyan-200/80">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-brand-bright/80">
               Final Approval
             </p>
             <h2 className="mt-2 text-2xl font-semibold text-white">최종 결제 직전 승인</h2>
@@ -85,10 +85,10 @@ export default function PurchaseApprovalModal({
               <img
                 src={run.screenshot_url}
                 alt="Automation review screenshot"
-                className="mt-4 h-[320px] w-full rounded-3xl border border-white/8 object-cover"
+                className="mt-4 h-[320px] w-full rounded-card border border-white/8 object-cover"
               />
             ) : (
-              <div className="mt-4 flex h-[320px] items-center justify-center rounded-3xl border border-dashed border-white/10 bg-white/[0.03] px-6 text-center text-sm text-slate-500">
+              <div className="mt-4 flex h-[320px] items-center justify-center rounded-card border border-dashed border-white/10 bg-white/[0.03] px-6 text-center text-sm text-slate-500">
                 스크린샷을 불러오지 못했습니다. 요약 정보를 확인한 뒤 승인할 수 있습니다.
               </div>
             )}
@@ -98,7 +98,7 @@ export default function PurchaseApprovalModal({
                 type="button"
                 onClick={onApprove}
                 disabled={approvalPending}
-                className="rounded-full bg-cyan-300 px-4 py-2 text-sm font-medium text-slate-950 transition hover:bg-cyan-200 disabled:cursor-not-allowed disabled:bg-cyan-300/40"
+                className="rounded-control bg-brand-bright px-4 py-2 text-sm font-medium text-slate-950 transition hover:bg-brand-soft disabled:cursor-not-allowed disabled:bg-brand-bright/40"
               >
                 {approvalPending ? "최종 승인 처리 중..." : "최종 결제 승인"}
               </button>
