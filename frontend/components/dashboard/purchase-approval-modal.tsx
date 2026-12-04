@@ -44,8 +44,8 @@ export default function PurchaseApprovalModal({
       <div className="w-full max-w-4xl overflow-hidden rounded-card border border-white/10 bg-surface-raised shadow-[0_40px_120px_-50px_rgba(0,0,0,0.95)]">
         <div className="flex items-start justify-between gap-4 border-b border-white/8 px-6 py-5">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-brand-bright/80">
-              Final Approval
+            <p className="text-xs font-semibold text-brand-bright">
+              최종 승인
             </p>
             <h2 className="mt-2 text-2xl font-semibold text-white">최종 결제 직전 승인</h2>
             <p className="mt-2 text-sm text-slate-400">
@@ -63,7 +63,7 @@ export default function PurchaseApprovalModal({
 
         <div className="grid gap-0 lg:grid-cols-[1.05fr_0.95fr]">
           <div className="border-b border-white/8 p-6 lg:border-b-0 lg:border-r">
-            <h3 className="text-sm font-medium uppercase tracking-[0.22em] text-slate-500">Summary</h3>
+            <h3 className="text-sm font-semibold text-slate-400">주문 요약</h3>
             <dl className="mt-4">
               <SummaryRow label="상품" value={String(summary.product_name ?? checkoutSession.product.name)} />
               <SummaryRow label="사이즈" value={String(summary.size ?? checkoutSession.product.size ?? "-")} />
@@ -79,12 +79,12 @@ export default function PurchaseApprovalModal({
           </div>
 
           <div className="p-6">
-            <h3 className="text-sm font-medium uppercase tracking-[0.22em] text-slate-500">Review Capture</h3>
+            <h3 className="text-sm font-semibold text-slate-400">주문 화면 캡처</h3>
             {run.screenshot_url ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={run.screenshot_url}
-                alt="Automation review screenshot"
+                alt="결제 직전 주문 화면 캡처"
                 className="mt-4 h-[320px] w-full rounded-card border border-white/8 object-cover"
               />
             ) : (

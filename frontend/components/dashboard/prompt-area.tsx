@@ -6,7 +6,6 @@ interface PromptAreaProps {
   mode?: "hero" | "chat";
   placeholder?: string;
   isSubmitting?: boolean;
-  fillValue?: string;
   onSubmit?: (payload: {
     message: string;
     imagePreview: string | null;
@@ -46,24 +45,14 @@ export default function PromptArea({
   mode = "chat",
   placeholder = "원하는 제품과 예산, 조건을 알려주세요",
   isSubmitting = false,
-  fillValue,
   onSubmit,
   onStop,
 }: PromptAreaProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const [value, setValue] = useState(fillValue ?? "");
+  const [value, setValue] = useState("");
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const hasValue = value.trim().length > 0;
-
-  // 외부에서 조건 수집 완료 후 prompt 입력창 채우기 (fillValue가 바뀐 렌더에서만 반영)
-  const [prevFillValue, setPrevFillValue] = useState(fillValue);
-  if (fillValue !== prevFillValue) {
-    setPrevFillValue(fillValue);
-    if (fillValue !== undefined && fillValue !== "") {
-      setValue(fillValue);
-    }
-  }
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -149,7 +138,7 @@ export default function PromptArea({
             onChange={(event) => setValue(event.target.value)}
             onKeyDown={handleInputKeyDown}
             placeholder={placeholder}
-            className={`h-10 flex-1 border-0 bg-transparent text-white placeholder:text-slate-400 focus:outline-none ${
+            className={`h-10 min-w-0 flex-1 border-0 bg-transparent text-white placeholder:text-slate-400 focus:outline-none ${
               mode === "hero" ? "text-base md:text-lg" : "text-lg"
             }`}
           />

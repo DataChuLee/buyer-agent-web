@@ -14,6 +14,7 @@ import AgentProgress, { AgentStep } from "@/components/dashboard/agent-progress"
 import PurchaseAutomationCard from "@/components/dashboard/purchase-automation-card";
 import PurchaseApprovalModal from "@/components/dashboard/purchase-approval-modal";
 import { cn } from "@/lib/utils";
+import { getChatErrorMessage, type ChatFailure } from "@/lib/chat-display";
 import {
   approveLocalAutomation,
   cancelLocalAutomation,
@@ -100,7 +101,7 @@ function getConversationTitle(message: string) {
   const trimmedMessage = message.trim();
 
   if (!trimmedMessage) {
-    return "New chat";
+    return "새 대화";
   }
 
   if (trimmedMessage.length <= 40) {
@@ -108,6 +109,16 @@ function getConversationTitle(message: string) {
   }
 
   return `${trimmedMessage.slice(0, 40).trimEnd()}...`;
+}
+
+class ChatRequestError extends Error {
+  constructor(
+    readonly failure: ChatFailure,
+    detail: string,
+  ) {
+    super(detail);
+    this.name = "ChatRequestError";
+  }
 }
 
 function buildStorageKey(prefix: string, userId: string) {
@@ -289,7 +300,8 @@ export default function DashboardPage() {
       await signOut();
       router.replace("/");
     } catch (err) {
-      setAuthError(err instanceof Error ? err.message : "Failed to sign out.");
+      console.error(err);
+      setAuthError("로그아웃하지 못했어요. 다시 시도해 주세요.");
       setPendingSignOut(false);
     }
   };
@@ -370,9 +382,8 @@ export default function DashboardPage() {
         }, 1500);
       }
     } catch (err) {
-      setLocalAutomationError(
-        err instanceof Error ? err.message : "로컬 자동화 상태를 가져오지 못했습니다.",
-      );
+      console.error(err);
+      setLocalAutomationError("로컬 자동화 상태를 가져오지 못했습니다.");
     }
   };
 
@@ -398,9 +409,8 @@ export default function DashboardPage() {
         }, 1500);
       }
     } catch (err) {
-      setLocalAutomationError(
-        err instanceof Error ? err.message : "로컬 자동화 워커를 시작하지 못했습니다.",
-      );
+      console.error(err);
+      setLocalAutomationError("로컬 자동화 워커를 시작하지 못했습니다.");
     } finally {
       setLocalAutomationPending(false);
     }
@@ -418,9 +428,8 @@ export default function DashboardPage() {
       setLocalAutomationRun(run);
       setApprovalModalOpen(false);
     } catch (err) {
-      setLocalAutomationError(
-        err instanceof Error ? err.message : "최종 승인 요청에 실패했습니다.",
-      );
+      console.error(err);
+      setLocalAutomationError("최종 승인 요청에 실패했습니다.");
     } finally {
       setLocalApprovalPending(false);
     }
@@ -439,9 +448,8 @@ export default function DashboardPage() {
       setLocalAutomationRun(run);
       setApprovalModalOpen(false);
     } catch (err) {
-      setLocalAutomationError(
-        err instanceof Error ? err.message : "자동 주문 취소에 실패했습니다.",
-      );
+      console.error(err);
+      setLocalAutomationError("자동 주문 취소에 실패했습니다.");
     } finally {
       setLocalApprovalPending(false);
     }
@@ -524,6 +532,9 @@ export default function DashboardPage() {
     const controller = new AbortController();
     abortControllerRef.current = controller;
 
+    // 실패 원인을 사용자가 할 일 기준으로 나눈다. 원문(주소·영어 메시지)은 콘솔에만 남긴다.
+    let responseReceived = false;
+    let receivedDone = false;
     try {
       const response = await fetch("/api/buyer-agent/product-search", {
         method: "POST",
@@ -536,20 +547,19 @@ export default function DashboardPage() {
         signal: controller.signal,
       });
 
+      responseReceived = true;
+
       if (!response.ok) {
-        const text = await response.text();
-        let detail = "Product search request failed.";
-        try { detail = (JSON.parse(text) as { detail?: string }).detail ?? detail; } catch { /* ignore */ }
-        throw new Error(detail);
+        const text = await response.text().catch(() => "");
+        throw new ChatRequestError({ kind: "http", status: response.status }, text);
       }
 
-      if (!response.body) throw new Error("No response body");
+      if (!response.body) throw new ChatRequestError({ kind: "incomplete" }, "No response body");
 
       // SSE 스트림 읽기
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
       let buffer = "";
-      let receivedDone = false;
       let streamedContent = "";
 
       while (true) {
@@ -703,21 +713,30 @@ export default function DashboardPage() {
               setCollectedConditions({});
             }
           } else if (event.type === "error") {
-            throw new Error(event.message ?? "Agent error");
+            throw new ChatRequestError({ kind: "agent" }, event.message ?? "Agent error");
           }
         }
       }
 
       if (!receivedDone) {
-        throw new Error("응답이 완료되지 않았습니다.");
+        throw new ChatRequestError({ kind: "incomplete" }, "Stream ended without done event");
       }
     } catch (err) {
+      // 완성된 답변을 받은 뒤 스트림 정리 중에 난 오류는 답변을 덮어쓰지 않는다.
+      if (receivedDone) {
+        console.error(err);
+        return;
+      }
       const isAborted = err instanceof Error && err.name === "AbortError";
-      const errorMessage = isAborted
-        ? "요청이 취소되었습니다."
-        : err instanceof Error
-          ? err.message
-          : "Failed to reach backend.";
+      const failure: ChatFailure = isAborted
+        ? { kind: "aborted" }
+        : err instanceof ChatRequestError
+          ? err.failure
+          : responseReceived
+            ? { kind: "incomplete" }
+            : { kind: "network" };
+      if (!isAborted) console.error(err);
+      const errorMessage = getChatErrorMessage(failure);
       setConversations((prev) =>
         sortConversations(
           prev.map((conversation) =>
@@ -951,9 +970,6 @@ export default function DashboardPage() {
                                         <span className="rounded-md bg-white/10 px-2 py-1 text-xs font-medium text-slate-200">
                                           {getPendingActionLabel(message.pendingAction.type)}
                                         </span>
-                                        {message.activeAgent ? (
-                                          <span className="text-xs text-slate-400">{message.activeAgent}</span>
-                                        ) : null}
                                       </div>
                                       {message.pendingAction.message ? (
                                         <p className="leading-relaxed text-slate-200">
