@@ -44,7 +44,7 @@ export default function GoogleAuthActions() {
       <button
         type="button"
         disabled
-        className="mt-8 inline-flex w-full items-center justify-center gap-3 rounded-full border border-slate-300/80 bg-white px-6 py-3 text-sm font-medium text-slate-500 dark:border-white/20 dark:bg-white/10 dark:text-slate-300"
+        className="mt-8 inline-flex w-full items-center justify-center gap-3 rounded-control border border-slate-300/80 bg-white px-6 py-3 text-sm font-medium text-slate-500 dark:border-white/20 dark:bg-white/10 dark:text-slate-300"
       >
         Checking session...
       </button>
@@ -60,7 +60,7 @@ export default function GoogleAuthActions() {
         <button
           type="button"
           onClick={() => router.replace("/dashboard")}
-          className="inline-flex w-full items-center justify-center gap-3 rounded-full border border-slate-300/80 bg-white px-6 py-3 text-sm font-medium text-slate-900 transition hover:bg-slate-50 dark:border-white/20 dark:bg-white/10 dark:text-white dark:hover:bg-white/15"
+          className="inline-flex w-full items-center justify-center gap-3 rounded-control border border-slate-300/80 bg-white px-6 py-3 text-sm font-medium text-slate-900 transition hover:bg-slate-50 dark:border-white/20 dark:bg-white/10 dark:text-white dark:hover:bg-white/15"
         >
           Go to dashboard now
         </button>
@@ -68,7 +68,7 @@ export default function GoogleAuthActions() {
           type="button"
           onClick={handleSignOut}
           disabled={pending === "signout"}
-          className="inline-flex w-full items-center justify-center gap-3 rounded-full border border-slate-300/80 bg-white px-6 py-3 text-sm font-medium text-slate-900 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-white/20 dark:bg-white/10 dark:text-white dark:hover:bg-white/15"
+          className="inline-flex w-full items-center justify-center gap-3 rounded-control border border-slate-300/80 bg-white px-6 py-3 text-sm font-medium text-slate-900 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-white/20 dark:bg-white/10 dark:text-white dark:hover:bg-white/15"
         >
           {pending === "signout" ? "Signing out..." : "Use another account"}
         </button>
@@ -82,7 +82,7 @@ export default function GoogleAuthActions() {
         type="button"
         onClick={handleSignIn}
         disabled={pending === "signin"}
-        className="mt-8 inline-flex w-full items-center justify-center gap-3 rounded-full border border-slate-300/80 bg-white px-6 py-3 text-sm font-medium text-slate-900 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-white/20 dark:bg-white/10 dark:text-white dark:hover:bg-white/15"
+        className="mt-8 inline-flex w-full items-center justify-center gap-3 rounded-control border border-slate-300/80 bg-white px-6 py-3 text-sm font-medium text-slate-900 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-white/20 dark:bg-white/10 dark:text-white dark:hover:bg-white/15"
       >
         <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5">
           <path

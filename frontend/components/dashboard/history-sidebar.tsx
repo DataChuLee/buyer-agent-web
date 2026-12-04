@@ -145,14 +145,14 @@ export default function HistorySidebar({
         aria-label="사이드바 닫기"
         onClick={onClose}
         className={cn(
-          "fixed inset-0 z-20 bg-black/60 backdrop-blur-sm transition lg:hidden",
+          "fixed inset-0 z-20 bg-black/60 transition lg:hidden",
           isMobileOpen ? "opacity-100" : "pointer-events-none opacity-0"
         )}
       />
 
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-30 flex shrink-0 flex-col overflow-hidden border-r border-white/[0.06] bg-[#0e1016]/98 shadow-2xl backdrop-blur-xl transition-[width,transform,padding] duration-300",
+          "fixed inset-y-0 left-0 z-30 flex shrink-0 flex-col overflow-hidden border-r border-white/[0.06] bg-surface-0 shadow-2xl transition-[width,transform,padding] duration-300",
           isMobileOpen ? "w-72 translate-x-0 px-3 py-5" : "w-72 -translate-x-full px-3 py-5",
           isDesktopOpen ? "lg:w-72 lg:translate-x-0 lg:px-3 lg:py-5" : "lg:w-[60px] lg:translate-x-0 lg:px-2 lg:py-4",
           "lg:static lg:shadow-none"
@@ -240,7 +240,7 @@ export default function HistorySidebar({
                       )}
                     >
                       {isActive && (
-                        <span className="absolute left-0 top-1/2 h-4 w-0.5 -translate-y-1/2 rounded-full bg-blue-400" />
+                        <span className="absolute left-0 top-1/2 h-4 w-0.5 -translate-y-1/2 rounded-full bg-brand-bright" />
                       )}
                       <div className="px-3 py-2.5">
                         <div className="flex items-start justify-between gap-2">
