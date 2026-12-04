@@ -4,11 +4,27 @@
 :root {
   --background: #ffffff;
   --foreground: #171717;
+
+  /* 대화창 테마 값 (라이트) */
+  --ink: #0f172a;
+  --surface-0: #ffffff;
+  --surface-1: #f8fafc;
+  --surface-2: #f1f5f9;
+  --surface-3: #e2e8f0;
+  --surface-raised: #ffffff;
 }
 
 .dark {
   --background: #0a0a0a;
   --foreground: #ededed;
+
+  /* 대화창 테마 값 (다크): #19 PR 1까지 쓰던 값 그대로 */
+  --ink: #ffffff;
+  --surface-0: #0e1016;
+  --surface-1: #111318;
+  --surface-2: #13141a;
+  --surface-3: #16171e;
+  --surface-raised: #0b1220;
 }
 
 @theme inline {
@@ -16,6 +32,14 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-pretendard), system-ui, sans-serif;
   --font-mono: var(--font-geist-mono);
+
+  /* 대화창 색: 테마에 따라 값이 바뀐다. ink는 글자·반투명 겹침에 쓰는 기본색(다크 흰색, 라이트 짙은 남색) */
+  --color-ink: var(--ink);
+  --color-surface-0: var(--surface-0);
+  --color-surface-1: var(--surface-1);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-surface-raised: var(--surface-raised);
 }
 
 /* 디자인 토큰: 화면 코드에는 hex를 쓰지 않고 이 토큰을 쓴다 (docs/specs/design-deai.md) */
@@ -26,13 +50,8 @@
   --color-brand-soft: #dcfce7;
   --color-brand-bright: #4ade80;
 
-  /* 대시보드 다크 표면 (어두운 순) */
+  /* 승인 창 뒤 어두운 막: 두 테마 공통 */
   --color-surface-deep: #020617;
-  --color-surface-0: #0e1016;
-  --color-surface-1: #111318;
-  --color-surface-2: #13141a;
-  --color-surface-3: #16171e;
-  --color-surface-raised: #0b1220;
 
   /* 라운드 2단계 */
   --radius-control: 8px;
