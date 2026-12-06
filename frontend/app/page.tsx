@@ -77,7 +77,7 @@ export default function Home() {
           </h1>
 
           <p className="mt-6 max-w-2xl text-balance text-base leading-relaxed text-slate-600 sm:text-lg dark:text-slate-300">
-            찾는 축구화를 말하면 판매처 4곳의 가격을 모아 비교해요. 브랜드나 예산을 빼먹으면 먼저 물어봐요.
+            찾는 축구화를 말하면 판매처 4곳의 가격을 모아 비교해요.
           </p>
 
           <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row">
@@ -152,7 +152,7 @@ export default function Home() {
             ChatGPT Agent와 비교한 결과
           </h2>
           <p className="mt-4 text-slate-400">
-            석사 논문 실험에서 같은 축구화 구매 질문을 두 에이전트에 줬어요.
+            석사 논문 실험에서 같은 축구화 구매 질문을 Buyer{"\u00a0"}Agent와 ChatGPT{"\u00a0"}Agent에 줬어요.
           </p>
 
           <dl className="mx-auto mt-12 grid max-w-2xl gap-6 sm:grid-cols-2">
