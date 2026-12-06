@@ -38,38 +38,38 @@ export default function PurchaseAutomationCard({
   const totalText = run?.detected_total ?? checkoutSession.product.price ?? "확인 중";
 
   return (
-    <section className="rounded-card border border-brand-bright/20 bg-brand/[0.06] p-5 text-white">
+    <section className="rounded-card border border-brand-bright/20 bg-brand/[0.06] p-5 text-ink">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
-          <p className="text-xs font-semibold text-brand-bright">
+          <p className="text-xs font-semibold text-brand dark:text-brand-bright">
             자동 주문
           </p>
-          <h3 className="text-lg font-semibold text-white">{checkoutSession.product.name}</h3>
-          <p className="text-sm text-slate-300">{statusText}</p>
+          <h3 className="text-lg font-semibold text-ink">{checkoutSession.product.name}</h3>
+          <p className="text-sm text-slate-700 dark:text-slate-300">{statusText}</p>
         </div>
-        <div className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-slate-200">
+        <div className="rounded-full border border-ink/10 bg-ink/5 px-3 py-1 text-xs text-slate-800 dark:text-slate-200">
           예상 결제금액 {totalText}
         </div>
       </div>
 
-      <dl className="mt-4 grid gap-3 text-sm text-slate-300 md:grid-cols-2">
-        <div className="rounded-card border border-white/8 bg-black/15 p-3">
-          <dt className="text-xs font-medium text-slate-400">옵션</dt>
-          <dd className="mt-2 text-white">
+      <dl className="mt-4 grid gap-3 text-sm text-slate-700 dark:text-slate-300 md:grid-cols-2">
+        <div className="rounded-card border border-ink/8 bg-surface-0/60 dark:bg-black/15 p-3">
+          <dt className="text-xs font-medium text-slate-600 dark:text-slate-400">옵션</dt>
+          <dd className="mt-2 text-ink">
             사이즈 {checkoutSession.product.size ?? "-"} / 수량 {checkoutSession.product.quantity ?? 1}
           </dd>
         </div>
-        <div className="rounded-card border border-white/8 bg-black/15 p-3">
-          <dt className="text-xs font-medium text-slate-400">배송지</dt>
-          <dd className="mt-2 text-white">{checkoutSession.shipping_info.recipient_name ?? "-"}</dd>
-          <dd className="mt-1 text-slate-300">
+        <div className="rounded-card border border-ink/8 bg-surface-0/60 dark:bg-black/15 p-3">
+          <dt className="text-xs font-medium text-slate-600 dark:text-slate-400">배송지</dt>
+          <dd className="mt-2 text-ink">{checkoutSession.shipping_info.recipient_name ?? "-"}</dd>
+          <dd className="mt-1 text-slate-700 dark:text-slate-300">
             {checkoutSession.shipping_info.address ?? ""} {checkoutSession.shipping_info.detail_address ?? ""}
           </dd>
         </div>
       </dl>
 
       {run?.error_message || errorMessage ? (
-        <p className="mt-4 rounded-card border border-rose-500/20 bg-rose-500/10 px-3 py-2 text-sm text-rose-200">
+        <p className="mt-4 rounded-card border border-rose-500/20 bg-rose-500/10 px-3 py-2 text-sm text-rose-700 dark:text-rose-200">
           {run?.error_message ?? errorMessage}
         </p>
       ) : null}
@@ -90,7 +90,7 @@ export default function PurchaseAutomationCard({
           <button
             type="button"
             disabled
-            className="rounded-control border border-white/10 bg-white/5 px-4 py-2 text-sm text-slate-300"
+            className="rounded-control border border-ink/10 bg-ink/5 px-4 py-2 text-sm text-slate-700 dark:text-slate-300"
           >
             자동 주문 준비 중...
           </button>
@@ -108,7 +108,7 @@ export default function PurchaseAutomationCard({
             <button
               type="button"
               onClick={onCancel}
-              className="rounded-control border border-white/10 bg-white/5 px-4 py-2 text-sm text-slate-200 transition hover:bg-white/10"
+              className="rounded-control border border-ink/10 bg-ink/5 px-4 py-2 text-sm text-slate-800 dark:text-slate-200 transition hover:bg-ink/10"
             >
               자동 주문 취소
             </button>
@@ -120,7 +120,7 @@ export default function PurchaseAutomationCard({
             type="button"
             onClick={onStart}
             disabled={pending}
-            className="rounded-control border border-white/10 bg-white/5 px-4 py-2 text-sm text-slate-200 transition hover:bg-white/10 disabled:cursor-not-allowed"
+            className="rounded-control border border-ink/10 bg-ink/5 px-4 py-2 text-sm text-slate-800 dark:text-slate-200 transition hover:bg-ink/10 disabled:cursor-not-allowed"
           >
             다시 시도
           </button>
