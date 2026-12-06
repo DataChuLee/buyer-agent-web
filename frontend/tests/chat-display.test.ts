@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 
-import { getChatErrorMessage, getConversationPreview, stripMarkdown } from "../lib/chat-display.ts";
+import {
+  getChatErrorMessage,
+  getConversationPreview,
+  settleInterruptedMessages,
+  stripMarkdown,
+} from "../lib/chat-display.ts";
 
 const SERVER = "서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.";
 const AGENT = "답변을 만드는 중 문제가 생겼어요. 질문을 조금 바꿔서 다시 보내 보세요.";
@@ -57,7 +62,39 @@ function testConversationPreview() {
   );
 }
 
+function testSettleInterruptedMessages() {
+  // 새로고침 전에 대기 중이던 답변은 끊긴 오류로 정리한다 (요청은 이미 사라졌다)
+  const steps = [{ id: "s1", status: "in-progress" }];
+  const settled = settleInterruptedMessages([
+    { id: "u1", role: "user", content: "추천해줘" },
+    { id: "a1", role: "assistant", content: "", pending: true, progressSteps: steps, options: null },
+  ]);
+  assert.deepEqual(settled[0], { id: "u1", role: "user", content: "추천해줘" });
+  assert.deepEqual(settled[1], {
+    id: "a1",
+    role: "assistant",
+    content: CUT,
+    pending: false,
+    error: true,
+    progressSteps: null,
+    options: null,
+  });
+
+  // 스트리밍 중 받은 글자가 있으면 내용은 그대로 두고 오류 표시만 한다
+  const partial = settleInterruptedMessages<{ role: "assistant"; content: string; pending?: boolean; error?: boolean }>([
+    { role: "assistant", content: "머큐리얼은", pending: true },
+  ]);
+  assert.equal(partial[0].content, "머큐리얼은");
+  assert.equal(partial[0].pending, false);
+  assert.equal(partial[0].error, true);
+
+  // 대기 중인 메시지가 없으면 같은 배열을 돌려준다
+  const done = [{ role: "assistant" as const, content: "끝난 답변" }];
+  assert.equal(settleInterruptedMessages(done), done);
+}
+
 testErrorMessages();
 testStripMarkdown();
 testConversationPreview();
+testSettleInterruptedMessages();
 console.log("chat-display tests passed");

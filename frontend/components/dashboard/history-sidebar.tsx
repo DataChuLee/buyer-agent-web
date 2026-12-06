@@ -173,7 +173,7 @@ export default function HistorySidebar({
           <>
             {/* ── Header ── */}
             <div className="flex items-center justify-between px-1">
-              <Link href="/" aria-label="BuyerAgent 홈" className="inline-flex items-center transition-opacity hover:opacity-70">
+              <Link href="/" aria-label="BuyerAgent 홈" className="inline-flex items-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-transparent transition-opacity hover:opacity-70">
                 <BrandLogo className="h-8 w-8" />
               </Link>
               <button
@@ -198,9 +198,9 @@ export default function HistorySidebar({
 
             {/* ── History label ── */}
             <div className="mt-5 mb-2 flex items-center justify-between px-1">
-              <p className="text-xs font-semibold text-slate-600 dark:text-slate-500">최근 대화</p>
+              <p className="text-xs font-semibold text-slate-600 dark:text-slate-400">최근 대화</p>
               {conversations.length > 0 && (
-                <span className="rounded-full bg-ink/[0.06] px-2 py-0.5 text-[10px] font-medium text-slate-600 dark:text-slate-500">
+                <span className="rounded-full bg-ink/[0.06] px-2 py-0.5 text-[10px] font-medium text-slate-600 dark:text-slate-400">
                   {conversations.length}
                 </span>
               )}
@@ -210,7 +210,7 @@ export default function HistorySidebar({
             <div className="flex-1 overflow-y-auto space-y-0.5 pr-0.5 [scrollbar-width:thin] [scrollbar-color:rgba(255,255,255,0.08)_transparent]">
               {conversations.length === 0 ? (
                 <div className="mt-2 rounded-xl border border-dashed border-ink/[0.07] px-4 py-5">
-                  <p className="text-[13px] leading-relaxed text-slate-600 dark:text-slate-500">
+                  <p className="text-[13px] leading-relaxed text-slate-600 dark:text-slate-400">
                     검색 기록이 여기 표시돼요.
                     <br />
                     새 대화를 시작해보세요.
@@ -243,14 +243,14 @@ export default function HistorySidebar({
                             <p className={cn("truncate text-[13px] font-medium leading-snug", isActive ? "text-ink" : "text-slate-700 dark:text-slate-300")}>
                               {conversation.title}
                             </p>
-                            <p className="mt-0.5 text-[11px] text-slate-600 dark:text-slate-600">
+                            <p className="mt-0.5 text-[11px] text-slate-600 dark:text-slate-400">
                               {formatUpdatedAt(conversation.updatedAt)}
                             </p>
                           </button>
                           <button
                             type="button"
                             onClick={() => onDeleteConversation(conversation.id)}
-                            className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-slate-600 dark:text-slate-600 opacity-0 transition hover:bg-ink/10 hover:text-rose-700 dark:hover:text-rose-400 group-hover:opacity-100"
+                            className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-slate-600 dark:text-slate-400 opacity-0 transition hover:bg-ink/10 hover:text-rose-700 dark:hover:text-rose-400 group-hover:opacity-100"
                             aria-label={`${conversation.title} 삭제`}
                           >
                             <TrashIcon className="h-3.5 w-3.5" />
@@ -259,7 +259,7 @@ export default function HistorySidebar({
                         <button
                           type="button"
                           onClick={() => onSelectConversation(conversation.id)}
-                          className="mt-1.5 block w-full text-left text-[12px] leading-[1.5] text-slate-600 dark:text-slate-600 line-clamp-2"
+                          className="mt-1.5 block w-full text-left text-[12px] leading-[1.5] text-slate-600 dark:text-slate-400 line-clamp-2"
                         >
                           {truncate(getConversationPreview(conversation.messages), 60)}
                         </button>

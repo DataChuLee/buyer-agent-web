@@ -96,7 +96,7 @@ export default function AnalysisCards({ analysis }: AnalysisCardsProps) {
                     </span>
                   )}
                   {item.size && (
-                    <span className="rounded-lg border border-ink/[0.08] bg-ink/[0.03] px-2.5 py-1 text-[11px] text-slate-600 dark:text-slate-500">
+                    <span className="rounded-lg border border-ink/[0.08] bg-ink/[0.03] px-2.5 py-1 text-[11px] text-slate-600 dark:text-slate-400">
                       {item.size}
                     </span>
                   )}
@@ -134,7 +134,7 @@ export default function AnalysisCards({ analysis }: AnalysisCardsProps) {
                       )}
                     </a>
                   ) : (
-                    <div className="flex items-center justify-center rounded-xl border border-ink/[0.06] py-2.5 text-[12px] text-slate-600 dark:text-slate-600">
+                    <div className="flex items-center justify-center rounded-xl border border-ink/[0.06] py-2.5 text-[12px] text-slate-600 dark:text-slate-400">
                       링크 정보 없음
                     </div>
                   )}

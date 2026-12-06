@@ -15,7 +15,7 @@ import AgentProgress, { AgentStep } from "@/components/dashboard/agent-progress"
 import PurchaseAutomationCard from "@/components/dashboard/purchase-automation-card";
 import PurchaseApprovalModal from "@/components/dashboard/purchase-approval-modal";
 import { cn } from "@/lib/utils";
-import { getChatErrorMessage, type ChatFailure } from "@/lib/chat-display";
+import { getChatErrorMessage, settleInterruptedMessages, type ChatFailure } from "@/lib/chat-display";
 import {
   approveLocalAutomation,
   cancelLocalAutomation,
@@ -196,7 +196,14 @@ export default function DashboardPage() {
     try {
       const rawHistory = window.localStorage.getItem(historyStorageKey);
       const parsedHistory = rawHistory ? (JSON.parse(rawHistory) as ChatConversation[]) : [];
-      const sortedHistory = Array.isArray(parsedHistory) ? sortConversations(parsedHistory) : [];
+      const sortedHistory = Array.isArray(parsedHistory)
+        ? sortConversations(
+            parsedHistory.map((conversation) => ({
+              ...conversation,
+              messages: settleInterruptedMessages(conversation.messages ?? []),
+            })),
+          )
+        : [];
       const savedConversationId = window.localStorage.getItem(activeStorageKey);
       const nextActiveConversationId =
         savedConversationId && sortedHistory.some((conversation) => conversation.id === savedConversationId)
@@ -356,7 +363,7 @@ export default function DashboardPage() {
       <main className="flex min-h-screen items-center justify-center bg-surface-0">
         <div className="flex flex-col items-center gap-3">
           <div className="h-8 w-8 animate-spin rounded-full border-2 border-ink/10 border-t-brand-bright" />
-          <p className="text-[13px] text-slate-600 dark:text-slate-500">불러오는 중...</p>
+          <p className="text-[13px] text-slate-600 dark:text-slate-400">불러오는 중...</p>
         </div>
       </main>
     );

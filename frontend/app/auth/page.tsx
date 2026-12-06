@@ -9,7 +9,7 @@ export default function AuthPage() {
     <Hero fullHeight>
       <header className="absolute left-0 top-0 z-30 w-full">
         <div className="relative flex h-20 w-full items-center justify-between px-3 md:px-6 lg:px-8">
-          <Link href="/" aria-label="BuyerAgent 홈" className="inline-flex items-center transition hover:opacity-80">
+          <Link href="/" aria-label="BuyerAgent 홈" className="inline-flex items-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-transparent transition hover:opacity-80">
             <BrandLogo className="h-9 w-9" />
           </Link>
           <ThemeToggle />

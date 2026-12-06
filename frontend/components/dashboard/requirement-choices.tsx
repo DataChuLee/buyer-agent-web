@@ -103,7 +103,7 @@ export default function RequirementChoices({
             <span className="min-w-0">
               <span className="block font-medium">{label}</span>
               {description ? (
-                <span className="mt-0.5 block text-[11px] leading-snug text-slate-600 dark:text-slate-500 group-hover:text-slate-700 dark:group-hover:text-slate-300">
+                <span className="mt-0.5 block text-[11px] leading-snug text-slate-600 dark:text-slate-400 group-hover:text-slate-700 dark:group-hover:text-slate-300">
                   {description}
                 </span>
               ) : null}

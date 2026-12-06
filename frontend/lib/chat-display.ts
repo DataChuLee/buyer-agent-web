@@ -48,6 +48,32 @@ export type PreviewMessage = {
   pending?: boolean;
 };
 
+// 저장된 기록을 불러올 때: 새로고침 전에 대기 중이던 답변은 요청이 이미 사라졌으므로 끊긴 오류로 정리한다.
+export function settleInterruptedMessages<
+  T extends {
+    role: "user" | "assistant";
+    content: string;
+    pending?: boolean;
+    error?: boolean;
+    progressSteps?: unknown[] | null;
+  },
+>(messages: T[]): T[] {
+  if (!messages.some((message) => message.role === "assistant" && message.pending)) {
+    return messages;
+  }
+  return messages.map((message) =>
+    message.role === "assistant" && message.pending
+      ? {
+          ...message,
+          content: typeof message.content === "string" && message.content.trim() ? message.content : getChatErrorMessage({ kind: "incomplete" }),
+          pending: false,
+          error: true,
+          progressSteps: null,
+        }
+      : message,
+  );
+}
+
 export function getConversationPreview(messages: PreviewMessage[]): string {
   const last = messages[messages.length - 1];
   if (last?.role === "assistant" && last.pending) {

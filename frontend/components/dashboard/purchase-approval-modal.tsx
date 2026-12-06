@@ -88,7 +88,7 @@ export default function PurchaseApprovalModal({
                 className="mt-4 h-[320px] w-full rounded-card border border-ink/8 object-cover"
               />
             ) : (
-              <div className="mt-4 flex h-[320px] items-center justify-center rounded-card border border-dashed border-ink/10 bg-ink/[0.03] px-6 text-center text-sm text-slate-600 dark:text-slate-500">
+              <div className="mt-4 flex h-[320px] items-center justify-center rounded-card border border-dashed border-ink/10 bg-ink/[0.03] px-6 text-center text-sm text-slate-600 dark:text-slate-400">
                 스크린샷을 불러오지 못했습니다. 요약 정보를 확인한 뒤 승인할 수 있습니다.
               </div>
             )}
