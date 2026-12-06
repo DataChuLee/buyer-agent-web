@@ -60,18 +60,6 @@ export default function Home() {
             <BrandLogo className="h-9 w-9" />
           </Link>
 
-          <nav className="hidden items-center gap-8 text-sm font-medium text-slate-600 md:flex dark:text-slate-300">
-            <a href="#features" className="transition hover:text-slate-900 dark:hover:text-white">
-              기능
-            </a>
-            <a href="#how-it-works" className="transition hover:text-slate-900 dark:hover:text-white">
-              사용법
-            </a>
-            <a href="#results" className="transition hover:text-slate-900 dark:hover:text-white">
-              실험 결과
-            </a>
-          </nav>
-
           <div className="flex items-center gap-2">
             <ThemeToggle />
             <Link
