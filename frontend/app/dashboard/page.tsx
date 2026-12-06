@@ -6,6 +6,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { useAuth } from "@/components/providers/auth-provider";
 import HistorySidebar from "@/components/dashboard/history-sidebar";
+import BrandLogo from "@/components/brand-logo";
 import DashboardNavbar from "@/components/dashboard/navbar";
 import AnalysisCards from "@/components/dashboard/analysis-cards";
 import PromptArea from "@/components/dashboard/prompt-area";
@@ -886,11 +887,7 @@ export default function DashboardPage() {
                             className={`flex items-start gap-3 ${message.role === "user" ? "justify-end" : "justify-start"}`}
                           >
                             {message.role === "assistant" && (
-                              <div className="mb-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-brand">
-                                <svg className="h-4 w-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                  <path d="M2 17L2 8C4 8 5 11 8 12C11 13 11 8 15 7C19 6 22 10 21 14L20 17L2 17M5 17L5 19.5M11 17L11 19.5M17 17L17 19.5" strokeLinecap="round" strokeLinejoin="round" />
-                                </svg>
-                              </div>
+                              <BrandLogo className="mb-0.5 h-7 w-7" />
                             )}
 
                             <div className={message.role === "user" ? "max-w-[78%] md:max-w-[65%]" : "min-w-0 max-w-[84%] space-y-4"}>

@@ -1,6 +1,7 @@
 import Hero from "@/components/main/hero";
 import ThemeToggle from "@/components/main/theme-toggle";
-import BackButton from "@/components/main/back-button";
+import Link from "next/link";
+import BrandLogo from "@/components/brand-logo";
 import GoogleAuthActions from "@/components/auth/google-auth-actions";
 
 export default function AuthPage() {
@@ -8,7 +9,9 @@ export default function AuthPage() {
     <Hero fullHeight>
       <header className="absolute left-0 top-0 z-30 w-full">
         <div className="relative flex h-20 w-full items-center justify-between px-3 md:px-6 lg:px-8">
-          <BackButton />
+          <Link href="/" aria-label="BuyerAgent 홈" className="inline-flex items-center transition hover:opacity-80">
+            <BrandLogo className="h-9 w-9" />
+          </Link>
           <ThemeToggle />
         </div>
       </header>

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import BrandLogo from "@/components/brand-logo";
 import { getConversationPreview, type PreviewMessage } from "@/lib/chat-display";
 
 type HistoryMessage = PreviewMessage;
@@ -172,8 +173,8 @@ export default function HistorySidebar({
           <>
             {/* ── Header ── */}
             <div className="flex items-center justify-between px-1">
-              <Link href="/" className="inline-flex items-center transition-opacity hover:opacity-70">
-                <span className="text-[13px] font-bold tracking-tight text-ink/80">BuyerAgent</span>
+              <Link href="/" aria-label="BuyerAgent 홈" className="inline-flex items-center transition-opacity hover:opacity-70">
+                <BrandLogo className="h-8 w-8" />
               </Link>
               <button
                 type="button"
