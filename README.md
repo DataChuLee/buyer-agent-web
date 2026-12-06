@@ -268,6 +268,8 @@ flowchart LR
 | Data / RAG | ChromaDB, 판매처 크롤러 |
 | Infra | Supabase (Auth), SSE, Docker |
 
+본문 폰트는 [Pretendard](https://github.com/orioncactus/pretendard)(SIL Open Font License 1.1)를 사용합니다. 라이선스 전문은 `frontend/app/fonts/Pretendard-LICENSE.txt`에 있습니다.
+
 ## Getting Started
 
 ```bash

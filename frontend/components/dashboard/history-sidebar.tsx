@@ -2,11 +2,9 @@
 
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { getConversationPreview, type PreviewMessage } from "@/lib/chat-display";
 
-interface HistoryMessage {
-  role: "user" | "assistant";
-  content: string;
-}
+type HistoryMessage = PreviewMessage;
 
 interface HistoryConversation {
   id: string;
@@ -88,14 +86,6 @@ function formatUpdatedAt(updatedAt: string) {
   }).format(date);
 }
 
-function getPreview(messages: HistoryMessage[]) {
-  const latestAssistant = [...messages]
-    .reverse()
-    .find((m) => m.role === "assistant" && m.content.trim().length > 0);
-  if (!latestAssistant) return "대화를 시작해보세요";
-  return latestAssistant.content;
-}
-
 function truncate(value: string, maxLength: number) {
   return value.length <= maxLength ? value : `${value.slice(0, maxLength).trimEnd()}...`;
 }
@@ -113,7 +103,7 @@ function CompactActionButton({
     <button
       type="button"
       onClick={onClick}
-      className="group relative inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-400 transition hover:bg-white/8 hover:text-white"
+      className="group relative inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-600 dark:text-slate-400 transition hover:bg-ink/8 hover:text-ink"
       aria-label={label}
     >
       {icon}
@@ -152,7 +142,7 @@ export default function HistorySidebar({
 
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-30 flex shrink-0 flex-col overflow-hidden border-r border-white/[0.06] bg-surface-0 shadow-2xl transition-[width,transform,padding] duration-300",
+          "fixed inset-y-0 left-0 z-30 flex shrink-0 flex-col overflow-hidden border-r border-ink/[0.06] bg-surface-0 shadow-2xl transition-[width,transform,padding] duration-300",
           isMobileOpen ? "w-72 translate-x-0 px-3 py-5" : "w-72 -translate-x-full px-3 py-5",
           isDesktopOpen ? "lg:w-72 lg:translate-x-0 lg:px-3 lg:py-5" : "lg:w-[60px] lg:translate-x-0 lg:px-2 lg:py-4",
           "lg:static lg:shadow-none"
@@ -171,7 +161,7 @@ export default function HistorySidebar({
               label="새 대화"
               onClick={onCreateConversation}
             />
-            <div className="my-1 h-px w-6 bg-white/10" />
+            <div className="my-1 h-px w-6 bg-ink/10" />
             <CompactActionButton
               icon={<HistoryIcon className="h-[18px] w-[18px]" />}
               label="대화 기록"
@@ -183,12 +173,12 @@ export default function HistorySidebar({
             {/* ── Header ── */}
             <div className="flex items-center justify-between px-1">
               <Link href="/" className="inline-flex items-center transition-opacity hover:opacity-70">
-                <span className="text-[13px] font-bold tracking-tight text-white/80">BuyerAgent</span>
+                <span className="text-[13px] font-bold tracking-tight text-ink/80">BuyerAgent</span>
               </Link>
               <button
                 type="button"
                 onClick={onToggleSidebar}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-white/8 hover:text-white"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 dark:text-slate-400 transition hover:bg-ink/8 hover:text-ink"
                 aria-label={isMobileOpen ? "사이드바 닫기" : "사이드바 접기"}
               >
                 {isMobileOpen ? <ChevronLeftIcon className="h-[18px] w-[18px]" /> : <SidebarToggleIcon className="h-[18px] w-[18px]" />}
@@ -199,7 +189,7 @@ export default function HistorySidebar({
             <button
               type="button"
               onClick={onCreateConversation}
-              className="mt-4 flex items-center gap-2.5 rounded-xl border border-white/[0.08] bg-white/[0.04] px-3.5 py-2.5 text-[13px] font-medium text-slate-300 transition hover:border-white/15 hover:bg-white/[0.08] hover:text-white"
+              className="mt-4 flex items-center gap-2.5 rounded-xl border border-ink/[0.08] bg-ink/[0.04] px-3.5 py-2.5 text-[13px] font-medium text-slate-700 dark:text-slate-300 transition hover:border-ink/15 hover:bg-ink/[0.08] hover:text-ink"
             >
               <ComposeIcon className="h-4 w-4 shrink-0" />
               새 대화 시작
@@ -207,9 +197,9 @@ export default function HistorySidebar({
 
             {/* ── History label ── */}
             <div className="mt-5 mb-2 flex items-center justify-between px-1">
-              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-600">최근 대화</p>
+              <p className="text-xs font-semibold text-slate-600 dark:text-slate-500">최근 대화</p>
               {conversations.length > 0 && (
-                <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-[10px] font-medium text-slate-500">
+                <span className="rounded-full bg-ink/[0.06] px-2 py-0.5 text-[10px] font-medium text-slate-600 dark:text-slate-500">
                   {conversations.length}
                 </span>
               )}
@@ -218,8 +208,8 @@ export default function HistorySidebar({
             {/* ── Conversation list ── */}
             <div className="flex-1 overflow-y-auto space-y-0.5 pr-0.5 [scrollbar-width:thin] [scrollbar-color:rgba(255,255,255,0.08)_transparent]">
               {conversations.length === 0 ? (
-                <div className="mt-2 rounded-xl border border-dashed border-white/[0.07] px-4 py-5">
-                  <p className="text-[13px] leading-relaxed text-slate-500">
+                <div className="mt-2 rounded-xl border border-dashed border-ink/[0.07] px-4 py-5">
+                  <p className="text-[13px] leading-relaxed text-slate-600 dark:text-slate-500">
                     검색 기록이 여기 표시돼요.
                     <br />
                     새 대화를 시작해보세요.
@@ -235,8 +225,8 @@ export default function HistorySidebar({
                       className={cn(
                         "group relative rounded-xl transition-colors",
                         isActive
-                          ? "bg-white/[0.07]"
-                          : "hover:bg-white/[0.04]"
+                          ? "bg-ink/[0.07]"
+                          : "hover:bg-ink/[0.04]"
                       )}
                     >
                       {isActive && (
@@ -249,17 +239,17 @@ export default function HistorySidebar({
                             onClick={() => onSelectConversation(conversation.id)}
                             className="min-w-0 flex-1 text-left"
                           >
-                            <p className={cn("truncate text-[13px] font-medium leading-snug", isActive ? "text-white" : "text-slate-300")}>
+                            <p className={cn("truncate text-[13px] font-medium leading-snug", isActive ? "text-ink" : "text-slate-700 dark:text-slate-300")}>
                               {conversation.title}
                             </p>
-                            <p className="mt-0.5 text-[11px] text-slate-600">
+                            <p className="mt-0.5 text-[11px] text-slate-600 dark:text-slate-600">
                               {formatUpdatedAt(conversation.updatedAt)}
                             </p>
                           </button>
                           <button
                             type="button"
                             onClick={() => onDeleteConversation(conversation.id)}
-                            className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-slate-600 opacity-0 transition hover:bg-white/10 hover:text-rose-400 group-hover:opacity-100"
+                            className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-slate-600 dark:text-slate-600 opacity-0 transition hover:bg-ink/10 hover:text-rose-700 dark:hover:text-rose-400 group-hover:opacity-100"
                             aria-label={`${conversation.title} 삭제`}
                           >
                             <TrashIcon className="h-3.5 w-3.5" />
@@ -268,9 +258,9 @@ export default function HistorySidebar({
                         <button
                           type="button"
                           onClick={() => onSelectConversation(conversation.id)}
-                          className="mt-1.5 block w-full text-left text-[12px] leading-[1.5] text-slate-600 line-clamp-2"
+                          className="mt-1.5 block w-full text-left text-[12px] leading-[1.5] text-slate-600 dark:text-slate-600 line-clamp-2"
                         >
-                          {truncate(getPreview(conversation.messages), 60)}
+                          {truncate(getConversationPreview(conversation.messages), 60)}
                         </button>
                       </div>
                     </div>

@@ -63,11 +63,11 @@ export default function RequirementChoices({
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-2">
         <span className="h-1.5 w-1.5 rounded-full bg-brand-bright animate-pulse" />
-        <p className="text-[11px] font-semibold uppercase tracking-widest text-slate-500">
+        <p className="text-xs font-semibold text-slate-600 dark:text-slate-400">
           조건 입력
         </p>
       </div>
-      <p className="text-[15px] font-semibold leading-snug text-white">{question}</p>
+      <p className="text-[15px] font-semibold leading-snug text-ink">{question}</p>
       <div className="grid grid-cols-2 gap-2">
         {options.map((option) => {
           const key = optionKey(option);
@@ -81,14 +81,14 @@ export default function RequirementChoices({
             disabled={disabled}
             className={`group flex items-center gap-2.5 rounded-xl border px-4 py-3 text-left text-[13px] transition disabled:cursor-not-allowed disabled:opacity-40 ${
               isSelected
-                ? "border-brand/60 bg-brand/[0.12] text-white"
-                : "border-white/[0.08] bg-white/[0.03] text-slate-300 hover:border-brand/40 hover:bg-brand/[0.07] hover:text-white"
+                ? "border-brand/60 bg-brand/[0.12] text-ink"
+                : "border-ink/[0.08] bg-ink/[0.03] text-slate-700 dark:text-slate-300 hover:border-brand/40 hover:bg-brand/[0.07] hover:text-ink"
             }`}
           >
             <span
               className={`flex h-4 w-4 shrink-0 items-center justify-center border transition ${
                 multiSelect ? "rounded-[4px]" : "rounded-full"
-              } ${isSelected ? "border-brand-bright bg-brand" : "border-slate-600 group-hover:border-brand-bright"}`}
+              } ${isSelected ? "border-brand-bright bg-brand" : "border-slate-300 dark:border-slate-600 group-hover:border-brand-bright"}`}
             >
               {multiSelect ? (
                 isSelected ? (
@@ -103,7 +103,7 @@ export default function RequirementChoices({
             <span className="min-w-0">
               <span className="block font-medium">{label}</span>
               {description ? (
-                <span className="mt-0.5 block text-[11px] leading-snug text-slate-500 group-hover:text-slate-300">
+                <span className="mt-0.5 block text-[11px] leading-snug text-slate-600 dark:text-slate-500 group-hover:text-slate-700 dark:group-hover:text-slate-300">
                   {description}
                 </span>
               ) : null}
