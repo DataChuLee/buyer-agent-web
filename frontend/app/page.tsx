@@ -7,41 +7,36 @@ import { FileSearch, ListChecks, Store } from "lucide-react";
 const features = [
   {
     icon: ListChecks,
-    title: "조건을 나눠서 이해해요",
-    description:
-      "\"나이키 10만원대 FG\"처럼 말하면 브랜드·가격대·지면을 조건으로 나눠요. 셋 중 빠진 조건이 있으면 먼저 물어봐요.",
+    title: "빠진 조건은 먼저 물어봐요",
+    description: "브랜드, 예산, 지면(FG·AG·TF) 중 빠진 게 있으면 추천 전에 확인해요.",
   },
   {
     icon: Store,
-    title: "판매처 4곳의 가격을 모아요",
-    description:
-      "축구화 판매처 사이트를 직접 확인해 같은 모델의 가격과 구매 링크를 한곳에 정리해요.",
+    title: "판매처 4곳 가격을 한 번에",
+    description: "같은 모델을 판매처마다 찾아 가격과 구매 링크를 나란히 보여줘요.",
   },
   {
     icon: FileSearch,
-    title: "추천 이유를 근거와 함께 보여줘요",
-    description:
-      "수집한 상품 정보를 근거로 비교하고, 대화에서 말한 선호는 기억해 다음 추천에 반영해요.",
+    title: "왜 추천했는지 알려줘요",
+    description: "판매처에서 모은 상품 정보로 비교하고, 대화에서 말한 취향은 다음 추천에도 반영해요.",
   },
 ];
 
 const steps = [
   {
     number: "01",
-    title: "원하는 조건을 말해요",
-    description:
-      "\"나이키 10만원대 FG 축구화 추천해주고, 판매처 찾아서 비교해줘\"처럼 한 문장이면 돼요.",
+    title: "찾는 축구화를 말하기",
+    description: "예: \"나이키 10만원대 FG 추천하고 판매처별로 비교해줘\"",
   },
   {
     number: "02",
-    title: "에이전트가 다음 작업을 정해요",
-    description:
-      "상품 추천, 판매처 탐색, 비교 분석 중 지금 필요한 작업을 단계마다 다시 판단해요.",
+    title: "필요한 검색부터 진행",
+    description: "추천, 판매처 검색, 비교 중 지금 필요한 것부터 해요.",
   },
   {
     number: "03",
-    title: "비교 결과를 보고 골라요",
-    description: "판매처별 가격과 상품 특징을 비교 카드로 정리해 드려요.",
+    title: "카드에서 고르기",
+    description: "판매처별 가격과 특징이 카드로 나와요.",
   },
 ];
 
@@ -76,14 +71,13 @@ export default function Home() {
       <Hero className="pt-16">
         <div className="mx-auto flex w-full max-w-4xl flex-col items-center px-6 py-20 text-center">
           <h1 className="text-3xl font-bold leading-tight tracking-tight text-slate-900 sm:text-5xl md:text-6xl dark:text-white">
-            축구화, 조건만 말하면
+            나이키 10만원대 FG,
             <br />
-            <span className="text-brand dark:text-brand-bright">판매처까지 비교</span>해 드려요
+            <span className="text-brand dark:text-brand-bright">어디가 제일 쌀까?</span>
           </h1>
 
-          <p className="mt-6 max-w-2xl text-base leading-relaxed text-slate-600 sm:text-lg dark:text-slate-300">
-            브랜드·가격대·지면·연령대를 편하게 말하세요. 브랜드·가격대·지면 중 빠진 조건은 되묻고, 여러 판매처의 가격을 모아 근거와 함께
-            비교해 드려요.
+          <p className="mt-6 max-w-2xl text-balance text-base leading-relaxed text-slate-600 sm:text-lg dark:text-slate-300">
+            찾는 축구화를 말하면 판매처 4곳의 가격을 모아 비교해요.
           </p>
 
           <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row">
@@ -107,11 +101,8 @@ export default function Home() {
       <section id="features" className="mx-auto max-w-7xl px-4 py-24 md:px-6 lg:px-8">
         <div className="text-center">
           <h2 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl dark:text-white">
-            조건 정리부터 판매처 비교까지
+            하는 일
           </h2>
-          <p className="mx-auto mt-4 max-w-xl text-slate-500 dark:text-slate-400">
-            축구화는 브랜드·가격대·지면·연령대를 함께 따져야 해서, 아래 세 단계로 처리해요.
-          </p>
         </div>
 
         <div className="mt-14 grid gap-5 md:grid-cols-3">
@@ -133,7 +124,7 @@ export default function Home() {
         <div className="mx-auto max-w-7xl px-4 md:px-6 lg:px-8">
           <div className="text-center">
             <h2 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl dark:text-white">
-              한 문장으로 시작해요
+              사용 방법
             </h2>
           </div>
 
@@ -157,11 +148,11 @@ export default function Home() {
       {/* ── Results ── */}
       <section id="results" className="bg-slate-900 py-24 dark:bg-zinc-800">
         <div className="mx-auto max-w-4xl px-4 text-center md:px-6">
-          <h2 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">
-            ChatGPT Agent와 같은 질문으로 비교했어요
+          <h2 className="text-balance text-3xl font-bold tracking-tight text-white sm:text-4xl">
+            ChatGPT Agent와 비교한 결과
           </h2>
           <p className="mt-4 text-slate-400">
-            석사 논문 실험에서 같은 축구화 구매 질문을 ChatGPT Agent와 Buyer Agent에 주고 결과를 비교했어요.
+            석사 논문 실험에서 같은 축구화 구매 질문을 Buyer{"\u00a0"}Agent와 ChatGPT{"\u00a0"}Agent에 줬어요.
           </p>
 
           <dl className="mx-auto mt-12 grid max-w-2xl gap-6 sm:grid-cols-2">
@@ -176,8 +167,7 @@ export default function Home() {
 
           <h3 className="mt-12 text-sm font-semibold text-slate-300">개선 전후 재측정</h3>
           <p className="mt-2 text-sm text-slate-400">
-            이후 개선 전 코드와 같은 질문으로 다시 측정했을 때, 답변당 근거 없는 주장은 2.56개에서 0.23개로
-            줄었어요.
+            개선 후 같은 질문으로 다시 재 보니, 답변당 근거 없는 주장이 2.56개에서 0.23개로 줄었어요.
           </p>
 
           <Link
