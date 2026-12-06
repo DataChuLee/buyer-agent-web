@@ -56,11 +56,8 @@ export default function Home() {
       {/* ── Fixed Navbar ── */}
       <header className="fixed left-0 top-0 z-50 w-full border-b border-slate-200/60 bg-white/80 backdrop-blur-md dark:border-white/10 dark:bg-zinc-900/80">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 md:px-6 lg:px-8">
-          <Link href="/" className="inline-flex items-center gap-2.5 transition hover:opacity-80">
-            <BrandLogo className="h-9" />
-            <span className="text-sm font-bold tracking-tight text-slate-900 dark:text-white">
-              BuyerAgent
-            </span>
+          <Link href="/" aria-label="BuyerAgent 홈" className="inline-flex items-center transition hover:opacity-80">
+            <BrandLogo className="h-9 w-9" />
           </Link>
 
           <nav className="hidden items-center gap-8 text-sm font-medium text-slate-600 md:flex dark:text-slate-300">
@@ -208,9 +205,8 @@ export default function Home() {
       <footer className="border-t border-slate-200 bg-white py-8 dark:border-white/10 dark:bg-zinc-900">
         <div className="mx-auto max-w-7xl px-4 md:px-6 lg:px-8">
           <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
-            <Link href="/" className="inline-flex items-center gap-2 transition hover:opacity-80">
-              <BrandLogo className="h-7" />
-              <span className="text-xs font-bold text-slate-700 dark:text-slate-300">BuyerAgent</span>
+            <Link href="/" aria-label="BuyerAgent 홈" className="inline-flex items-center transition hover:opacity-80">
+              <BrandLogo className="h-7 w-7" />
             </Link>
             <p className="text-xs text-slate-500">© 2026 BuyerAgent</p>
           </div>
