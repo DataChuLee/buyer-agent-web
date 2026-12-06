@@ -51,7 +51,7 @@ export default function Home() {
       {/* ── Fixed Navbar ── */}
       <header className="fixed left-0 top-0 z-50 w-full border-b border-slate-200/60 bg-white/80 backdrop-blur-md dark:border-white/10 dark:bg-zinc-900/80">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 md:px-6 lg:px-8">
-          <Link href="/" aria-label="BuyerAgent 홈" className="inline-flex items-center transition hover:opacity-80">
+          <Link href="/" aria-label="BuyerAgent 홈" className="inline-flex items-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-transparent transition hover:opacity-80">
             <BrandLogo className="h-9 w-9" />
           </Link>
 
@@ -167,7 +167,7 @@ export default function Home() {
 
           <h3 className="mt-12 text-sm font-semibold text-slate-300">개선 전후 재측정</h3>
           <p className="mt-2 text-sm text-slate-400">
-            개선 후 같은 질문으로 다시 재 보니, 답변당 근거 없는 주장이 2.56개에서 0.23개로 줄었어요.
+            개선 후 같은 질문을 다시 넣어 보니, 답변당 근거 없는 주장이 2.56개에서 0.23개로 줄었어요.
           </p>
 
           <Link
@@ -183,7 +183,7 @@ export default function Home() {
       <footer className="border-t border-slate-200 bg-white py-8 dark:border-white/10 dark:bg-zinc-900">
         <div className="mx-auto max-w-7xl px-4 md:px-6 lg:px-8">
           <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
-            <Link href="/" aria-label="BuyerAgent 홈" className="inline-flex items-center transition hover:opacity-80">
+            <Link href="/" aria-label="BuyerAgent 홈" className="inline-flex items-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-transparent transition hover:opacity-80">
               <BrandLogo className="h-7 w-7" />
             </Link>
             <p className="text-xs text-slate-500">© 2026 BuyerAgent</p>

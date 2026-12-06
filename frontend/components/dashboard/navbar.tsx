@@ -114,7 +114,7 @@ export default function DashboardNavbar({
             <span className="hidden max-w-[100px] truncate text-[13px] font-medium text-slate-700 dark:text-slate-300 sm:block">
               {displayName}
             </span>
-            <svg className="h-3.5 w-3.5 text-slate-600 dark:text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <svg className="h-3.5 w-3.5 text-slate-600 dark:text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </button>
@@ -137,7 +137,7 @@ export default function DashboardNavbar({
               )}
               <div className="min-w-0">
                 <p className="truncate text-[13px] font-semibold text-ink">{displayName}</p>
-                <p className="truncate text-[11px] text-slate-600 dark:text-slate-500">{email}</p>
+                <p className="truncate text-[11px] text-slate-600 dark:text-slate-400">{email}</p>
               </div>
             </div>
 
@@ -147,7 +147,7 @@ export default function DashboardNavbar({
               disabled={pendingSignOut}
               className="mt-1 flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-[13px] text-slate-700 dark:text-slate-300 transition hover:bg-ink/[0.07] hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <LogOutIcon className="h-4 w-4 shrink-0 text-slate-600 dark:text-slate-500" />
+              <LogOutIcon className="h-4 w-4 shrink-0 text-slate-600 dark:text-slate-400" />
               {pendingSignOut ? "로그아웃 중..." : "로그아웃"}
             </button>
           </div>

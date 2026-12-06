@@ -67,7 +67,7 @@ export default function AgentProgress({ steps }: { steps: AgentStep[] }) {
               <span
                 className={`text-sm transition-colors duration-300 ${
                   step.status === "completed"
-                    ? "text-slate-600 dark:text-ink/45"
+                    ? "text-slate-600 dark:text-ink/50"
                     : step.status === "in-progress"
                       ? "text-ink"
                       : "text-ink/30"
