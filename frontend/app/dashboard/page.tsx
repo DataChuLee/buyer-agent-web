@@ -8,7 +8,7 @@ import { useAuth } from "@/components/providers/auth-provider";
 import HistorySidebar from "@/components/dashboard/history-sidebar";
 import BrandLogo from "@/components/brand-logo";
 import DashboardNavbar from "@/components/dashboard/navbar";
-import AnalysisCards from "@/components/dashboard/analysis-cards";
+import ComparisonTable from "@/components/comparison-table";
 import PromptArea from "@/components/dashboard/prompt-area";
 import RequirementChoices, { type RequirementOption } from "@/components/dashboard/requirement-choices";
 import AgentProgress, { AgentStep } from "@/components/dashboard/agent-progress";
@@ -897,7 +897,13 @@ export default function DashboardPage() {
                               <BrandLogo className="mb-0.5 h-7 w-7" />
                             )}
 
-                            <div className={message.role === "user" ? "max-w-[78%] md:max-w-[65%]" : "min-w-0 max-w-[84%] space-y-4"}>
+                            <div
+                              className={
+                                message.role === "user"
+                                  ? "max-w-[78%] md:max-w-[65%]"
+                                  : cn("min-w-0 max-w-[84%] space-y-4", message.analysis?.length ? "w-full" : "")
+                              }
+                            >
                               {message.role === "user" ? (
                                 <div className="rounded-card rounded-br-md bg-ink/[0.1] px-4 py-3 text-[15px] leading-relaxed text-ink ring-1 ring-ink/[0.06]">
                                   {message.content}
@@ -964,7 +970,7 @@ export default function DashboardPage() {
 
                                   {message.analysis && message.analysis.length > 0 ? (
                                     <div className="w-full">
-                                      <AnalysisCards analysis={message.analysis} />
+                                      <ComparisonTable items={message.analysis} />
                                     </div>
                                   ) : null}
 
