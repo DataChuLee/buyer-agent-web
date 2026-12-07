@@ -1,5 +1,5 @@
-import Image from "next/image";
 import { ExternalLink } from "lucide-react";
+import ProductThumbnail from "@/components/product-thumbnail";
 import { rankByPrice } from "@/lib/price-comparison";
 
 export type ComparisonItem = {
@@ -13,13 +13,16 @@ export type ComparisonItem = {
 };
 
 // 컨테이너 쿼리 상자는 내용 너비를 부모에 전하지 않는다: 부모가 너비를 정해 줘야 한다(내용에 맞춰 줄어드는 상자 안에서는 0으로 접힘).
-// 표 너비 672px(@2xl) 이상: 상품, 판매처, 사이즈, 가격, 링크 5열. 그보다 좁으면 2×2(상품|가격, 판매처와 사이즈|링크)
+// 표 너비 672px(@2xl) 이상: 상품(64px 썸네일 포함), 판매처, 사이즈, 가격, 링크 5열.
+// 그보다 좁으면 2×2(상품|가격, 48px 썸네일·판매처·사이즈|링크): 상품명이 가격 옆을 모두 쓰게 썸네일은 둘째 줄에 둔다
 const ROW_GRID =
   "grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1.5 @2xl:grid-cols-[minmax(0,1fr)_7rem_4rem_7rem_7.5rem] @2xl:items-center";
 
 export default function ComparisonTable({ items }: { items: ComparisonItem[] }) {
   if (items.length === 0) return null;
   const rows = rankByPrice(items);
+  // 이미지가 하나라도 있으면 모든 줄에 썸네일 칸을 둬서 상품명 위치를 맞춘다
+  const showThumbs = items.some((item) => Boolean(item.image));
 
   return (
     <div className="@container w-full overflow-hidden rounded-card border border-ink/[0.08] bg-surface-1 text-left">
@@ -39,16 +42,7 @@ export default function ComparisonTable({ items }: { items: ComparisonItem[] }) 
             className={`${ROW_GRID} px-4 py-3`}
           >
             <div className="flex min-w-0 items-center gap-3 @2xl:order-1">
-              {item.image ? (
-                <Image
-                  src={item.image}
-                  alt=""
-                  width={48}
-                  height={48}
-                  unoptimized
-                  className="size-12 shrink-0 rounded-control bg-white object-contain p-1"
-                />
-              ) : null}
+              {showThumbs ? <ProductThumbnail src={item.image} variant="wide" /> : null}
               <div className="min-w-0">
                 <p className="text-sm font-semibold leading-snug text-ink">{item.name}</p>
                 {item.features.length > 0 ? (
@@ -80,7 +74,8 @@ export default function ComparisonTable({ items }: { items: ComparisonItem[] }) 
               )}
             </div>
 
-            <div className="flex gap-3 text-xs text-slate-600 @2xl:hidden dark:text-slate-400">
+            <div className="flex items-center gap-3 text-xs text-slate-600 @2xl:hidden dark:text-slate-400">
+              {showThumbs ? <ProductThumbnail src={item.image} variant="narrow" /> : null}
               {item.seller ? <span>{item.seller}</span> : null}
               {item.size ? <span>{item.size}</span> : null}
             </div>
