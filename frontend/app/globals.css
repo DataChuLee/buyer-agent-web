@@ -15,15 +15,16 @@
 }
 
 .dark {
-  --background: #0a0a0a;
+  /* 무채색 검정 대신 아주 어두운 녹색 기운 (야간 경기장 잔디 톤, docs/specs/design-deai-round2.md) */
+  --background: #0b120e;
   --foreground: #ededed;
 
-  /* 대화창 테마 값 (다크): #19 PR 1까지 쓰던 값 그대로 */
+  /* 대화창 테마 값 (다크) */
   --ink: #ffffff;
-  --surface-0: #0e1016;
-  --surface-1: #111318;
-  --surface-2: #13141a;
-  --surface-3: #16171e;
+  --surface-0: #0d1510;
+  --surface-1: #101a14;
+  --surface-2: #131e17;
+  --surface-3: #17231b;
   --surface-raised: #0b1220;
 }
 

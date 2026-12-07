@@ -17,7 +17,7 @@ export default function AuthPage() {
       </header>
 
       <section className="relative z-10 w-full px-6">
-        <div className="mx-auto w-full max-w-md rounded-card border border-slate-200 bg-white p-8 text-center shadow-sm dark:border-white/10 dark:bg-zinc-800/60">
+        <div className="mx-auto w-full max-w-md rounded-card border border-slate-200 bg-white p-8 text-center shadow-sm dark:border-white/10 dark:bg-surface-1">
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
             로그인하고 시작하기
           </h1>
