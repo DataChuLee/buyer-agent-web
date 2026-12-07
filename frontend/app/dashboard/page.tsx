@@ -8,7 +8,8 @@ import { useAuth } from "@/components/providers/auth-provider";
 import HistorySidebar from "@/components/dashboard/history-sidebar";
 import BrandLogo from "@/components/brand-logo";
 import DashboardNavbar from "@/components/dashboard/navbar";
-import AnalysisCards from "@/components/dashboard/analysis-cards";
+import ComparisonTable from "@/components/comparison-table";
+import QuickConditions from "@/components/dashboard/quick-conditions";
 import PromptArea from "@/components/dashboard/prompt-area";
 import RequirementChoices, { type RequirementOption } from "@/components/dashboard/requirement-choices";
 import AgentProgress, { AgentStep } from "@/components/dashboard/agent-progress";
@@ -849,31 +850,20 @@ export default function DashboardPage() {
                   isDesktopViewport ? (desktopSidebarOpen ? "lg:left-72" : "lg:left-[60px]") : "left-0"
                 )}
               >
-                {/* Headline */}
-                <div className="text-center">
-                  <h1 className="text-3xl font-bold tracking-tight text-ink md:text-4xl">
+                <div className="pointer-events-auto w-full max-w-xl">
+                  <h1 className="text-2xl font-bold tracking-tight text-ink md:text-3xl">
                     어떤 축구화를 찾고 계세요?
                   </h1>
-                </div>
-
-                {/* Suggestion chips */}
-                <div className="pointer-events-auto flex flex-wrap justify-center gap-2">
-                  {[
-                    "가성비 좋은 축구화 추천해줘",
-                    "나이키 머큐리얼 어디서 사는 게 제일 저렴해?",
-                    "아디다스 프레데터 vs 나이키 팬텀 비교해줘",
-                  ].map((suggestion) => (
-                    <button
-                      key={suggestion}
-                      type="button"
-                      onClick={() =>
-                        handlePromptSubmit({ message: suggestion, imagePreview: null, selectedTool: null })
+                  <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
+                    조건을 고르거나 아래 입력창에 직접 적어 주세요.
+                  </p>
+                  <div className="mt-6">
+                    <QuickConditions
+                      onSubmit={(prompt) =>
+                        handlePromptSubmit({ message: prompt, imagePreview: null, selectedTool: null })
                       }
-                      className="rounded-full border border-ink/[0.09] bg-ink/[0.04] px-4 py-2 text-[13px] text-slate-600 dark:text-slate-400 transition hover:border-ink/20 hover:bg-ink/[0.08] hover:text-ink"
-                    >
-                      {suggestion}
-                    </button>
-                  ))}
+                    />
+                  </div>
                 </div>
               </div>
             ) : (
@@ -964,7 +954,7 @@ export default function DashboardPage() {
 
                                   {message.analysis && message.analysis.length > 0 ? (
                                     <div className="w-full">
-                                      <AnalysisCards analysis={message.analysis} />
+                                      <ComparisonTable items={message.analysis} />
                                     </div>
                                   ) : null}
 

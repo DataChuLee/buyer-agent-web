@@ -12,7 +12,7 @@ export default function Hero({ className, children, fullHeight = false }: HeroPr
   return (
     <section
       className={cn(
-        "relative flex flex-col items-center justify-center bg-zinc-50 text-slate-950 dark:bg-zinc-900",
+        "relative flex flex-col items-center justify-center bg-neutral-50 text-slate-950 dark:bg-background",
         fullHeight ? "min-h-screen" : "min-h-[70vh]",
         className
       )}
