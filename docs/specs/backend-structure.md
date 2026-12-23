@@ -1,8 +1,8 @@
 # backend 폴더 구조 정리 SPEC
-> 상태: 초안 (승인 후에만 `승인됨 (YYYY-MM-DD)`로 변경)
-> 이슈: 없음 (구현 전에 번호 필요 — 질문 1)
+> 상태: 승인됨 (2026-12-23, 소유자가 채팅에서 질문 4개의 제안대로 승인. 안내 문서 이름 통일을 추가로 요청)
+> 이슈: #36
 
-backend의 폴더 이름과 위치가 실제 시스템 구조와 맞지 않아, 코드를 어디서 찾고 어디에 둘지 알기 어렵다. 이 요구사항 명세(SPEC)는 서비스 동작을 바꾸지 않고 backend를 계층 구조로 옮긴 뒤, 파일 안에 섞인 책임을 나눈다. **포맷 → 이동 → 리팩토링** 순서는 확정이고(2026-12-23, 소유자 채팅), 나머지 세부는 모두 `제안 — 승인 전`이다.
+backend의 폴더 이름과 위치가 실제 시스템 구조와 맞지 않아, 코드를 어디서 찾고 어디에 둘지 알기 어렵다. 이 요구사항 명세(SPEC)는 서비스 동작을 바꾸지 않고 backend를 계층 구조로 옮긴 뒤, 파일 안에 섞인 책임을 나눈다. **포맷 → 이동 → 리팩토링** 순서로 진행한다.
 
 ## 왜 (문제)
 | 문제 | 영향 |
@@ -43,10 +43,16 @@ backend/
 
 ## 무엇을 (요구사항)
 
+### 안내 문서 이름 통일 (0단계보다 먼저)
+- `backend/`와 `frontend/`의 `Claude.md`를 모두 `CLAUDE.md`로 바꾸고, 참조와 CODEOWNERS도 맞춘다. 내용은 바꾸지 않는다.
+- 대소문자를 구분하는 환경(Linux, CI)에서도 Claude Code가 폴더별 안내 문서로 인식하게 하고, CI의 PR 크기 계산과도 맞춘다.
+
 ### 0단계. 준비
 - 현재 backend·하네스 테스트의 통과·실패·제외 수를 기록해 이후 단계의 비교 기준으로 쓴다.
 - `interrupt()`로 멈춘 대화를 저장했다가 재개하는 테스트가 충분한지 확인하고, 없으면 추가한다.
   - 코드상 체크포인트에는 dict·문자열·메시지만 저장되고 이 저장소의 클래스는 들어가지 않는 것으로 보인다. 실제 Supabase 데이터는 확인하지 않았다.
+- 기준선(2026-12-23, Python 3.11, `9d660e1`의 backend 코드): backend 테스트 194개 통과, 7개 건너뜀. 건너뛴 7개는 git에 없는 노트북을 읽는 테스트다.
+  - 하네스 테스트는 359개 통과(새 파일명 검사 1개 포함), `browser` 2개 제외.
 
 ### 1단계. 포맷·린트·타입
 - 밀린 ruff와 mypy 위반만 고친다. 이름만 바뀐 `.py`도 CI 검사 대상이라 이동보다 먼저 한다.
@@ -72,12 +78,13 @@ backend/
 | `Tools/{seller_normalization,seller_selection,condition_sanitization}.py` | `app/domain/` 같은 이름 |
 | `AutomationWorker/` | `automation_worker/` |
 | `Test/` | `tests/` |
-| `Test/test.py`, `Crawling/crawler_result.csv` | 삭제 (코드에서 읽는 곳 없음, 질문 2) |
+| `Test/test.py`, `Crawling/crawler_result.csv` | 삭제 (코드에서 읽는 곳 없음) |
 
 - 함께 고칠 곳: import와 `patch()` 문자열, 로거 이름을 확인하는 테스트, Dockerfile, `.gitignore`, `buyer-search.yml`·`ci.yml`, `gate.py`와 그 테스트, 하네스 스킬·에이전트 문서, `benchmarks/`, `experiments/`, 프론트 주석, README와 폴더 문서.
 - 파일 위치로 경로를 계산하는 코드는 깊이가 바뀐다. `.chroma_store`, `crawl_registry.json`, `warmup_keywords.yaml`은 **지금과 같은 실제 경로**를 가리켜야 한다. 틀리면 오류 없이 빈 저장소로 시작할 수 있다.
 - 실행 명령은 `uvicorn app.api.main:app`, 이벤트 루프 옵션은 `app.api.loop_factory:selector_loop_factory`로 바뀐다. 옛 경로용 호환 파일은 두지 않는다.
 - 그래프 노드 이름과 `@task` 이름은 저장된 대화의 재개에 쓰이므로 바꾸지 않는다.
+- 폴더별 `CLAUDE.md`를 새 폴더에 맞춰 옮기고, 실제 코드와 다른 설명을 고친다. 폴더별 `TODO.md`는 결정 4대로 모으고 보관한다.
 - `experiments/`는 경로만 고친다. 결과 파일과, 과거 커밋을 가리키는 `git show ...:backend/Agent/...` 표기는 그대로 둔다.
 
 ### 3단계. 리팩토링
@@ -92,15 +99,19 @@ backend/
 
 | 단계 | 예상 PR | 나누는 기준 |
 |---|---|---|
+| 문서 이름 | 1개 | 이 SPEC과 `CLAUDE.md` 이름 통일 |
 | 0 | 0~1개 | 재개 테스트를 추가할 때만 |
 | 1 | 7개 이상 | 폴더별. 큰 파일(`workers.py`, `test_orchestration_workers.py`)은 단독 |
 | 2 | 2~3개 | `app/` 이동 → `automation_worker/` → `tests/`와 게이트 |
 | 3 | 3~5개 | 상품 규칙, 조건 추출, 판매처 표, import 정리와 의존 검사 |
 
-## 인수조건 (제안 — 승인 전)
+## 인수조건
 공통
 - [ ] 각 PR에서 backend·하네스 테스트, ruff, mypy가 통과하고, 삭제·제외한 테스트 때문에 통과 수가 줄지 않는다
 - [ ] `/health`, `/chat`, `/chat/stream`의 경로, 요청·응답 형식, SSE 이벤트 이름이 전과 같다
+
+안내 문서 이름
+- [x] git에 `Claude.md`라는 이름의 파일이 없고, 현재 안내 문서와 설정이 `CLAUDE.md`를 가리킨다
 
 1단계
 - [ ] backend 전체에서 `ruff check`, `ruff format --check`, `mypy` 위반이 0개다
@@ -114,6 +125,7 @@ backend/
 - [ ] 노드 이름과 `@task` 이름이 이동 전과 같다
 - [ ] `backend/tests` 변경에 게이트가 backend 테스트를 실행하고, 테스트만 바뀌면 `TODO.md` 갱신을 요구하지 않는다
 - [ ] 코드·설정·현재 안내 문서에 옛 경로가 남아 있지 않다 (작업 기록, 기존 SPEC, 실험 결과, 과거 커밋 표기는 제외)
+- [ ] 폴더별 `TODO.md`가 없고, 남은 항목은 `backend/TODO.md`에, 완료 기록은 `docs/archive/`에 있다
 
 3단계
 - [ ] 허용하지 않은 방향의 import가 있으면 의존 방향 테스트가 실패한다
@@ -133,17 +145,13 @@ LLM의 입력과 프롬프트를 바꾸지 않으므로 별도 평가 기준은 
 ## 알려진 위험
 | 위험 | 대응 |
 |---|---|
-| 저장소 밖 배포 설정에 옛 실행 명령이 있으면 서버가 시작되지 않는다 | 2단계 머지 전에 소유자가 확인 (질문 3) |
-| `backend/Claude.md`·`AGENTS.md`를 다루는 PR #15와 겹칠 수 있다 | 2단계 시작 전에 PR #15의 머지 여부 확인 |
+| 저장소 밖 배포 설정에 옛 실행 명령이 있으면 서버가 시작되지 않는다 | 2단계 머지 전에 소유자가 확인 |
+| `backend/CLAUDE.md`·`AGENTS.md`를 다루는 PR #15와 겹칠 수 있다 | 2단계 시작 전에 PR #15의 머지 여부 확인 |
 | 이동 중 다른 backend 작업이 있으면 충돌이 크다 | 2단계 동안 다른 backend PR을 열지 않는다 |
 | 2단계만 끝나면 순환 import와 에이전트 간 의존이 남는다 | 의존 방향 테스트는 3단계 마지막에 추가 |
 
-## 질문
-1. 이슈를 새로 만들어 단계별 PR을 연결할까? 브랜치 규칙 `agent/<이슈번호>-<요약>`에 번호가 필요하다.
-   - 제안: 전체 이슈 1개를 만들고 PR은 `Refs`로 연결한다.
-2. `Test/test.py`(Bright Data 수동 실행 스크립트)와 `crawler_result.csv`(크롤 샘플)를 삭제해도 될까?
-   - 제안: 삭제한다. 필요하면 git 기록에서 찾는다.
-3. 저장소 밖(호스팅 서비스 설정, 로컬 실행 스크립트)에 `FastAPI.main:app`이나 `AutomationWorker.main:app`을 직접 적은 곳이 있을까?
-   - 제안: 2단계 PR 머지 전에 소유자가 확인한다.
-4. 폴더별 `Claude.md`와 `TODO.md`는 어떻게 할까?
-   - 제안: `Claude.md`는 새 폴더에 맞춰 옮기고 나눈다. 폴더별 `TODO.md`의 남은 항목은 `backend/TODO.md`로 모으고, 완료 기록은 `docs/archive/`에 보관한다.
+## 결정 (2026-12-23 승인)
+1. 전체 이슈는 #36 하나로 관리하고, 각 PR은 `Refs #36`으로 연결한다.
+2. `Test/test.py`와 `crawler_result.csv`는 2단계에서 삭제한다.
+3. 저장소 밖에 `FastAPI.main:app`이나 `AutomationWorker.main:app`을 직접 적은 곳이 있는지는 2단계 PR 머지 전에 소유자가 확인한다. **아직 확인되지 않았다.**
+4. 폴더별 `CLAUDE.md`는 새 폴더에 맞춰 옮기고 나눈다. 폴더별 `TODO.md`의 남은 항목은 `backend/TODO.md`로 모으고, 완료 기록은 `docs/archive/`에 보관한다.

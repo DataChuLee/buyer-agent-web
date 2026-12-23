@@ -43,7 +43,7 @@ def _reviewable(name: str) -> bool:
         # 이 저장소 전용: 공급망(requirements), Vercel 배포 대상(frontend), 에이전트 지시문(CLAUDE.md)
         or name == BACKEND_REQUIREMENTS
         or name.startswith("frontend/")
-        # backend는 `Claude.md`(대소문자 혼합)·`AGENTS.md`를 쓴다
+        # 하위 폴더의 `CLAUDE.md`·`AGENTS.md` (대소문자를 바꿔 적어도 리뷰 대상)
         or name.lower().endswith(("claude.md", "agents.md"))
     )
 

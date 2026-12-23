@@ -1,5 +1,10 @@
 # TODO
 
+- [x] (이슈 #36) 폴더별 안내 문서 이름을 `CLAUDE.md`로 통일, 구조 정리 SPEC(`docs/specs/backend-structure.md`) 승인
+- [ ] (이슈 #36) backend 구조 정리 0단계: 멈춘 대화 재개 테스트 확인 (테스트 기준선은 SPEC에 기록함)
+- [ ] (이슈 #36) `backend/CLAUDE.md` 내용 정리: "해당 폴더의 `TODO.md` 갱신" 지시가 게이트(`backend/TODO.md`)와 어긋나고, 구조 그림과 LangMem 설명이 실제 코드와 다름
+- [ ] (이슈 #36) `backend/AGENTS.md`는 `backend/CLAUDE.md`와 거의 같은 사본 — 유지할지 합칠지 소유자 확인. CODEOWNERS에도 빠져 있음
+
 - [x] (보안, PR 2/2) 채팅 API에 로그인 검증 연결: `/chat`·`/chat/stream`은 유효한 로그인이 없으면 401, 본문 `user_id` 대신 토큰의 `sub`를 쓴다. Next.js 라우트는 `Authorization`을 전달. 500·SSE error·502 응답에서 예외 원문과 백엔드 주소 제거, `AUTH_DISABLED`만 켜져 있으면 서버 시작 거부(로컬은 `AUTH_DISABLED_LOCAL_ONLY` 함께 필요). 배포 시 백엔드에 `SUPABASE_URL` 필요, 프론트·백엔드 동시 배포. 리뷰 기록 2026-12-23: 🔴 없음, 💡 미반영: `/chat/stream`의 상태 조회 실패 응답 형식, `AutomationWorker`의 `str(exc)` 응답.
 - [ ] (보안) 사용자별 호출 횟수 제한 없음 — 로그인한 사용자의 과다 호출(LLM 비용)을 막으려면 필요.
 - [x] (보안, PR 1/2) Supabase 로그인 검증 모듈 `FastAPI/auth.py`(JWKS + 레거시 HS256). 가짜 kid로 공개키 재조회를 남용하지 못하게 최소 간격 10초, 조회 실패해도 기존 키 유지, 조회 장애는 503. 리뷰 기록 2026-12-23: 🔴 없음, 🟡 반영 완료. 채팅 API 연결은 PR 2/2.

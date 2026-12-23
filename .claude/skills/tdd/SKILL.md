@@ -19,7 +19,7 @@ argument-hint: "[기능명]"
    - `cd backend && venv/Scripts/python -m pytest Test/test_<기능>.py` → **실패 확인**
 3. **Green** — 테스트를 통과하는 최소 코드 작성 → `cd backend && venv/Scripts/python -m pytest Test -q` 통과 확인
 4. **Refactor** — 테스트를 유지한 채 정리 → `python -m ruff check --fix <바꾼 파일> && python -m ruff format <바꾼 파일>` (기존 파일 전체 정리는 하지 않는다)
-5. **문서 갱신** — `backend/TODO.md`에 완료 항목 추가, 인터페이스·결정 사항이 바뀌었으면 `backend/Claude.md` 반영
+5. **문서 갱신** — `backend/TODO.md`에 완료 항목 추가, 인터페이스·결정 사항이 바뀌었으면 `backend/CLAUDE.md` 반영
    (`backend/` 코드(테스트 제외)를 바꾸고 `backend/TODO.md`를 안 바꾸면 Stop 게이트가 막는다)
 6. LLM 출력이 들어가는 부분은 `eval` 스킬로 평가 → 그다음 `review` → `commit`
 

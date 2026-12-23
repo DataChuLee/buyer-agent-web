@@ -1,6 +1,6 @@
 # 하네스 지도
 AI-Native 개발 하네스 (원본: 바탕화면 `claude code setting`). 실패 기록 `docs/HARNESS.md` · 패턴 `docs/LEARNING.md`
-(프로젝트 지도는 루트 `CLAUDE.md`, backend 지도는 `backend/Claude.md`)
+(프로젝트 지도는 루트 `CLAUDE.md`, backend 지도는 `backend/CLAUDE.md`)
 
 ## 작업 흐름 — 프로젝트 스킬을 우선 사용 (전역 superpowers 등보다 먼저)
 이슈·PR 제목/본문 및 요구사항 댓글 작성·수정은 `github-writing`의 표현·표·증거 기준을 적용한다.
@@ -28,7 +28,7 @@ AI-Native 개발 하네스 (원본: 바탕화면 `claude code setting`). 실패 
   - 삭제된 .py도 해당 테스트를 깨운다. 전체 제한 570초 (Stop 훅 timeout 600초)
   - backend 코드(Test 제외)가 바뀌면 `backend/TODO.md` 갱신 필수
   - 실패하면 최대 2회 재시도 후 멈춤
-- 커밋 시: reviewer가 본 코드와 지금 코드가 같아야 함 (대상: .py, `.claude/`, 워크플로, pyproject, `backend/requirements.txt`, `frontend/`, `CLAUDE.md`·`Claude.md`·`AGENTS.md`)
+- 커밋 시: reviewer가 본 코드와 지금 코드가 같아야 함 (대상: .py, `.claude/`, 워크플로, pyproject, `backend/requirements.txt`, `frontend/`, `CLAUDE.md`·`AGENTS.md`)
 - guard는 문자열 휴리스틱이라 우회 가능 → 최종 방어선은 Ruleset `main`과 사람 머지
 - 상태·로그: `.claude/state/` (gate.json, review.json, gate-log.jsonl) · 요약 `python .claude/hooks/observe.py`
 

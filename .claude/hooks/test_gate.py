@@ -481,7 +481,7 @@ def test_requirements_change_runs_backend_tests(repo, monkeypatch):
         "backend/requirements.txt",
         "frontend/app/page.tsx",
         "CLAUDE.md",
-        "backend/Claude.md",
+        "backend/CLAUDE.md",
         "backend/AGENTS.md",
     ],
 )
@@ -495,3 +495,13 @@ def test_repo_specific_paths_need_review(repo, name):
 def test_check_with_unknown_base_fails(repo, capsys):
     assert gate.check(repo, "no-such-ref") == 1
     assert "찾을 수 없음" in capsys.readouterr().out
+
+
+def test_guide_files_are_named_claude_md():
+    """안내 문서는 `CLAUDE.md`로만 쓴다. 다른 표기는 Linux에서 안 읽히고 CODEOWNERS·PR 크기 계산에서 빠진다."""
+    root = Path(__file__).resolve().parents[2]
+    names = gate._git_lines(root, "ls-files")
+    assert names, "git 파일 목록을 읽지 못함"
+    guides = [n for n in names if n.lower().rsplit("/", 1)[-1] == "claude.md"]
+    assert guides
+    assert [n for n in guides if not n.endswith("CLAUDE.md")] == []
