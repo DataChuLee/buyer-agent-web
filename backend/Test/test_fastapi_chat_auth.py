@@ -57,7 +57,12 @@ class FakeGraph:
 class ChatAuthTest(unittest.TestCase):
     def setUp(self):
         self.graph = FakeGraph()
-        env = {"SUPABASE_URL": "https://project.supabase.test", "AUTH_DISABLED": ""}
+        env = {
+            "SUPABASE_URL": "https://project.supabase.test",
+            "NEXT_PUBLIC_SUPABASE_URL": "",
+            "AUTH_DISABLED": "",
+            "AUTH_DISABLED_LOCAL_ONLY": "",
+        }
         for patcher in (
             patch.dict(os.environ, env),
             patch.object(main, "graph", self.graph),
@@ -81,6 +86,34 @@ class ChatAuthTest(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertEqual(self.post(path, user_id="victim").status_code, 401)
         self.assertEqual(self.graph.calls, [])
+
+    def test_forged_login_is_rejected(self):
+        headers = {"Authorization": "Bearer abc.def.ghi"}
+        for path in PATHS:
+            with self.subTest(path=path):
+                response = self.client.post(
+                    path, json={"session_id": "s1", "message": "안녕"}, headers=headers
+                )
+                self.assertEqual(response.status_code, 401)
+        self.assertEqual(self.graph.calls, [])
+
+    def test_missing_configuration_rejects_chat(self):
+        with (
+            patch.dict(os.environ, {"SUPABASE_URL": ""}),
+            self.assertLogs("FastAPI.auth", level="ERROR"),
+        ):
+            for path in PATHS:
+                with self.subTest(path=path):
+                    self.assertEqual(self.post(path).status_code, 503)
+        self.assertEqual(self.graph.calls, [])
+
+    def test_server_does_not_start_with_auth_disabled(self):
+        with (
+            patch.dict(os.environ, {"AUTH_DISABLED": "1"}),
+            self.assertRaisesRegex(RuntimeError, "AUTH_DISABLED"),
+            TestClient(main.app),
+        ):
+            self.fail("server started")
 
     def test_verified_user_replaces_body_user(self):
         self.log_in("verified")

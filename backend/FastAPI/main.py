@@ -25,7 +25,7 @@ BACKEND_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if BACKEND_DIR not in sys.path:
     sys.path.insert(0, BACKEND_DIR)
 
-from FastAPI.auth import get_verified_user_id, warn_if_auth_disabled  # noqa: E402
+from FastAPI.auth import check_auth_disabled, get_verified_user_id  # noqa: E402
 
 load_dotenv()
 
@@ -38,7 +38,7 @@ _INTERNAL_ERROR = "Internal agent error"
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     global graph
-    warn_if_auth_disabled()
+    check_auth_disabled()
     # Agent 모듈 import(및 그 안의 ChatOpenAI 생성)보다 먼저 실행되어야 첫 그래프 빌드부터
     # 추적된다. .env의 LANGCHAIN_API_KEY/LANGCHAIN_PROJECT를 사용. 서버 기동 시(lifespan)에만
     # 실행되므로 유닛 테스트가 미리 꺼둔 LANGSMITH_TRACING=false를 덮어쓰지 않는다.

@@ -14,13 +14,13 @@ REST API 서버 (현재 사용 버전). LangGraph 에이전트를 HTTP로 노출
 ## 인증 (`auth.py`)
 - `/chat`·`/chat/stream`은 `Authorization: Bearer <Supabase 액세스 토큰>` 필수. 사용자 ID는 토큰의 `sub`만 믿는다
 - `SUPABASE_URL`(없으면 `NEXT_PUBLIC_SUPABASE_URL`) 필수, 레거시 HS256 프로젝트만 `SUPABASE_JWT_SECRET` 추가
-- 토큰 없음·무효 → 401, 설정 누락·공개키 조회 실패 → 503. `AUTH_DISABLED=1`은 로컬 측정 전용
+- 토큰 없음·무효 → 401, 설정 누락·공개키 조회 실패 → 503. `AUTH_DISABLED=1`은 로컬 측정 전용이며 `AUTH_DISABLED_LOCAL_ONLY=1`이 함께 없으면 서버가 시작되지 않는다. 이때 `user_id`를 생략한 요청은 모두 `anonymous` 대화·프로필을 공유한다
 - 예외 원문은 로그에만 남기고 응답에는 고정 문구만 보낸다
 
 ## Request Schema
 ```python
 ChatRequest:
-  user_id: str        # AUTH_DISABLED=1일 때만 사용 (기본 "anonymous"). 평소에는 토큰의 sub로 덮어씀
+  user_id: str        # 로그인 검증을 껐을 때만 사용 (기본 "anonymous"). 평소에는 토큰의 sub로 덮어씀
   session_id: str     # 세션 식별자
   message: str        # 메시지 (1-4000자)
 ```

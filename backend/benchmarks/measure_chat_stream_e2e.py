@@ -123,6 +123,7 @@ def start_local_server(url: str, use_in_memory_state: bool) -> subprocess.Popen[
     child_env["LANGSMITH_TRACING"] = "false"
     # Temporary server bound to 127.0.0.1 only, so measure without a login token.
     child_env["AUTH_DISABLED"] = "1"
+    child_env["AUTH_DISABLED_LOCAL_ONLY"] = "1"
     if use_in_memory_state:
         # load_dotenv() does not overwrite existing environment variables, so
         # this prevents backend/.env from enabling the Supabase pools.

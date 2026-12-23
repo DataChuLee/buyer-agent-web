@@ -1,6 +1,6 @@
 # TODO
 
-- [x] (보안, PR 2/2) 채팅 API에 로그인 검증 연결: `/chat`·`/chat/stream`은 유효한 로그인이 없으면 401, 본문 `user_id` 대신 토큰의 `sub`를 쓴다. Next.js 라우트는 `Authorization`을 전달. 500·SSE error·502 응답에서 예외 원문과 백엔드 주소 제거, `AUTH_DISABLED` 기동 경고. 배포 시 백엔드에 `SUPABASE_URL` 필요, 프론트·백엔드 동시 배포. 리뷰 기록 2026-12-23: 🔴 없음, 💡 미반영: `/chat/stream`의 상태 조회 실패 응답 형식, `AutomationWorker`의 `str(exc)` 응답.
+- [x] (보안, PR 2/2) 채팅 API에 로그인 검증 연결: `/chat`·`/chat/stream`은 유효한 로그인이 없으면 401, 본문 `user_id` 대신 토큰의 `sub`를 쓴다. Next.js 라우트는 `Authorization`을 전달. 500·SSE error·502 응답에서 예외 원문과 백엔드 주소 제거, `AUTH_DISABLED`만 켜져 있으면 서버 시작 거부(로컬은 `AUTH_DISABLED_LOCAL_ONLY` 함께 필요). 배포 시 백엔드에 `SUPABASE_URL` 필요, 프론트·백엔드 동시 배포. 리뷰 기록 2026-12-23: 🔴 없음, 💡 미반영: `/chat/stream`의 상태 조회 실패 응답 형식, `AutomationWorker`의 `str(exc)` 응답.
 - [ ] (보안) 사용자별 호출 횟수 제한 없음 — 로그인한 사용자의 과다 호출(LLM 비용)을 막으려면 필요.
 - [x] (보안, PR 1/2) Supabase 로그인 검증 모듈 `FastAPI/auth.py`(JWKS + 레거시 HS256). 가짜 kid로 공개키 재조회를 남용하지 못하게 최소 간격 10초, 조회 실패해도 기존 키 유지, 조회 장애는 503. 리뷰 기록 2026-12-23: 🔴 없음, 🟡 반영 완료. 채팅 API 연결은 PR 2/2.
 - [ ] (보안, 낮은 우선순위) `FastAPI/auth.py` 공개키 조회가 10초 넘게 걸리면 모르는 kid 요청이 차례로 재조회함 → 간격을 조회 완료 시각부터 재고 대기 상한 두기. 조회가 계속 실패하면 기존 키를 기한 없이 씀 → 최대 유지 시간 검토. 익명 로그인을 켜면 `is_anonymous` 거부 검토.
