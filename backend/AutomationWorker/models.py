@@ -5,7 +5,6 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-
 RunStatus = Literal[
     "running",
     "awaiting_final_approval",
@@ -69,4 +68,3 @@ class AutomationRun(BaseModel):
     error_code: str | None = None
     error_message: str | None = None
     artifact_path: Path | None = Field(default=None, exclude=True)
-

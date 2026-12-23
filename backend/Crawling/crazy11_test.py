@@ -1,15 +1,16 @@
 from __future__ import annotations
 
-import re
 import asyncio
+import re
 from typing import Any
 from urllib.parse import urlencode, urljoin
+
 from playwright.async_api import (
-    async_playwright,
     BrowserContext,
     Page,
-    TimeoutError as PlaywrightTimeoutError,
+    async_playwright,
 )
+from playwright.async_api import TimeoutError as PlaywrightTimeoutError
 
 BASE_URL = "https://www.crazy11.co.kr"
 SEARCH_PATH = "/shop/shopbrand.html"

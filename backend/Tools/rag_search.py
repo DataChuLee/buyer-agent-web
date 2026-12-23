@@ -15,7 +15,6 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-
 from dotenv import load_dotenv
 from langchain_core.documents import Document
 from langchain_core.output_parsers import StrOutputParser
@@ -32,10 +31,19 @@ model = ChatOpenAI(model="gpt-4o-mini", temperature=0)
 try:
     from Tools.vectorstore_singleton import vectorstore
 except ImportError:
-    from vectorstore_singleton import vectorstore
+    from vectorstore_singleton import vectorstore  # type: ignore[no-redef]
 
 
-_GENERIC_KEYWORD_TOKENS = {"축구화", "풋살화", "축구", "풋살", "신발", "추천", "비교", "분석"}
+_GENERIC_KEYWORD_TOKENS = {
+    "축구화",
+    "풋살화",
+    "축구",
+    "풋살",
+    "신발",
+    "추천",
+    "비교",
+    "분석",
+}
 
 
 class RagRetrievalError(RuntimeError):
@@ -91,7 +99,9 @@ def retrieve_analysis_documents_filtered(
         conditions.append({"size_min": {"$lte": size_value}})
         conditions.append({"size_max": {"$gte": size_value}})
 
-    where: dict[str, Any] = {"$and": conditions} if len(conditions) > 1 else conditions[0]
+    where: dict[str, Any] = (
+        {"$and": conditions} if len(conditions) > 1 else conditions[0]
+    )
 
     # 후속 질문("다른 건 없어?")으로 이미 보여준 제품을 제외할 때, 제외분만큼 후보를 더 끌어와
     # 새 후보가 limit 만큼 남도록 k 를 비례 확대한다. (similarity_search 는 결정론적이라
@@ -104,7 +114,9 @@ def retrieve_analysis_documents_filtered(
             product_keyword or "축구화",
             k=max(candidate_count * 5, 20),
             filter=where,
-            where_document={"$and": [{"$not_contains": k} for k in _NON_SHOE_NAME_KEYWORDS]},
+            where_document={
+                "$and": [{"$not_contains": k} for k in _NON_SHOE_NAME_KEYWORDS]
+            },
         )
     except Exception as exc:
         raise RagRetrievalError("Chroma retrieval did not complete.") from exc
@@ -120,14 +132,20 @@ def retrieve_analysis_documents_filtered(
     def size_matches(doc: Document) -> bool:
         if size_value is None:
             return True
-        available = {part.strip() for part in str(doc.metadata.get("size_text") or "").split(",")}
+        available = {
+            part.strip() for part in str(doc.metadata.get("size_text") or "").split(",")
+        }
         return str(size_value) in available
 
     seen_keys: set[str] = set()
     unique_docs: list[Document] = []
     for doc in raw_docs:
         # 비축구화(장갑·축구공 등)가 limit 자리를 차지하지 않게 검색 단계에서 먼저 뺀다
-        if not name_matches(doc) or not size_matches(doc) or is_non_shoe_name(doc.metadata.get("product_name")):
+        if (
+            not name_matches(doc)
+            or not size_matches(doc)
+            or is_non_shoe_name(doc.metadata.get("product_name"))
+        ):
             continue
         # 이미 보여준 제품 제외(턴 간 추적). 카드/병합 dedup 과 동일한 (seller, name) 복합 키 사용.
         if exclude_keys:
@@ -183,8 +201,13 @@ def _clean_product_url(url: Any) -> str | None:
         return None
 
     # 레드사커: 크롤 시 /shop/ 누락된 채 저장된 기존 데이터 fix
-    if "redsoccer.co.kr/shopdetail.html" in raw and "redsoccer.co.kr/shop/shopdetail.html" not in raw:
-        raw = raw.replace("redsoccer.co.kr/shopdetail.html", "redsoccer.co.kr/shop/shopdetail.html")
+    if (
+        "redsoccer.co.kr/shopdetail.html" in raw
+        and "redsoccer.co.kr/shop/shopdetail.html" not in raw
+    ):
+        raw = raw.replace(
+            "redsoccer.co.kr/shopdetail.html", "redsoccer.co.kr/shop/shopdetail.html"
+        )
 
     if "?" not in raw:
         return raw
@@ -281,36 +304,73 @@ def format_docs(docs: list[Document]) -> str:
 # DB에 product_category=축구화로 잘못 들어온 비축구화 상품(크롤 단계 분류 전까지의 방어선).
 # '양말/주걱/인솔/쌕'은 축구화 사은품 표기("전용쌕/주걱/양말")로 상품명에 흔해 넣지 않는다.
 _NON_SHOE_NAME_KEYWORDS = (
-    "장갑", "글러브", "축구공", "풋살공", "볼백", "신가드", "보호대", "스타킹",
-    "유니폼", "저지", "쇼츠", "반바지", "트레이닝복", "자켓", "재킷", "바람막이", "셔츠", "타이즈", "워머",
-    "백팩", "가방", "토트백", "더플백", "슬리퍼", "매트",
+    "장갑",
+    "글러브",
+    "축구공",
+    "풋살공",
+    "볼백",
+    "신가드",
+    "보호대",
+    "스타킹",
+    "유니폼",
+    "저지",
+    "쇼츠",
+    "반바지",
+    "트레이닝복",
+    "자켓",
+    "재킷",
+    "바람막이",
+    "셔츠",
+    "타이즈",
+    "워머",
+    "백팩",
+    "가방",
+    "토트백",
+    "더플백",
+    "슬리퍼",
+    "매트",
 )
 
 
 def is_non_shoe_name(name: Any) -> bool:
     return any(k in str(name or "") for k in _NON_SHOE_NAME_KEYWORDS)
+
+
 _ANSWER_URL_RE = re.compile(r"\]\((https?://[^)\s]+)\)")
 _ANSWER_PRICE_RE = re.compile(r"₩\s?([\d,]+)|([\d,]{5,})\s*원")
 
 
 def filter_non_shoe_docs(docs: list[Document]) -> list[Document]:
     """상품명으로 장갑·축구공 같은 비축구화 상품을 뺀다."""
-    return [doc for doc in docs if not is_non_shoe_name(doc.metadata.get("product_name"))]
+    return [
+        doc for doc in docs if not is_non_shoe_name(doc.metadata.get("product_name"))
+    ]
 
 
 def answer_cites_only_docs(answer: str, docs: list[Document]) -> bool:
     """답변에 나온 가격·URL이 모두 문서(메타데이터/본문)에 있으면 True."""
     metas = [doc.metadata for doc in docs]
-    urls = {str(m.get("product_url", "")) for m in metas} | {str(m.get("image_url", "")) for m in metas}
+    urls = {str(m.get("product_url", "")) for m in metas} | {
+        str(m.get("image_url", "")) for m in metas
+    }
     prices = {int(m.get("product_price") or 0) for m in metas}
-    prices |= {int(n.replace(",", "")) for doc in docs for n in re.findall(r"[\d,]{5,}", doc.page_content) if n.replace(",", "").isdigit()}
-    answer_prices = [(a or b).replace(",", "") for a, b in _ANSWER_PRICE_RE.findall(answer)]
+    prices |= {
+        int(n.replace(",", ""))
+        for doc in docs
+        for n in re.findall(r"[\d,]{5,}", doc.page_content)
+        if n.replace(",", "").isdigit()
+    }
+    answer_prices = [
+        (a or b).replace(",", "") for a, b in _ANSWER_PRICE_RE.findall(answer)
+    ]
     return all(u in urls for u in _ANSWER_URL_RE.findall(answer)) and all(
         int(p) in prices for p in answer_prices if p.isdigit()
     )
 
 
-async def rewrite_analysis_query(query: str, conditions: dict[str, Any] | None = None) -> str:
+async def rewrite_analysis_query(
+    query: str, conditions: dict[str, Any] | None = None
+) -> str:
     """관련 문서가 하나도 없을 때 재검색용으로 질문을 넓혀 재작성."""
     condition_text = ", ".join(f"{k}={v}" for k, v in (conditions or {}).items() if v)
     rewriter = (
@@ -335,7 +395,9 @@ async def rewrite_analysis_query(query: str, conditions: dict[str, Any] | None =
 
 # 프롬프트는 코드와 분리해 버전 관리(backend/prompts/). 버전은 LangSmith trace 메타데이터로 남긴다.
 _ANSWER_PROMPT = yaml.safe_load(
-    (Path(__file__).resolve().parents[1] / "prompts" / "analysis_answer.yaml").read_text(encoding="utf-8")
+    (
+        Path(__file__).resolve().parents[1] / "prompts" / "analysis_answer.yaml"
+    ).read_text(encoding="utf-8")
 )
 
 
@@ -349,5 +411,10 @@ async def _generate_answer(context: str, messages: list) -> str:
     )
     return await gen_prompt.ainvoke(
         {"context": context, "messages": messages},
-        config={"metadata": {"prompt_name": _ANSWER_PROMPT["name"], "prompt_version": _ANSWER_PROMPT["version"]}},
+        config={
+            "metadata": {
+                "prompt_name": _ANSWER_PROMPT["name"],
+                "prompt_version": _ANSWER_PROMPT["version"],
+            }
+        },
     )

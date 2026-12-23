@@ -11,7 +11,9 @@ from AutomationWorker.service import LocalAutomationService
 
 
 def _cors_origins() -> list[str]:
-    raw = os.getenv("LOCAL_AUTOMATION_CORS_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000")
+    raw = os.getenv(
+        "LOCAL_AUTOMATION_CORS_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000"
+    )
     return [item.strip() for item in raw.split(",") if item.strip()]
 
 
@@ -50,7 +52,9 @@ def get_session(run_id: str) -> AutomationRun:
     try:
         return service.get_run(run_id)
     except KeyError as exc:
-        raise HTTPException(status_code=404, detail="Automation run not found.") from exc
+        raise HTTPException(
+            status_code=404, detail="Automation run not found."
+        ) from exc
 
 
 @app.post("/sessions/{run_id}/approve", response_model=AutomationRun)
@@ -58,7 +62,9 @@ async def approve_session(run_id: str) -> AutomationRun:
     try:
         return await service.approve_run(run_id)
     except KeyError as exc:
-        raise HTTPException(status_code=404, detail="Automation run not found.") from exc
+        raise HTTPException(
+            status_code=404, detail="Automation run not found."
+        ) from exc
     except Exception as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
@@ -68,7 +74,9 @@ async def cancel_session(run_id: str) -> AutomationRun:
     try:
         return await service.cancel_run(run_id)
     except KeyError as exc:
-        raise HTTPException(status_code=404, detail="Automation run not found.") from exc
+        raise HTTPException(
+            status_code=404, detail="Automation run not found."
+        ) from exc
 
 
 @app.get("/sessions/{run_id}/artifacts/{filename}")
@@ -76,9 +84,15 @@ def get_artifact(run_id: str, filename: str) -> FileResponse:
     try:
         run = service.get_run(run_id)
     except KeyError as exc:
-        raise HTTPException(status_code=404, detail="Automation run not found.") from exc
+        raise HTTPException(
+            status_code=404, detail="Automation run not found."
+        ) from exc
 
-    if run.artifact_path is None or run.artifact_path.name != filename or not run.artifact_path.exists():
+    if (
+        run.artifact_path is None
+        or run.artifact_path.name != filename
+        or not run.artifact_path.exists()
+    ):
         raise HTTPException(status_code=404, detail="Artifact not found.")
 
     return FileResponse(run.artifact_path)

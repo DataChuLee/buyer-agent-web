@@ -46,7 +46,9 @@ class FinalizationResult:
 
 class AutomationCommandRunner(ABC):
     def __init__(self, *, profile_name: str | None = None):
-        self.profile_name = profile_name or os.getenv("LOCAL_AUTOMATION_BROWSER_PROFILE", "Default")
+        self.profile_name = profile_name or os.getenv(
+            "LOCAL_AUTOMATION_BROWSER_PROFILE", "Default"
+        )
 
     @abstractmethod
     def is_available(self) -> bool:
@@ -95,7 +97,11 @@ class AgentBrowserCommandRunner(AutomationCommandRunner):
             check=False,
         )
         if completed.returncode != 0:
-            message = completed.stderr.strip() or completed.stdout.strip() or "agent-browser command failed"
+            message = (
+                completed.stderr.strip()
+                or completed.stdout.strip()
+                or "agent-browser command failed"
+            )
             raise AutomationServiceError(message)
         if expect_json:
             return json.loads(completed.stdout or "{}")
@@ -155,7 +161,9 @@ class Crazy11AgentBrowserDriver(CheckoutAutomationDriver):
 
         snapshot = self._snapshot_text(run_id)
         if self._requires_login(snapshot):
-            raise ManualInterventionRequired("로그인이 필요합니다. 로그인 완료 후 다시 시도하세요.")
+            raise ManualInterventionRequired(
+                "로그인이 필요합니다. 로그인 완료 후 다시 시도하세요."
+            )
 
         self._select_size(run_id, checkout_session.product.size)
         self._confirm_quantity(run_id, checkout_session.product.quantity)
@@ -172,7 +180,10 @@ class Crazy11AgentBrowserDriver(CheckoutAutomationDriver):
         screenshot_path = run_artifact_dir / "approval-review.png"
         self.runner.run(run_id, ["screenshot", str(screenshot_path)])
 
-        detected_total = self._extract_total(post_navigation_snapshot) or checkout_session.product.price
+        detected_total = (
+            self._extract_total(post_navigation_snapshot)
+            or checkout_session.product.price
+        )
         summary = {
             "product_name": checkout_session.product.name,
             "size": checkout_session.product.size,
@@ -221,7 +232,9 @@ class Crazy11AgentBrowserDriver(CheckoutAutomationDriver):
             ["select", "select[id*='option']", size],
             ["click", f"text={size}"],
         ]
-        self._run_first_successful(run_id, attempts, f"사이즈 {size} 선택에 실패했습니다.")
+        self._run_first_successful(
+            run_id, attempts, f"사이즈 {size} 선택에 실패했습니다."
+        )
 
     def _confirm_quantity(self, run_id: str, quantity: int) -> None:
         if quantity <= 1:
@@ -238,10 +251,18 @@ class Crazy11AgentBrowserDriver(CheckoutAutomationDriver):
         self._click_by_text(run_id, self.MOVE_TO_ORDER_BUTTONS)
         self.runner.run(run_id, ["wait", "--load", "networkidle"])
 
-    def _fill_shipping(self, run_id: str, checkout_session: CheckoutSessionPayload) -> None:
-        self._fill_by_labels(run_id, self.RECIPIENT_LABELS, checkout_session.shipping_info.recipient_name)
-        self._fill_by_labels(run_id, self.PHONE_LABELS, checkout_session.shipping_info.phone)
-        self._fill_by_labels(run_id, self.ADDRESS_LABELS, checkout_session.shipping_info.address)
+    def _fill_shipping(
+        self, run_id: str, checkout_session: CheckoutSessionPayload
+    ) -> None:
+        self._fill_by_labels(
+            run_id, self.RECIPIENT_LABELS, checkout_session.shipping_info.recipient_name
+        )
+        self._fill_by_labels(
+            run_id, self.PHONE_LABELS, checkout_session.shipping_info.phone
+        )
+        self._fill_by_labels(
+            run_id, self.ADDRESS_LABELS, checkout_session.shipping_info.address
+        )
         self._fill_by_labels(
             run_id,
             self.DETAIL_ADDRESS_LABELS,
@@ -250,7 +271,9 @@ class Crazy11AgentBrowserDriver(CheckoutAutomationDriver):
 
     def _fill_by_labels(self, run_id: str, labels: tuple[str, ...], value: str) -> None:
         attempts = [["find", "label", label, "fill", value] for label in labels]
-        self._run_first_successful(run_id, attempts, f"{labels[0]} 입력에 실패했습니다.")
+        self._run_first_successful(
+            run_id, attempts, f"{labels[0]} 입력에 실패했습니다."
+        )
 
     def _click_by_text(self, run_id: str, names: tuple[str, ...]) -> None:
         attempts = []
@@ -290,7 +313,9 @@ class LocalAutomationService:
         artifacts_dir: Path | None = None,
         public_base_url: str | None = None,
     ):
-        self.artifacts_dir = artifacts_dir or (Path(tempfile.gettempdir()) / "buyer-agent-automation")
+        self.artifacts_dir = artifacts_dir or (
+            Path(tempfile.gettempdir()) / "buyer-agent-automation"
+        )
         self.artifacts_dir.mkdir(parents=True, exist_ok=True)
         self.public_base_url = (
             public_base_url
@@ -298,7 +323,9 @@ class LocalAutomationService:
             or "http://127.0.0.1:8123"
         ).rstrip("/")
         self.runner = runner or AgentBrowserCommandRunner()
-        self.driver_registry = driver_registry or self._build_default_registry(self.runner)
+        self.driver_registry = driver_registry or self._build_default_registry(
+            self.runner
+        )
         self.runs: dict[str, AutomationRun] = {}
         self.checkout_sessions: dict[str, CheckoutSessionPayload] = {}
 
@@ -318,7 +345,9 @@ class LocalAutomationService:
             raise KeyError(run_id)
         return run
 
-    async def start_session(self, checkout_session: CheckoutSessionPayload) -> AutomationRun:
+    async def start_session(
+        self, checkout_session: CheckoutSessionPayload
+    ) -> AutomationRun:
         run = AutomationRun(
             id=str(uuid4()),
             checkout_session_id=checkout_session.id,
@@ -332,9 +361,17 @@ class LocalAutomationService:
         self.checkout_sessions[run.id] = checkout_session
 
         if checkout_session.automation_mode != "local_agent_browser":
-            return self._fail_run(run.id, "unsupported_automation_mode", "지원하지 않는 자동화 방식입니다.")
+            return self._fail_run(
+                run.id,
+                "unsupported_automation_mode",
+                "지원하지 않는 자동화 방식입니다.",
+            )
         if checkout_session.approval_boundary != "before_payment_submit":
-            return self._fail_run(run.id, "unsupported_approval_boundary", "지원하지 않는 승인 경계입니다.")
+            return self._fail_run(
+                run.id,
+                "unsupported_approval_boundary",
+                "지원하지 않는 승인 경계입니다.",
+            )
         if not self.runner.is_available():
             return self._fail_run(
                 run.id,
@@ -344,7 +381,11 @@ class LocalAutomationService:
 
         driver = self.driver_registry.get(checkout_session.seller_code)
         if driver is None:
-            return self._fail_run(run.id, "unsupported_seller", f"{checkout_session.seller_code} 판매처는 아직 지원하지 않습니다.")
+            return self._fail_run(
+                run.id,
+                "unsupported_seller",
+                f"{checkout_session.seller_code} 판매처는 아직 지원하지 않습니다.",
+            )
 
         try:
             prepared = await driver.prepare_until_approval(checkout_session, run.id)
@@ -378,12 +419,18 @@ class LocalAutomationService:
     async def approve_run(self, run_id: str) -> AutomationRun:
         run = self.get_run(run_id)
         if run.status != "awaiting_final_approval":
-            raise InvalidAutomationRequest("최종 승인 대기 상태에서만 승인할 수 있습니다.")
+            raise InvalidAutomationRequest(
+                "최종 승인 대기 상태에서만 승인할 수 있습니다."
+            )
 
         checkout_session = self.checkout_sessions[run_id]
         driver = self.driver_registry.get(run.seller_code)
         if driver is None:
-            return self._fail_run(run.id, "unsupported_seller", f"{run.seller_code} 판매처는 아직 지원하지 않습니다.")
+            return self._fail_run(
+                run.id,
+                "unsupported_seller",
+                f"{run.seller_code} 판매처는 아직 지원하지 않습니다.",
+            )
 
         try:
             finalized = await driver.finalize_purchase(checkout_session, run.id)
@@ -412,7 +459,9 @@ class LocalAutomationService:
         self.runner.close(run.id)
         return self._set_run(run.id, status="cancelled")
 
-    def _fail_run(self, run_id: str, error_code: str, error_message: str) -> AutomationRun:
+    def _fail_run(
+        self, run_id: str, error_code: str, error_message: str
+    ) -> AutomationRun:
         return self._set_run(
             run_id,
             status="failed",
@@ -434,4 +483,3 @@ class LocalAutomationService:
     @staticmethod
     def _now() -> str:
         return datetime.now(timezone.utc).isoformat()
-

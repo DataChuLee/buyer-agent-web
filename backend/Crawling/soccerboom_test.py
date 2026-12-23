@@ -1,10 +1,11 @@
 from __future__ import annotations
 
 import re
-from typing import List, Dict, Any
+from typing import Any, Dict, List
 from urllib.parse import urljoin
 
-from playwright.async_api import async_playwright, TimeoutError as PlaywrightTimeoutError
+from playwright.async_api import TimeoutError as PlaywrightTimeoutError
+from playwright.async_api import async_playwright
 
 BASE_URL = "https://soccerboom.co.kr"
 
@@ -127,7 +128,9 @@ async def soccerboom_crawl(
         page.set_default_timeout(15000)
 
         try:
-            await page.goto(f"{BASE_URL}/product/search.html", wait_until="domcontentloaded")
+            await page.goto(
+                f"{BASE_URL}/product/search.html", wait_until="domcontentloaded"
+            )
 
             # 가격 필드가 있는 실제 상품검색 폼만 선택
             search_form = (
@@ -169,13 +172,17 @@ async def soccerboom_crawl(
                     thumb_img_count = await card.locator(".thumbnail img").count()
                     if thumb_img_count > 0:
                         image_url = _normalize_url(
-                            await card.locator(".thumbnail img").first.get_attribute("src")
+                            await card.locator(".thumbnail img").first.get_attribute(
+                                "src"
+                            )
                         )
 
                     product_url = ""
                     thumb_a_count = await card.locator(".thumbnail a").count()
                     if thumb_a_count > 0:
-                        href = await card.locator(".thumbnail a").first.get_attribute("href")
+                        href = await card.locator(".thumbnail a").first.get_attribute(
+                            "href"
+                        )
                         product_url = _normalize_url(href)
 
                     product_price = await _extract_price_from_card(card)
@@ -190,7 +197,9 @@ async def soccerboom_crawl(
                         detail_page = await context.new_page()
                         detail_page.set_default_timeout(10000)
                         try:
-                            await detail_page.goto(product_url, wait_until="domcontentloaded")
+                            await detail_page.goto(
+                                product_url, wait_until="domcontentloaded"
+                            )
                             sizes = await _extract_sizes_from_detail_page(detail_page)
                         except PlaywrightTimeoutError:
                             sizes = []
@@ -236,6 +245,7 @@ if __name__ == "__main__":
     async def _main():
         data = await soccerboom_crawl("머큐리얼 베이퍼", 100000, 200000)
         from pprint import pprint
+
         pprint(data)
 
     asyncio.run(_main())

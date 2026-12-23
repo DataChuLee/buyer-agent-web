@@ -2,6 +2,11 @@
 
 - [x] (이슈 #36) 폴더별 안내 문서 이름을 `CLAUDE.md`로 통일, 구조 정리 SPEC(`docs/specs/backend-structure.md`) 승인
 - [x] (이슈 #36) backend 구조 정리 0단계(테스트 기준선은 SPEC에 기록함): 멈춘 대화 재개 테스트 `Test/test_graph_resume.py` 추가 — 전체 그래프를 단계마다 새로 만들어 상품·판매처·분석 리뷰를 재개, 저장 데이터에 backend 모듈 경로가 없음, 노드·`@task` 이름 고정. 리뷰 기록 2026-12-23: 🔴 없음, 🟡 실제 조건 추출 노드·마지막 재개 이후·backend 전체 모듈까지 검사 → 반영. 미반영 💡: 짧은 최상위 모듈 이름(`test` 등)이 import되면 `example.test` URL과 겹쳐 오탐 가능. 한계: `MemorySaver` 기준이라 실제 Postgres 저장은 검사하지 않음
+- [x] (이슈 #36) 1단계 PR 1: `State`·`Tools`·`Crawling`·`AutomationWorker` 포맷·린트·타입 정리. mypy가 backend 파일을 두 모듈로 보고 멈추던 문제를 `pyproject.toml`의 import 기준 폴더로 해결 — import가 풀리면서 backend 전체 오류가 35개에서 50개로 드러남. 이중 import는 3단계에서 없애므로 `type: ignore[no-redef]`로 표시. 동작 변경은 한 곳: 판매처 태스크 자체가 취소되면 전체가 `TypeError`로 끝나는 대신 그 판매처만 `errors`에 기록. 리뷰 기록 2026-12-23: 🔴·🟡 없음(이 기록 보완만 반영)
+- [ ] (버그, 낮은 우선순위) `Crawling/seller_total_test.py`의 `_run_async_in_new_loop`가 `except Exception`만 잡아, 크롤러 안에서 `CancelledError`가 나면 원인이 `NoneType` 오류로 가려짐
+- [ ] (이슈 #36) 1단계 남은 폴더: `Agent`, `Test`, `benchmarks`
+- [ ] (이슈 #36) 2단계 전: 실제 Postgres 체크포인터(`AsyncPostgresSaver`)에 저장된 대화도 재개되는지 확인
+- [ ] (테스트) `Test/test_graph_resume.py` 다음 수정 때: 짧은 모듈 이름 오탐 방지, `_stored_bytes`가 모르는 타입이면 실패, 이름 고정 실패 메시지에 이유 추가
 - [ ] (테스트) 셸에 `LANGSMITH_TRACING=true`가 있으면 테스트가 추적 서버로 연결을 시도함(`setdefault`를 쓰는 테스트 파일 11개) → 공통 `conftest.py`에서 강제로 끄기
 - [x] (이슈 #36) `backend/CLAUDE.md`·`AGENTS.md`의 작업 기록 위치를 게이트와 같은 `backend/TODO.md`로 통일
 - [ ] (이슈 #36) `backend/CLAUDE.md`·`AGENTS.md` 내용 정리: 구조 그림(노드 이름, supervisor 누락)과 LangMem 설명이 실제 코드와 다름 (2단계 문서 정리 때)

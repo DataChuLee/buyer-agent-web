@@ -18,6 +18,12 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 from urllib.parse import unquote
 
+from dotenv import load_dotenv
+from langchain_core.documents import Document
+from langchain_core.tools import tool
+
+load_dotenv()
+
 
 def _safe_unquote_url(url: str) -> str:
     """percent-encoded URL을 UTF-8 기준으로만 decode.
@@ -32,11 +38,6 @@ def _safe_unquote_url(url: str) -> str:
     except UnicodeDecodeError:
         return url
 
-from dotenv import load_dotenv
-from langchain_core.documents import Document
-from langchain_core.tools import tool
-
-load_dotenv()
 
 # =============================================================================
 # 크로스세션 인덱싱 레지스트리
@@ -45,9 +46,19 @@ load_dotenv()
 # 구현은 crawl_registry 모듈에 위임.
 # =============================================================================
 try:
-    from Tools.crawl_registry import is_already_indexed, mark_seller_failed, recently_failed, register_crawl
+    from Tools.crawl_registry import (
+        is_already_indexed,
+        mark_seller_failed,
+        recently_failed,
+        register_crawl,
+    )
 except ImportError:
-    from crawl_registry import is_already_indexed, mark_seller_failed, recently_failed, register_crawl
+    from crawl_registry import (  # type: ignore[no-redef]
+        is_already_indexed,
+        mark_seller_failed,
+        recently_failed,
+        register_crawl,
+    )
 
 try:
     from Tools.seller_normalization import (
@@ -55,7 +66,10 @@ try:
         normalize_seller_display,
     )
 except ImportError:
-    from seller_normalization import normalize_seller_crawler, normalize_seller_display
+    from seller_normalization import (  # type: ignore[no-redef]
+        normalize_seller_crawler,
+        normalize_seller_display,
+    )
 
 _BACKEND_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 CHROMA_PERSIST_DIR = os.path.abspath(
@@ -71,6 +85,7 @@ def _get_vectorstore():
         from vectorstore_singleton import vectorstore
     return vectorstore
 
+
 # =============================================================================
 # Raw items 캐시 — Seller Search가 재크롤 없이 크롤 결과를 재사용
 # 저장 경로: CHROMA_PERSIST_DIR/raw_items_cache.json
@@ -81,7 +96,9 @@ _RAW_CACHE_TTL = timedelta(hours=24)
 _RAW_CACHE_LOCK = threading.Lock()
 
 
-def _raw_cache_key(sellers: list[str], keyword: str, min_price: int, max_price: int) -> str:
+def _raw_cache_key(
+    sellers: list[str], keyword: str, min_price: int, max_price: int
+) -> str:
     sellers_sorted = ",".join(sorted(s.strip() for s in sellers if s.strip()))
     return f"{sellers_sorted}|{keyword}|{min_price}|{max_price}"
 
@@ -99,7 +116,9 @@ def _load_raw_cache() -> dict[str, Any]:
 
 def _save_raw_cache(data: dict[str, Any]) -> None:
     os.makedirs(os.path.dirname(_RAW_CACHE_PATH), exist_ok=True)
-    fd, tmp = tempfile.mkstemp(prefix=".raw_items_cache_", suffix=".json", dir=os.path.dirname(_RAW_CACHE_PATH))
+    fd, tmp = tempfile.mkstemp(
+        prefix=".raw_items_cache_", suffix=".json", dir=os.path.dirname(_RAW_CACHE_PATH)
+    )
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as fp:
             json.dump(data, fp, ensure_ascii=False, indent=2)
@@ -110,7 +129,9 @@ def _save_raw_cache(data: dict[str, Any]) -> None:
         raise
 
 
-def _store_raw_items(sellers: list[str], keyword: str, min_price: int, max_price: int, items: list[dict]) -> None:
+def _store_raw_items(
+    sellers: list[str], keyword: str, min_price: int, max_price: int, items: list[dict]
+) -> None:
     key = _raw_cache_key(sellers, keyword, min_price, max_price)
     entry = {
         "sellers": sorted(s.strip() for s in sellers if s.strip()),
@@ -214,7 +235,9 @@ def _raw_item_dedupe_key(item: dict) -> str:
     )
 
 
-def load_raw_items_cache(keyword: str, min_price: int = 0, max_price: int = 9_999_999) -> list[dict] | None:
+def load_raw_items_cache(
+    keyword: str, min_price: int = 0, max_price: int = 9_999_999
+) -> list[dict] | None:
     """Seller Search용 — 캐시된 raw items 반환. 없거나 만료 시 None.
 
     fuzzy 매칭: 등록된 키워드가 요청 키워드의 부분집합이고 가격대가 포함되면 hit.
@@ -246,7 +269,9 @@ def load_raw_items_cache(keyword: str, min_price: int = 0, max_price: int = 9_99
         entry_max = _safe_int(entry.get("max_price"), 9_999_999)
 
         # 키워드 포함 + 요청 가격대가 캐시 범위와 겹치면 hit
-        keyword_match = entry_keyword and (entry_keyword in keyword_lower or keyword_lower in entry_keyword)
+        keyword_match = entry_keyword and (
+            entry_keyword in keyword_lower or keyword_lower in entry_keyword
+        )
         price_match = _price_ranges_overlap(min_price, max_price, entry_min, entry_max)
         if keyword_match and price_match:
             # 요청 가격대와 상품명 토큰으로 재필터
@@ -410,8 +435,12 @@ async def crawl_and_index(
     # 전역 레지스트리 확인 — 이미 인덱싱된 조합이면 재크롤 생략.
     # is_already_indexed는 동기 파일 I/O라 to_thread로 넘겨야, product_analysis_agent가
     # 판매처별로 asyncio.gather 하는 동안 이벤트 루프가 이 파일 읽기로 막히지 않는다.
-    if await asyncio.to_thread(is_already_indexed, sellers, product_keyword, min_price, max_price):
-        print(f"[전역 레지스트리 HIT] 재크롤 생략 | sellers={sellers}, keyword={product_keyword}, price={min_price}~{max_price}")
+    if await asyncio.to_thread(
+        is_already_indexed, sellers, product_keyword, min_price, max_price
+    ):
+        print(
+            f"[전역 레지스트리 HIT] 재크롤 생략 | sellers={sellers}, keyword={product_keyword}, price={min_price}~{max_price}"
+        )
         return f"이미 인덱싱된 데이터가 있습니다. 재크롤 생략 (sellers={sellers}, keyword={product_keyword})."
 
     from Crawling.seller_total_test import crawl_multiple_sellers
@@ -423,7 +452,9 @@ async def crawl_and_index(
     skipped = [seller for seller in seller_list if recently_failed(seller)]
     seller_list = [seller for seller in seller_list if seller not in skipped]
     if not seller_list:
-        print(f"[최근 실패 판매처] 재크롤 생략 | sellers={skipped}, keyword={product_keyword}")
+        print(
+            f"[최근 실패 판매처] 재크롤 생략 | sellers={skipped}, keyword={product_keyword}"
+        )
         return f"최근 접속에 실패한 판매처라 재크롤 생략 (sellers={skipped}). 기존 인덱스로 검색합니다."
 
     result = await crawl_multiple_sellers(

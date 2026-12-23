@@ -29,7 +29,9 @@ _DEFAULT_TTL = timedelta(hours=24)
 _LOCK = threading.Lock()
 
 
-def _registry_key(sellers: list[str], keyword: str, min_price: int, max_price: int) -> str:
+def _registry_key(
+    sellers: list[str], keyword: str, min_price: int, max_price: int
+) -> str:
     sellers_sorted = ",".join(sorted(s.strip() for s in sellers if s.strip()))
     return f"{sellers_sorted}|{keyword}|{min_price}|{max_price}"
 
