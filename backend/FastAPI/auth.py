@@ -61,9 +61,11 @@ class _KeyStore:
             if may_fetch and (stale or kid not in self._keys):
                 self._tried_at = now
                 self._fetch(now)
-            if not self._keys:
+            key = self._keys.get(kid)
+            # 마지막 조회가 실패했으면 새로 바뀐 키일 수 있어 토큰 탓(401)으로 단정하지 않는다.
+            if key is None and self._loaded_at < self._tried_at:
                 raise _KeysUnavailable
-            return self._keys.get(kid)
+            return key
         finally:
             self._lock.release()
 
@@ -154,6 +156,7 @@ def get_verified_user_id(
         raise HTTPException(
             status_code=503, detail="Authentication is unavailable"
         ) from exc
-    except jwt.PyJWTError as exc:
+    # RecursionError: 지나치게 깊은 JSON을 넣은 가짜 토큰
+    except (jwt.PyJWTError, RecursionError) as exc:
         logger.info("rejected access token: %s", type(exc).__name__)
         raise _unauthorized() from exc

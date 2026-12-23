@@ -1,0 +1,117 @@
+"""채팅 API가 검증된 로그인만 받고, 오류 응답에 내부 정보를 넣지 않는지 (LLM 없이 가짜 그래프로 확인).
+
+토큰 검증 자체는 test_fastapi_auth.py가 다룬다.
+"""
+
+import os
+import sys
+import unittest
+from types import SimpleNamespace
+from unittest.mock import patch
+
+from fastapi.testclient import TestClient
+from langchain_core.messages import AIMessage
+
+BACKEND_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+if BACKEND_DIR not in sys.path:
+    sys.path.insert(0, BACKEND_DIR)
+
+os.environ.setdefault("LANGCHAIN_TRACING_V2", "false")
+os.environ.setdefault("LANGSMITH_TRACING", "false")
+
+from FastAPI import main  # noqa: E402
+from FastAPI.auth import get_verified_user_id  # noqa: E402
+
+PATHS = ("/chat", "/chat/stream")
+
+
+class FakeGraph:
+    def __init__(self):
+        self.error: Exception | None = None
+        self.calls: list[tuple[dict, dict]] = []
+
+    async def aget_state(self, config):
+        return SimpleNamespace(interrupts=())
+
+    def _run(self, state, config) -> dict:
+        self.calls.append((state, config))
+        if self.error:
+            raise self.error
+        return {
+            **state,
+            "messages": [AIMessage(content="안녕하세요")],
+            "status": "done",
+        }
+
+    async def ainvoke(self, state, config):
+        return self._run(state, config)
+
+    async def astream_events(self, state, config, version):
+        yield {
+            "event": "on_chain_end",
+            "name": "LangGraph",
+            "data": {"output": self._run(state, config)},
+        }
+
+
+class ChatAuthTest(unittest.TestCase):
+    def setUp(self):
+        self.graph = FakeGraph()
+        env = {"SUPABASE_URL": "https://project.supabase.test", "AUTH_DISABLED": ""}
+        for patcher in (
+            patch.dict(os.environ, env),
+            patch.object(main, "graph", self.graph),
+        ):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        self.addCleanup(main.app.dependency_overrides.clear)
+        # with 문을 쓰지 않으므로 lifespan(실제 그래프 생성)은 돌지 않는다
+        self.client = TestClient(main.app)
+
+    def log_in(self, user_id: str | None):
+        main.app.dependency_overrides[get_verified_user_id] = lambda: user_id
+
+    def post(self, path: str, **body):
+        return self.client.post(
+            path, json={"session_id": "s1", "message": "안녕", **body}
+        )
+
+    def test_request_without_login_is_rejected(self):
+        for path in PATHS:
+            with self.subTest(path=path):
+                self.assertEqual(self.post(path, user_id="victim").status_code, 401)
+        self.assertEqual(self.graph.calls, [])
+
+    def test_verified_user_replaces_body_user(self):
+        self.log_in("verified")
+        for path in PATHS:
+            with self.subTest(path=path):
+                response = self.post(path, user_id="victim")
+                self.assertEqual(response.status_code, 200)
+                state, config = self.graph.calls[-1]
+                self.assertEqual(state["user_id"], "verified")
+                self.assertEqual(config["configurable"]["thread_id"], "verified:s1")
+
+    def test_disabled_auth_uses_body_user_or_anonymous(self):
+        self.log_in(None)
+        for body, expected in (({"user_id": "bench"}, "bench"), ({}, "anonymous")):
+            with self.subTest(expected=expected):
+                self.assertEqual(self.post("/chat", **body).status_code, 200)
+                self.assertEqual(self.graph.calls[-1][0]["user_id"], expected)
+
+    def test_internal_error_text_is_not_returned(self):
+        self.log_in("verified")
+        self.graph.error = RuntimeError("postgres://internal-host failed")
+        with self.assertLogs("FastAPI.main", level="ERROR"):
+            chat, stream = (self.post(path) for path in PATHS)
+        self.assertEqual(chat.status_code, 500)
+        self.assertNotIn("internal-host", chat.text)
+        self.assertIn('"type": "error"', stream.text)
+        self.assertNotIn("internal-host", stream.text)
+
+    def test_health_needs_no_login(self):
+        self.assertEqual(self.client.get("/health").status_code, 200)
+
+
+if __name__ == "__main__":
+    unittest.main()
