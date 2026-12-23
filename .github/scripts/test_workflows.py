@@ -5,7 +5,10 @@
 2. 공급망: 외부 action은 태그가 아니라 커밋 SHA로 고정한다 (태그는 옮겨질 수 있고, 이 job들은 쓰기 토큰·OAuth 토큰을 쥔다).
 """
 
+import os
 import re
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -192,6 +195,85 @@ def test_review_agent_runs_with_base_branch_harness_config() -> None:
     assert "--skip-worktree" not in run
     # 복원 실패(BASE 비어 있음 등)를 조용히 넘기지 않는 검사가 주석에 묻히지 않고 실제 줄로 있어야 한다
     assert any(line.strip().startswith("test -d .claude") for line in run.splitlines())
+
+
+def _restore_step_run() -> str:
+    doc = yaml.safe_load((WORKFLOWS / "claude-review.yml").read_text(encoding="utf-8"))
+    return next(
+        str(s["run"])
+        for s in doc["jobs"]["review"]["steps"]
+        if 'rm -rf "${paths[@]}"' in str(s.get("run", ""))
+    )
+
+
+# shortcut: Windows의 bash는 WSL일 수 있어 CI(ubuntu)에서만 실행한다
+@pytest.mark.skipif(sys.platform == "win32", reason="CI(ubuntu) bash에서 실행")
+def test_review_restore_step_replaces_nested_instruction_files(tmp_path: Path) -> None:
+    # 하위 폴더의 CLAUDE.md·AGENTS.md·.claude/도 리뷰어가 읽는다 → head 판이 남으면 안 된다 (이슈 #14)
+    def git(*args: str) -> None:
+        subprocess.run(
+            ["git", "-c", "user.name=t", "-c", "user.email=t@t", *args],
+            cwd=tmp_path,
+            check=True,
+            capture_output=True,
+        )
+
+    def put(files: dict[str, str]) -> None:
+        for name, text in files.items():
+            (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+            (tmp_path / name).write_text(text, encoding="utf-8")
+
+    git("init", "-q")
+    put(
+        {
+            ".claude/settings.json": "base",
+            "CLAUDE.md": "base",
+            "backend/Claude.md": "base",
+            "backend/app.py": "base",
+        }
+    )
+    git("add", "-A")
+    git("commit", "-qm", "base")
+    git("update-ref", "refs/remotes/origin/main", "HEAD")
+    put(
+        {
+            ".claude/settings.json": "head",
+            "backend/Claude.md": "head",
+            "docs/AGENTS.md": "head",
+            "backend/CLAUDE.md": "head",  # base의 Claude.md와 대소문자만 다른 head 전용 파일
+            "docs/agents.md": "head",
+            "backend/.claude/skills/x/SKILL.md": "head",
+            "backend/app.py": "head",
+        }
+    )
+    git("add", "-A")
+    git("commit", "-qm", "head")
+
+    subprocess.run(
+        ["bash", "-eo", "pipefail", "-c", _restore_step_run()],
+        cwd=tmp_path,
+        env={**os.environ, "BASE": "main"},
+        check=True,
+    )
+
+    assert (tmp_path / ".claude/settings.json").read_text() == "base"
+    assert (tmp_path / "backend/Claude.md").read_text() == "base"
+    assert not (tmp_path / "docs/AGENTS.md").exists()
+    assert not (tmp_path / "docs/agents.md").exists()
+    # Linux는 대소문자를 구분하므로 Claude.md(base)만 남고 CLAUDE.md(head)는 없어야 한다
+    assert "CLAUDE.md" not in os.listdir(tmp_path / "backend")
+    assert not (tmp_path / "backend/.claude").exists()
+    assert (
+        tmp_path / "backend/app.py"
+    ).read_text() == "head"  # 리뷰 대상 코드는 그대로
+    staged = subprocess.run(
+        ["git", "diff", "--cached", "--name-only"],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert staged.stdout == ""  # 복원이 stage에 남지 않는다
 
 
 def test_no_workflow_requests_oidc_token() -> None:
