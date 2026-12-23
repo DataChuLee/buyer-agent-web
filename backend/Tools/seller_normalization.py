@@ -1,7 +1,14 @@
 import re
+from typing import TypedDict
 
 
-SELLER_CANONICALS = {
+class SellerCanonical(TypedDict):
+    display: str
+    crawler: str
+    aliases: tuple[str, ...]
+
+
+SELLER_CANONICALS: dict[str, SellerCanonical] = {
     "crazy11": {
         "display": "크레이지11",
         "crawler": "crazy11",
@@ -29,7 +36,7 @@ def _normalize_lookup_key(value: str) -> str:
     return re.sub(r"\s+", "", str(value or "").strip()).lower()
 
 
-_SELLER_ALIAS_LOOKUP: dict[str, dict[str, str | tuple[str, ...]]] = {}
+_SELLER_ALIAS_LOOKUP: dict[str, SellerCanonical] = {}
 for canonical in SELLER_CANONICALS.values():
     for alias in canonical["aliases"]:
         _SELLER_ALIAS_LOOKUP[_normalize_lookup_key(alias)] = canonical
@@ -59,7 +66,9 @@ def find_seller_displays_in_query(query: str) -> list[str]:
     for canonical in SELLER_CANONICALS.values():
         display = canonical["display"]
         for alias in canonical["aliases"]:
-            if re.search(_build_alias_pattern(alias), normalized_query, flags=re.IGNORECASE):
+            if re.search(
+                _build_alias_pattern(alias), normalized_query, flags=re.IGNORECASE
+            ):
                 if display not in found:
                     found.append(display)
                 break

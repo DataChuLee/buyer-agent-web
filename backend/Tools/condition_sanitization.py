@@ -1,7 +1,6 @@
 import re
 from typing import Any
 
-
 _NULL_LIKE_TEXT = {"none", "null", "nil"}
 
 

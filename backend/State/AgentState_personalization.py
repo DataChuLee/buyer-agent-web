@@ -6,7 +6,6 @@ from langgraph.graph.message import add_messages
 from pydantic import BaseModel, Field
 from typing_extensions import TypedDict
 
-
 IntentType = Literal[
     "product_search",
     "seller_search",
@@ -44,7 +43,9 @@ class UserProfile(BaseModel):
     age_group: str | None = Field(None, description="Age group")
     product_name: str | None = Field(None, description="Recently discussed product")
     seller: str | None = Field(None, description="Preferred seller")
-    physical_traits: list[str] = Field(default_factory=list, description="Physical traits")
+    physical_traits: list[str] = Field(
+        default_factory=list, description="Physical traits"
+    )
     play_style: list[str] = Field(default_factory=list, description="Play style")
 
 

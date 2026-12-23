@@ -2,7 +2,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from Tools.seller_normalization import normalize_seller_crawler, normalize_seller_display
+from Tools.seller_normalization import (
+    normalize_seller_crawler,
+    normalize_seller_display,
+)
 
 
 @dataclass(frozen=True)

@@ -1,21 +1,20 @@
 import asyncio
+import os
+import sys
 import threading
+import time
 from typing import Any
 
 import pandas as pd
-import time
-import sys
-import os
 
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
 BACKEND_DIR = os.path.abspath(os.path.join(CURRENT_DIR, ".."))
 if BACKEND_DIR not in sys.path:
     sys.path.append(BACKEND_DIR)
-from Crawling.crazy11_test import crazy11_crawl
-from Crawling.redsoccer_test import redsoccer_crawl
-from Crawling.soccerboom_test import soccerboom_crawl
-from Crawling.cafostore_test import cafostore_crawl
-
+from Crawling.cafostore_test import cafostore_crawl  # noqa: E402
+from Crawling.crazy11_test import crazy11_crawl  # noqa: E402
+from Crawling.redsoccer_test import redsoccer_crawl  # noqa: E402
+from Crawling.soccerboom_test import soccerboom_crawl  # noqa: E402
 
 SELLER_CRAWLERS = {
     "crazy11": crazy11_crawl,
@@ -24,7 +23,7 @@ SELLER_CRAWLERS = {
     "cafostore": cafostore_crawl,
 }
 
-SELLER_DEFAULT_KWARGS = {
+SELLER_DEFAULT_KWARGS: dict[str, dict[str, Any]] = {
     "crazy11": {"max_concurrency": 5, "max_pages": 3},
     "redsoccer": {"max_concurrency": 6},
     "soccerboom": {},
@@ -178,7 +177,7 @@ async def run_one_seller(
     seller_semaphore: asyncio.Semaphore,
 ) -> list[dict[str, Any]]:
     crawler = SELLER_CRAWLERS[seller]
-    kwargs = {
+    kwargs: dict[str, Any] = {
         "product_keyword": product_keyword,
         "min_price": min_price,
         "max_price": max_price,
@@ -188,9 +187,7 @@ async def run_one_seller(
     async with seller_semaphore:
         # 모든 크롤러는 async_playwright 기반 coroutine.
         # ProactorEventLoop가 필요해 별도 스레드에서 새 loop를 만들어 실행.
-        result = await asyncio.to_thread(
-            _run_async_in_new_loop, crawler(**kwargs)
-        )
+        result = await asyncio.to_thread(_run_async_in_new_loop, crawler(**kwargs))
 
     return [normalize_item(seller, item) for item in result]
 
@@ -227,7 +224,7 @@ async def crawl_multiple_sellers(
     errors: dict[str, str] = {}
 
     for seller, result in zip(sellers, gathered):
-        if isinstance(result, Exception):
+        if isinstance(result, BaseException):
             errors[seller] = repr(result)
             continue
         merged_items.extend(result)
@@ -258,7 +255,7 @@ if __name__ == "__main__":
         )
     )
     end = time.time()
-    print(f"총 실행시간: {round(end-start,2)}초")
+    print(f"총 실행시간: {round(end - start, 2)}초")
 
     print("items:", len(result["items"]))
     print("errors:", result["errors"])

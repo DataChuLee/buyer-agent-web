@@ -1,11 +1,11 @@
 from __future__ import annotations
 
 import re
-from typing import List, Dict, Any
+from typing import Any, Dict, List
 from urllib.parse import urlencode, urljoin
 
-from playwright.async_api import async_playwright, TimeoutError as PlaywrightTimeoutError
-
+from playwright.async_api import TimeoutError as PlaywrightTimeoutError
+from playwright.async_api import async_playwright
 
 BASE_URL = "https://capostore.co.kr"
 SEARCH_PATH = "/goods/goods_search.php"
@@ -98,7 +98,8 @@ async def cafostore_crawl(
                 # 상품 리스트 렌더링 대기
                 try:
                     await page.wait_for_selector(
-                        ".goods_list_cont .item_cont, .goods_list .item_cont", timeout=10000
+                        ".goods_list_cont .item_cont, .goods_list .item_cont",
+                        timeout=10000,
                     )
                 except PlaywrightTimeoutError:
                     # 검색 결과가 없거나 구조가 바뀐 경우
@@ -121,13 +122,17 @@ async def cafostore_crawl(
                     product_name = ""
                     name_locator = item.locator(".item_name")
                     if await name_locator.count() > 0:
-                        product_name = _normalize_text(await name_locator.first.inner_text())
+                        product_name = _normalize_text(
+                            await name_locator.first.inner_text()
+                        )
 
                     # 가격
                     price_text = ""
                     price_locator = item.locator(".item_price")
                     if await price_locator.count() > 0:
-                        price_text = _normalize_text(await price_locator.first.inner_text())
+                        price_text = _normalize_text(
+                            await price_locator.first.inner_text()
+                        )
 
                     price = _parse_price_to_int(price_text)
                     if price is None:
@@ -142,7 +147,9 @@ async def cafostore_crawl(
                     size_locator = item.locator(".list_options span")
                     size_count = await size_locator.count()
                     for j in range(size_count):
-                        size_text = _normalize_text(await size_locator.nth(j).inner_text())
+                        size_text = _normalize_text(
+                            await size_locator.nth(j).inner_text()
+                        )
                         if size_text:
                             sizes.append(size_text)
 

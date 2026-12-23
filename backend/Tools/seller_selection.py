@@ -4,7 +4,6 @@ import re
 from typing import Any
 from urllib.parse import urlparse
 
-
 DOMAIN_TO_SELLER = {
     "crazy11.co.kr": "크레이지11",
     "soccerboom.co.kr": "사커붐",
@@ -152,5 +151,3 @@ def select_cheapest_seller(
         "candidates": valid,
         "rejection_summary": rejection_summary,
     }
-
-

@@ -21,7 +21,7 @@ import yaml
 try:
     from Tools.crawl_and_index import crawl_and_index
 except ImportError:
-    from crawl_and_index import crawl_and_index
+    from crawl_and_index import crawl_and_index  # type: ignore[no-redef]
 
 
 _BACKEND_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
@@ -73,9 +73,7 @@ async def warmup(yaml_path: str | None = None) -> None:
                         "max_price": max_price,
                     }
                 )
-                print(
-                    f"[warmup] {keyword} {min_price}~{max_price} → {result[:120]}"
-                )
+                print(f"[warmup] {keyword} {min_price}~{max_price} → {result[:120]}")
             except Exception as exc:
                 print(f"[warmup] 실패: {keyword} {min_price}~{max_price} — {exc}")
                 traceback.print_exc()
