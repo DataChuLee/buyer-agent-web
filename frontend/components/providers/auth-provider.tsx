@@ -9,7 +9,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import type { Session, User } from "@supabase/supabase-js";
+import { isAuthRetryableFetchError, type Session, type User } from "@supabase/supabase-js";
 import { getOptionalSupabaseBrowserClient } from "@/lib/supabase/client";
 
 interface AuthContextValue {
@@ -19,6 +19,7 @@ interface AuthContextValue {
   loading: boolean;
   signInWithGoogle: () => Promise<void>;
   signOut: () => Promise<void>;
+  getAccessToken: () => Promise<string | null>;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -119,6 +120,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [supabase]);
 
+  // 화면에 든 session 대신 getSession()을 쓴다: 토큰이 만료됐으면 갱신해서 돌려준다.
+  const getAccessToken = useCallback(async () => {
+    if (!supabase) {
+      return null;
+    }
+
+    const { data, error } = await supabase.auth.getSession();
+    // 갱신 중 네트워크 오류는 로그인 만료가 아니므로 그대로 던진다.
+    if (error && isAuthRetryableFetchError(error)) {
+      throw error;
+    }
+    return data.session?.access_token ?? null;
+  }, [supabase]);
+
   const value = useMemo<AuthContextValue>(
     () => ({
       user,
@@ -127,8 +142,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       loading,
       signInWithGoogle,
       signOut,
+      getAccessToken,
     }),
-    [loading, session, signInWithGoogle, signOut, user]
+    [getAccessToken, loading, session, signInWithGoogle, signOut, user]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

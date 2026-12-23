@@ -291,6 +291,11 @@ OPENAI_API_KEY=
 NEXT_PUBLIC_SUPABASE_URL=
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=
 NEXT_PUBLIC_BACKEND_URL=http://127.0.0.1:8000
+
+# backend: 로그인 토큰 검증 (없으면 채팅 API가 503으로 거부)
+SUPABASE_URL=
+# 레거시 JWT secret(HS256)으로 서명하는 Supabase 프로젝트만
+SUPABASE_JWT_SECRET=
 ```
 
 테스트는 백엔드 기준으로 실행합니다.

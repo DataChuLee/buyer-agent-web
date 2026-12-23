@@ -3,7 +3,8 @@
 환경변수
 - SUPABASE_URL (없으면 NEXT_PUBLIC_SUPABASE_URL): 공개키(JWKS)와 발급자 확인에 쓴다. 필수.
 - SUPABASE_JWT_SECRET: 아직 레거시 공유 비밀키(HS256)로 서명하는 프로젝트만 설정한다.
-- AUTH_DISABLED=1: 로컬 측정용. 검증 없이 요청 본문의 user_id를 쓴다. 배포 환경에서는 금지.
+- AUTH_DISABLED=1 + AUTH_DISABLED_LOCAL_ONLY=1: 로컬 측정용. 검증 없이 요청 본문의 user_id를 쓴다.
+  AUTH_DISABLED만 있으면 서버가 시작되지 않는다 (배포 환경에 잘못 들어간 경우를 막는다).
 """
 
 import logging
@@ -86,15 +87,24 @@ def _key_store(url: str) -> _KeyStore:
     return _KeyStore(url)
 
 
+def _is_on(name: str) -> bool:
+    return os.getenv(name, "").strip().lower() in {"1", "true", "yes"}
+
+
 def _auth_disabled() -> bool:
-    return os.getenv("AUTH_DISABLED", "").strip().lower() in {"1", "true", "yes"}
+    return _is_on("AUTH_DISABLED") and _is_on("AUTH_DISABLED_LOCAL_ONLY")
 
 
-def warn_if_auth_disabled() -> None:
-    if _auth_disabled():
-        logger.warning(
-            "AUTH_DISABLED is set: chat API accepts any user_id. Never use this in a deployment."
+def check_auth_disabled() -> None:
+    """서버 시작 시 호출. AUTH_DISABLED가 배포 환경에 잘못 들어갔으면 시작을 막는다."""
+    if not _is_on("AUTH_DISABLED"):
+        return
+    if not _auth_disabled():
+        raise RuntimeError(
+            "AUTH_DISABLED is set, refusing to start without login checks. "
+            "Remove it, or also set AUTH_DISABLED_LOCAL_ONLY=1 on a local machine."
         )
+    logger.warning("AUTH_DISABLED is set: chat API accepts any user_id (local only)")
 
 
 def _unauthorized() -> HTTPException:

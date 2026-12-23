@@ -84,6 +84,9 @@ another terminal. Use a fixed prompt and record cache hit/miss state separately.
 
 ```powershell
 $env:WARMUP_DISABLED = "1"
+# Local benchmark only: skip login checks. The server refuses to start with the first one alone.
+$env:AUTH_DISABLED = "1"
+$env:AUTH_DISABLED_LOCAL_ONLY = "1"
 venv\Scripts\python.exe -m uvicorn FastAPI.main:app --port 8000
 
 venv\Scripts\python.exe benchmarks\measure_chat_stream_e2e.py `

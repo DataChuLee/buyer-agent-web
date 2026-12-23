@@ -17,6 +17,10 @@ function testErrorMessages() {
   assert.equal(getChatErrorMessage({ kind: "http", status: 502 }), SERVER);
   assert.equal(getChatErrorMessage({ kind: "http", status: 503 }), SERVER);
   assert.equal(getChatErrorMessage({ kind: "http", status: 504 }), SERVER);
+  assert.equal(
+    getChatErrorMessage({ kind: "http", status: 401 }),
+    "로그인이 만료됐어요. 다시 로그인한 뒤 보내 주세요.",
+  );
   assert.equal(getChatErrorMessage({ kind: "http", status: 500 }), AGENT);
   assert.equal(getChatErrorMessage({ kind: "http", status: 400 }), AGENT);
   assert.equal(getChatErrorMessage({ kind: "agent" }), AGENT);

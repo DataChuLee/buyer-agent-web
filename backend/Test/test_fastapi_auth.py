@@ -31,6 +31,7 @@ UNSET = {
     "NEXT_PUBLIC_SUPABASE_URL": "",
     "SUPABASE_JWT_SECRET": "",
     "AUTH_DISABLED": "",
+    "AUTH_DISABLED_LOCAL_ONLY": "",
 }
 
 
@@ -223,7 +224,7 @@ class UnconfiguredTest(AuthTestCase):
 
 
 class AuthDisabledTest(AuthTestCase):
-    env = {"AUTH_DISABLED": "1"}
+    env = {"AUTH_DISABLED": "1", "AUTH_DISABLED_LOCAL_ONLY": "1"}
 
     def test_disabled_auth_returns_no_user(self):
         response = self.request()
@@ -232,7 +233,25 @@ class AuthDisabledTest(AuthTestCase):
 
     def test_disabled_auth_logs_warning(self):
         with self.assertLogs("FastAPI.auth", level="WARNING"):
-            auth.warn_if_auth_disabled()
+            auth.check_auth_disabled()
+
+
+class AuthDisabledWithoutLocalFlagTest(AuthTestCase):
+    env = {"SUPABASE_URL": URL, "AUTH_DISABLED": "1"}
+
+    def test_startup_is_refused(self):
+        with self.assertRaisesRegex(RuntimeError, "AUTH_DISABLED"):
+            auth.check_auth_disabled()
+
+    def test_requests_are_still_verified(self):
+        self.assert_rejected(None)
+        self.assertEqual(self.request(make_token()).json(), {"user_id": USER})
+
+
+class AuthEnabledStartupTest(AuthTestCase):
+    def test_startup_is_allowed_silently(self):
+        with self.assertNoLogs("FastAPI.auth", level="WARNING"):
+            auth.check_auth_disabled()
 
 
 if __name__ == "__main__":
