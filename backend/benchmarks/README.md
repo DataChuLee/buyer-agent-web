@@ -84,6 +84,7 @@ another terminal. Use a fixed prompt and record cache hit/miss state separately.
 
 ```powershell
 $env:WARMUP_DISABLED = "1"
+$env:AUTH_DISABLED = "1"  # local benchmark only; never set this in a deployment
 venv\Scripts\python.exe -m uvicorn FastAPI.main:app --port 8000
 
 venv\Scripts\python.exe benchmarks\measure_chat_stream_e2e.py `

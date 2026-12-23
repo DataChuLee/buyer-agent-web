@@ -9,6 +9,7 @@ export type ChatFailure =
 
 const SERVER_UNAVAILABLE_STATUSES = new Set([502, 503, 504]);
 const SERVER_UNAVAILABLE = "서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.";
+const LOGIN_REQUIRED = "로그인이 만료됐어요. 다시 로그인한 뒤 보내 주세요.";
 const AGENT_FAILED = "답변을 만드는 중 문제가 생겼어요. 질문을 조금 바꿔서 다시 보내 보세요.";
 
 export function getChatErrorMessage(failure: ChatFailure): string {
@@ -20,6 +21,7 @@ export function getChatErrorMessage(failure: ChatFailure): string {
     case "network":
       return SERVER_UNAVAILABLE;
     case "http":
+      if (failure.status === 401) return LOGIN_REQUIRED;
       return SERVER_UNAVAILABLE_STATUSES.has(failure.status) ? SERVER_UNAVAILABLE : AGENT_FAILED;
     case "agent":
       return AGENT_FAILED;

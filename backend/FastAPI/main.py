@@ -8,7 +8,7 @@ from typing import Any
 from uuid import uuid4
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from langchain_core.messages import HumanMessage
@@ -25,14 +25,20 @@ BACKEND_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if BACKEND_DIR not in sys.path:
     sys.path.insert(0, BACKEND_DIR)
 
+from FastAPI.auth import get_verified_user_id, warn_if_auth_disabled  # noqa: E402
+
 load_dotenv()
 
-graph = None
+graph: Any = None
+
+# 예외 원문은 서버 로그에만 남긴다 (DB 주소 같은 내부 정보가 섞일 수 있음).
+_INTERNAL_ERROR = "Internal agent error"
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     global graph
+    warn_if_auth_disabled()
     # Agent 모듈 import(및 그 안의 ChatOpenAI 생성)보다 먼저 실행되어야 첫 그래프 빌드부터
     # 추적된다. .env의 LANGCHAIN_API_KEY/LANGCHAIN_PROJECT를 사용. 서버 기동 시(lifespan)에만
     # 실행되므로 유닛 테스트가 미리 꺼둔 LANGSMITH_TRACING=false를 덮어쓰지 않는다.
@@ -75,7 +81,8 @@ app.add_middleware(
 
 
 class ChatRequest(BaseModel):
-    user_id: str = Field(...)
+    # AUTH_DISABLED(로컬 측정)일 때만 쓴다. 평소에는 토큰의 사용자 ID가 이 값을 덮어쓴다.
+    user_id: str = "anonymous"
     session_id: str = Field(...)
     message: str = Field(..., min_length=1, max_length=4000)
 
@@ -194,6 +201,14 @@ def _extract_stream_chunk(event: dict) -> str | None:
     return content or None
 
 
+def _authenticated_payload(
+    payload: ChatRequest, user_id: str | None = Depends(get_verified_user_id)
+) -> ChatRequest:
+    if user_id is None:
+        return payload
+    return payload.model_copy(update={"user_id": user_id})
+
+
 async def _resolve_graph_input(payload: ChatRequest, config: dict) -> dict | Command:
     # 워커 노드가 interrupt() 로 멈춰있는 스레드면, 새 입력 state를 만드는 대신 사용자의
     # 자유 응답을 Command(resume=...)로 그 노드 안에 그대로 이어서 넣어준다.
@@ -239,7 +254,8 @@ _PENDING_TYPE_TO_FIELD = {
 def _build_interrupted_response(result: dict, pending_action: dict) -> ChatResponse:
     # 워커 노드가 interrupt() 로 멈춘 시점에는 그 턴의 반환 dict가 아직 커밋되지 않았으므로,
     # 이번에 보여줄 카드/메시지는 result가 아니라 인터럽트 payload에서 가져와야 한다.
-    field = _PENDING_TYPE_TO_FIELD.get(pending_action.get("type"))
+    pending_type = pending_action.get("type") or ""
+    field = _PENDING_TYPE_TO_FIELD.get(pending_type)
     return ChatResponse(
         user_id=result.get("user_id", ""),
         session_id=result.get("session_id", ""),
@@ -248,7 +264,7 @@ def _build_interrupted_response(result: dict, pending_action: dict) -> ChatRespo
         # 안내 문구(message)로 덮어써서 사라지지 않도록 한다.
         response=pending_action.get("answer") or pending_action.get("message", ""),
         status="waiting_input",
-        active_agent=_PENDING_TYPE_TO_AGENT.get(pending_action.get("type")),
+        active_agent=_PENDING_TYPE_TO_AGENT.get(pending_type),
         pending_action=pending_action,
         request_id=result.get("request_id"),
         options=pending_action.get("options"),
@@ -261,7 +277,11 @@ def _build_chat_response(result: dict) -> ChatResponse:
         return _build_interrupted_response(result, interrupts[0].value)
 
     messages = result.get("messages", [])
-    ai_messages = [message for message in messages if hasattr(message, "content") and not isinstance(message, HumanMessage)]
+    ai_messages = [
+        message
+        for message in messages
+        if hasattr(message, "content") and not isinstance(message, HumanMessage)
+    ]
     response_text = ai_messages[-1].content if ai_messages else ""
     status = result.get("status")
     return ChatResponse(
@@ -273,10 +293,16 @@ def _build_chat_response(result: dict) -> ChatResponse:
         pending_action=None,
         request_id=result.get("request_id"),
         options=result.get("question_options") if status == "waiting_input" else None,
-        question_sequence=result.get("question_sequence") if status == "waiting_input" else None,
-        products=result.get("products") if status in {"done", "waiting_input"} else None,
+        question_sequence=result.get("question_sequence")
+        if status == "waiting_input"
+        else None,
+        products=result.get("products")
+        if status in {"done", "waiting_input"}
+        else None,
         sellers=result.get("sellers") if status in {"done", "waiting_input"} else None,
-        analysis=result.get("analysis") if status in {"done", "waiting_input"} else None,
+        analysis=result.get("analysis")
+        if status in {"done", "waiting_input"}
+        else None,
         purchase_status=result.get("purchase_status"),
         selected_product=result.get("selected_product"),
         checkout_session=result.get("checkout_session"),
@@ -290,7 +316,7 @@ def health() -> dict[str, str]:
 
 
 @app.post("/chat", response_model=ChatResponse)
-async def chat(payload: ChatRequest) -> ChatResponse:
+async def chat(payload: ChatRequest = Depends(_authenticated_payload)) -> ChatResponse:
     if graph is None:
         raise HTTPException(status_code=503, detail="Graph is not initialized")
     config = {"configurable": {"thread_id": f"{payload.user_id}:{payload.session_id}"}}
@@ -299,7 +325,7 @@ async def chat(payload: ChatRequest) -> ChatResponse:
         result = await graph.ainvoke(graph_input, config=config)
     except Exception as exc:
         logger.exception("chat endpoint failed")
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
+        raise HTTPException(status_code=500, detail=_INTERNAL_ERROR) from exc
     response = _build_chat_response(result)
     if not response.response:
         raise HTTPException(status_code=500, detail="Empty agent response")
@@ -307,7 +333,9 @@ async def chat(payload: ChatRequest) -> ChatResponse:
 
 
 @app.post("/chat/stream")
-async def chat_stream(payload: ChatRequest) -> StreamingResponse:
+async def chat_stream(
+    payload: ChatRequest = Depends(_authenticated_payload),
+) -> StreamingResponse:
     if graph is None:
         raise HTTPException(status_code=503, detail="Graph is not initialized")
 
@@ -317,7 +345,9 @@ async def chat_stream(payload: ChatRequest) -> StreamingResponse:
     async def event_generator():
         final_result: dict = {}
         try:
-            async for event in graph.astream_events(graph_input, config=config, version="v2"):
+            async for event in graph.astream_events(
+                graph_input, config=config, version="v2"
+            ):
                 event_type = event.get("event", "")
                 event_name = event.get("name", "")
                 if event_type == "on_chain_start" and event_name in _NODE_PROGRESS:
@@ -338,7 +368,10 @@ async def chat_stream(payload: ChatRequest) -> StreamingResponse:
                 # (ainvoke와 달리), 스트림 종료 후 체크포인트 상태를 직접 확인해 보충한다.
                 snapshot = await graph.aget_state(config)
                 if snapshot.interrupts:
-                    final_result = {**final_result, "__interrupt__": list(snapshot.interrupts)}
+                    final_result = {
+                        **final_result,
+                        "__interrupt__": list(snapshot.interrupts),
+                    }
 
             response = _build_chat_response(final_result)
             done_payload = {
@@ -359,9 +392,9 @@ async def chat_stream(payload: ChatRequest) -> StreamingResponse:
                 "required_fields": response.required_fields,
             }
             yield f"data: {json.dumps(done_payload, ensure_ascii=False)}\n\n"
-        except Exception as exc:
+        except Exception:
             logger.exception("chat/stream endpoint failed")
-            yield f"data: {json.dumps({'type': 'error', 'message': str(exc)}, ensure_ascii=False)}\n\n"
+            yield f"data: {json.dumps({'type': 'error', 'message': _INTERNAL_ERROR}, ensure_ascii=False)}\n\n"
 
     return StreamingResponse(
         event_generator(),

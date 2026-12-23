@@ -142,7 +142,7 @@ function getPendingActionLabel(type?: string | null) {
 
 export default function DashboardPage() {
   const router = useRouter();
-  const { loading, isAuthenticated, user, signOut } = useAuth();
+  const { loading, isAuthenticated, user, signOut, getAccessToken } = useAuth();
   const [pendingSignOut, setPendingSignOut] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [pendingPrompt, setPendingPrompt] = useState(false);
@@ -545,12 +545,14 @@ export default function DashboardPage() {
     let responseReceived = false;
     let receivedDone = false;
     try {
+      const accessToken = await getAccessToken();
+      if (!accessToken) throw new ChatRequestError({ kind: "http", status: 401 }, "No active session");
+
       const response = await fetch("/api/buyer-agent/product-search", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
         body: JSON.stringify({
           prompt: userMessage,
-          user_id: user?.id ?? "anonymous",
           session_id: conversationId,
         }),
         signal: controller.signal,
