@@ -111,7 +111,7 @@ backend/
 - [ ] `/health`, `/chat`, `/chat/stream`의 경로, 요청·응답 형식, SSE 이벤트 이름이 전과 같다
 
 안내 문서 이름
-- [x] git에 `Claude.md`라는 이름의 파일이 없고, 현재 안내 문서와 설정이 `CLAUDE.md`를 가리킨다
+- [x] git에 `Claude.md`라는 이름의 파일이 없고, 현재 안내 문서와 설정이 `CLAUDE.md`를 가리킨다 (파일명은 하네스 테스트, 참조 문구는 수동으로 확인)
 
 1단계
 - [ ] backend 전체에서 `ruff check`, `ruff format --check`, `mypy` 위반이 0개다

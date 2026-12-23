@@ -51,7 +51,7 @@ jobs:
           # head에만 있는 파일(새 스킬·에이전트·MCP 설정)이 남지 않게 지운 뒤, base에 있는 것만 되돌린다. 바뀐 내용은 gh pr diff로 본다
           paths=(.claude .mcp.json .claude.json CLAUDE.md CLAUDE.local.md .gitmodules .ripgreprc .husky)  # action의 SENSITIVE_PATHS와 같은 목록
           rm -rf "${paths[@]}"
-          # 하위 폴더의 지시 파일·.claude/도 리뷰어가 읽는다 (대소문자 무시: backend/Claude.md) — 이슈 #14
+          # 하위 폴더의 지시 파일·.claude/도 리뷰어가 읽는다 (파일명 대소문자 무시) — 이슈 #14
           find . -path ./.git -prune -o \( -name .claude -prune -o -iname CLAUDE.md -o -iname CLAUDE.local.md -o -iname AGENTS.md \) -print0 | xargs -0 -r rm -rf
           for p in "${paths[@]}"; do
             if git cat-file -e "origin/$BASE:$p" 2>/dev/null; then git checkout "origin/$BASE" -- "$p"; fi
