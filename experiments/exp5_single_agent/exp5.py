@@ -12,6 +12,7 @@
 - S1 프롬프트 = S2 의도 분류 프롬프트 원문(서비스 소스에서 읽음) + supervisor 순서·요청 외 기능 금지 규칙 +
   서비스의 필수 조건 규칙. S1을 일부러 약하게 만들지 않기 위해서다.
 """
+
 import argparse
 import asyncio
 import csv
@@ -35,15 +36,23 @@ from exp1 import bootstrap_ci, exact_binomial_two_sided, percentile, wilson  # n
 from exp4 import correct  # noqa: E402
 
 CAPS = ("product_search", "seller_search", "product_analysis")
-TOOL_TO_CAP = {"search_products": "product_search", "search_sellers": "seller_search",
-               "analyze_product": "product_analysis", "ask_user": "ask"}
+TOOL_TO_CAP = {
+    "search_products": "product_search",
+    "search_sellers": "seller_search",
+    "analyze_product": "product_analysis",
+    "ask_user": "ask",
+}
 
 
 def s2_intent_prompt():
     """서비스의 의도 분류 system_prompt 원문을 소스에서 읽어 첫 턴 값(previous_intent/profile 없음)으로 채운다."""
-    src = (ROOT / "backend/Agent/LangGraph_buyeragent_with_personalization.py").read_text(encoding="utf-8")
-    block = re.search(r"    system_prompt = \(\n(.*?)\n    \)\n    history", src, re.S).group(1)
-    text = eval("(" + block + ")", {"previous_intent": "", "structured_items": []})  # 서비스 소스(신뢰 가능)의 문자열 리터럴
+    src = (ROOT / "backend/app/agent/graph.py").read_text(encoding="utf-8")
+    block = re.search(
+        r"    system_prompt = \(\n(.*?)\n    \)\n    history", src, re.S
+    ).group(1)
+    text = eval(
+        "(" + block + ")", {"previous_intent": "", "structured_items": []}
+    )  # 서비스 소스(신뢰 가능)의 문자열 리터럴
     assert "requested_capabilities" in text and "## Examples" in text
     return text
 
@@ -106,7 +115,10 @@ def in_canonical_order(seq):
 
 async def s1_route(question, agent):
     from langchain_core.messages import HumanMessage
-    out = await agent.ainvoke({"messages": [HumanMessage(content=question)]}, config={"recursion_limit": 12})
+
+    out = await agent.ainvoke(
+        {"messages": [HumanMessage(content=question)]}, config={"recursion_limit": 12}
+    )
     seq = []
     for m in out["messages"]:
         for tc in getattr(m, "tool_calls", None) or []:
@@ -120,17 +132,29 @@ async def s1_route(question, agent):
 async def s2_route(question, g, supervisor_node):
     from langchain_core.messages import HumanMessage
     from langgraph.graph import END
-    state = {"messages": [HumanMessage(content=question)], "user_profile": {}, "user_conditions": {}}
+
+    state = {
+        "messages": [HumanMessage(content=question)],
+        "user_profile": {},
+        "user_conditions": {},
+    }
     state.update(await g.extract_conditions_and_intent(state))
     check = g.check_conditions(state)
     intent = state["intent"]
     if intent not in CAPS:
         return [], {"intent": intent, "llm_calls": 1}
     if check["missing_conditions"]:
-        return ["ask"], {"intent": intent, "missing": check["missing_conditions"], "llm_calls": 1}
+        return ["ask"], {
+            "intent": intent,
+            "missing": check["missing_conditions"],
+            "llm_calls": 1,
+        }
     seq, calls = [], 1
-    node_to_cap = {"product_search_worker_node": "product_search", "seller_search_worker_node": "seller_search",
-                   "product_analysis_worker_node": "product_analysis"}
+    node_to_cap = {
+        "product_search_worker_node": "product_search",
+        "seller_search_worker_node": "seller_search",
+        "product_analysis_worker_node": "product_analysis",
+    }
     for _ in range(4):
         cmd = await supervisor_node(state)
         calls += 1
@@ -142,35 +166,70 @@ async def s2_route(question, g, supervisor_node):
         if cmd.goto == END and (cmd.update or {}).get("status") == "waiting_input":
             seq.append("ask")
         break
-    return seq, {"intent": intent, "caps": state.get("requested_capabilities"), "llm_calls": calls}
+    return seq, {
+        "intent": intent,
+        "caps": state.get("requested_capabilities"),
+        "llm_calls": calls,
+    }
 
 
 def load_split(split):
     if split == "tune":
-        rows = [r for r in csv.DictReader((ROOT / "experiments/questions_draft.csv").open(encoding="utf-8-sig")) if r["split"] == "tune"]
-        return [{"id": r["id"], "category": r["category"], "question": r["question"], "gold": r["gold_candidate"]} for r in rows]
-    name = "holdout/routing_questions.csv" if split == "holdout" else "exp4_routing/questions60.csv"
-    return list(csv.DictReader((ROOT / "experiments" / name).open(encoding="utf-8-sig")))
+        rows = [
+            r
+            for r in csv.DictReader(
+                (ROOT / "experiments/questions_draft.csv").open(encoding="utf-8-sig")
+            )
+            if r["split"] == "tune"
+        ]
+        return [
+            {
+                "id": r["id"],
+                "category": r["category"],
+                "question": r["question"],
+                "gold": r["gold_candidate"],
+            }
+            for r in rows
+        ]
+    name = (
+        "holdout/routing_questions.csv"
+        if split == "holdout"
+        else "exp4_routing/questions60.csv"
+    )
+    return list(
+        csv.DictReader((ROOT / "experiments" / name).open(encoding="utf-8-sig"))
+    )
 
 
 def cmd_run(args):
     from dotenv import load_dotenv
+
     load_dotenv(ROOT / "backend/.env")
     from langchain_community.callbacks import get_openai_callback
     from langchain_openai import ChatOpenAI
     from langgraph.prebuilt import create_react_agent
-    import Agent.LangGraph_buyeragent_with_personalization as g
-    from Agent.orchestration.supervisor import supervisor_node
+
+    import app.agent.graph as g
+    from app.agent.orchestration.supervisor import supervisor_node
+
     questions = load_split(args.split)[: args.limit]
     system = s2_intent_prompt() + PROMPTS[args.prompt]
-    agent = create_react_agent(ChatOpenAI(model="gpt-4o-mini", temperature=0), make_tools(), prompt=system)
-    commit = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
+    agent = create_react_agent(
+        ChatOpenAI(model="gpt-4o-mini", temperature=0), make_tools(), prompt=system
+    )
+    commit = subprocess.run(
+        ["git", "-C", str(ROOT), "rev-parse", "--short", "HEAD"],
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
     arms = args.arms.split(",")
 
     async def call(arm, q):
         with get_openai_callback() as cb:
             t0 = time.perf_counter()
-            seq, info = await (s1_route(q, agent) if arm == "s1" else s2_route(q, g, supervisor_node))
+            seq, info = await (
+                s1_route(q, agent) if arm == "s1" else s2_route(q, g, supervisor_node)
+            )
             ms = (time.perf_counter() - t0) * 1000
         return seq, info, ms, cb.prompt_tokens, cb.completion_tokens
 
@@ -183,25 +242,45 @@ def cmd_run(args):
             for i, (q, arm, rep) in enumerate(jobs, 1):
                 seq, info, ms, pt, ct = await call(arm, q["question"])
                 pred = label_from_sequence(seq)
-                row = {"id": q["id"], "category": q["category"], "arm": arm, "rep": rep, "seq": seq, "pred": pred,
-                       "gold": q["gold"], "correct": correct(pred, q["gold"]), "order_ok": in_canonical_order(seq),
-                       "info": info, "ms": ms, "prompt_tokens": pt, "completion_tokens": ct,
-                       "prompt_version": args.prompt if arm == "s1" else "service", "commit": commit,
-                       "at": datetime.now(timezone.utc).isoformat()}
+                row = {
+                    "id": q["id"],
+                    "category": q["category"],
+                    "arm": arm,
+                    "rep": rep,
+                    "seq": seq,
+                    "pred": pred,
+                    "gold": q["gold"],
+                    "correct": correct(pred, q["gold"]),
+                    "order_ok": in_canonical_order(seq),
+                    "info": info,
+                    "ms": ms,
+                    "prompt_tokens": pt,
+                    "completion_tokens": ct,
+                    "prompt_version": args.prompt if arm == "s1" else "service",
+                    "commit": commit,
+                    "at": datetime.now(timezone.utc).isoformat(),
+                }
                 f.write(json.dumps(row, ensure_ascii=False, default=str) + "\n")
                 f.flush()
-                print(f"[{i}/{len(jobs)}] {q['id']} {arm} seq={seq} gold={q['gold']} {'O' if row['correct'] else 'X'}", flush=True)
+                print(
+                    f"[{i}/{len(jobs)}] {q['id']} {arm} seq={seq} gold={q['gold']} {'O' if row['correct'] else 'X'}",
+                    flush=True,
+                )
 
     asyncio.run(main())
 
 
 def cmd_report(args):
-    rows = [json.loads(l) for l in open(HERE / args.inp, encoding="utf-8")]
+    rows = [json.loads(line) for line in open(HERE / args.inp, encoding="utf-8")]
     arms = sorted({r["arm"] for r in rows})
-    print(f"runs={len(rows)} commit={rows[0]['commit']} s1_prompt={sorted({r['prompt_version'] for r in rows if r['arm'] == 's1'})}")
-    subsets = {"전체": lambda r: True,
-               "의도 파악(정답에 ask 없음)": lambda r: "ask" not in r["gold"].split("|"),
-               "규칙 준수(정답이 ask)": lambda r: "ask" in r["gold"].split("|")}
+    print(
+        f"runs={len(rows)} commit={rows[0]['commit']} s1_prompt={sorted({r['prompt_version'] for r in rows if r['arm'] == 's1'})}"
+    )
+    subsets = {
+        "전체": lambda r: True,
+        "의도 파악(정답에 ask 없음)": lambda r: "ask" not in r["gold"].split("|"),
+        "규칙 준수(정답이 ask)": lambda r: "ask" in r["gold"].split("|"),
+    }
     for cat in ("clear", "multi", "ambiguous", "none"):
         subsets[f"범주 {cat}"] = (lambda c: lambda r: r["category"] == c)(cat)
     maj = {}
@@ -218,20 +297,35 @@ def cmd_report(args):
                 continue
             k = sum(r["correct"] for r in sub)
             lo, hi = wilson(k, len(sub))
-            print(f"  {name}: 실행 {k}/{len(sub)} = {k / len(sub):.1%} (95%CI {lo:.1%}~{hi:.1%})")
-        multi_ok = [r for r in rs if r["category"] == "multi" and r["correct"] and "+" in r["pred"]]
+            print(
+                f"  {name}: 실행 {k}/{len(sub)} = {k / len(sub):.1%} (95%CI {lo:.1%}~{hi:.1%})"
+            )
+        multi_ok = [
+            r
+            for r in rs
+            if r["category"] == "multi" and r["correct"] and "+" in r["pred"]
+        ]
         if multi_ok:
-            print(f"  다중 기능 정답 중 순서도 맞음 {sum(r['order_ok'] for r in multi_ok)}/{len(multi_ok)}")
+            print(
+                f"  다중 기능 정답 중 순서도 맞음 {sum(r['order_ok'] for r in multi_ok)}/{len(multi_ok)}"
+            )
         lat = [r["ms"] for r in rs]
-        print(f"  지연 p50 {percentile(lat, .5):.0f}ms (CI {bootstrap_ci(lat, .5)[0]:.0f}~{bootstrap_ci(lat, .5)[1]:.0f}), "
-              f"p95 {percentile(lat, .95):.0f}ms | LLM 호출 평균 {statistics.mean(r['info']['llm_calls'] for r in rs):.2f}회 | "
-              f"토큰 평균 입력 {statistics.mean(r['prompt_tokens'] for r in rs):.0f} / 출력 {statistics.mean(r['completion_tokens'] for r in rs):.0f}")
+        print(
+            f"  지연 p50 {percentile(lat, 0.5):.0f}ms (CI {bootstrap_ci(lat, 0.5)[0]:.0f}~{bootstrap_ci(lat, 0.5)[1]:.0f}), "
+            f"p95 {percentile(lat, 0.95):.0f}ms | LLM 호출 평균 {statistics.mean(r['info']['llm_calls'] for r in rs):.2f}회 | "
+            f"토큰 평균 입력 {statistics.mean(r['prompt_tokens'] for r in rs):.0f} / 출력 {statistics.mean(r['completion_tokens'] for r in rs):.0f}"
+        )
         wrong = Counter((r["gold"], r["pred"]) for r in rs if not r["correct"])
-        print("  오답 유형: " + "; ".join(f"{g} → {p}: {n}" for (g, p), n in wrong.most_common(8)))
+        print(
+            "  오답 유형: "
+            + "; ".join(f"{g} → {p}: {n}" for (g, p), n in wrong.most_common(8))
+        )
         preds = {}
         for r in rs:
             preds.setdefault(r["id"], set()).add(r["pred"])
-        print(f"  반복 예측이 모두 같은 질문 {sum(len(p) == 1 for p in preds.values())}/{len(preds)}")
+        print(
+            f"  반복 예측이 모두 같은 질문 {sum(len(p) == 1 for p in preds.values())}/{len(preds)}"
+        )
     if set(arms) >= {"s1", "s2"}:
         for name, f in subsets.items():
             if name.startswith("범주"):
@@ -239,19 +333,26 @@ def cmd_report(args):
             ids = sorted({r["id"] for r in rows if f(r)})
             b = sum(maj["s2"][i] and not maj["s1"][i] for i in ids)
             c = sum(maj["s1"][i] and not maj["s2"][i] for i in ids)
-            print(f"\n짝 비교 [{name}] (n={len(ids)}): S2만 정답 {b}, S1만 정답 {c}, 정확 이항검정 p={exact_binomial_two_sided(b, c):.4f}")
+            print(
+                f"\n짝 비교 [{name}] (n={len(ids)}): S2만 정답 {b}, S1만 정답 {c}, 정확 이항검정 p={exact_binomial_two_sided(b, c):.4f}"
+            )
 
 
 def self_check():
     assert label_from_sequence([]) == "none"
     assert label_from_sequence(["ask"]) == "ask"
-    assert label_from_sequence(["seller_search", "product_search"]) == "product_search+seller_search"
+    assert (
+        label_from_sequence(["seller_search", "product_search"])
+        == "product_search+seller_search"
+    )
     assert label_from_sequence(["product_search", "ask"]) == "ask+product_search"
-    assert in_canonical_order(["product_search", "seller_search"]) and not in_canonical_order(["product_analysis", "seller_search"])
+    assert in_canonical_order(
+        ["product_search", "seller_search"]
+    ) and not in_canonical_order(["product_analysis", "seller_search"])
 
 
 if __name__ == "__main__":
-    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
     self_check()
     p = argparse.ArgumentParser()
     sub = p.add_subparsers(dest="cmd", required=True)

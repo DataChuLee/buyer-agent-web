@@ -8,6 +8,7 @@
 - after: 현재 서비스의 retrieve_analysis_documents_filtered에 이미 구조화된 조건을 그대로 넣는다.
 - 두 방식 모두 상위 3개 문서(서비스 기본값)를 채점하고, 실행 순서는 섞어서 시간 편향을 줄인다.
 """
+
 import argparse
 import csv
 import json
@@ -43,7 +44,9 @@ def complies(meta, q):
         "ground": not q["ground_type"] or meta.get("ground_type") == q["ground_type"],
         "price": q["min_price"] <= price <= q["max_price"],
         # DB에 GK장갑 177건이 product_category=축구화로 들어 있어 이름으로 걸러낸다
-        "shoe": not any(k in str(meta.get("product_name", "")) for k in ("장갑", "글러브")),
+        "shoe": not any(
+            k in str(meta.get("product_name", "")) for k in ("장갑", "글러브")
+        ),
     }
 
 
@@ -70,7 +73,10 @@ def spurious_filter(structured):
 
 
 def build_before():
-    from langchain_classic.chains.query_constructor.base import StructuredQueryOutputParser, get_query_constructor_prompt
+    from langchain_classic.chains.query_constructor.base import (
+        StructuredQueryOutputParser,
+        get_query_constructor_prompt,
+    )
     from langchain_classic.chains.query_constructor.schema import AttributeInfo
     from langchain_community.query_constructors.chroma import ChromaTranslator
     from langchain_openai import ChatOpenAI
@@ -78,13 +84,24 @@ def build_before():
     # 예전 운영 코드(RAG_Master_2.ipynb 셀 10)와 같은 메타데이터 설명
     info = [
         AttributeInfo(name="seller", description="제품 판매처명", type="string"),
-        AttributeInfo(name="product_price", description="판매 가격 (원 단위 정수)", type="integer"),
-        AttributeInfo(name="product_category", description="축구화 또는 풋살화", type="string"),
-        AttributeInfo(name="age_group", description="성인용 또는 유소년용", type="string"),
-        AttributeInfo(name="ground_type", description="FG, AG, HG, TF 등 지면 종류", type="string"),
+        AttributeInfo(
+            name="product_price", description="판매 가격 (원 단위 정수)", type="integer"
+        ),
+        AttributeInfo(
+            name="product_category", description="축구화 또는 풋살화", type="string"
+        ),
+        AttributeInfo(
+            name="age_group", description="성인용 또는 유소년용", type="string"
+        ),
+        AttributeInfo(
+            name="ground_type", description="FG, AG, HG, TF 등 지면 종류", type="string"
+        ),
     ]
-    constructor = (get_query_constructor_prompt("여러 판매처에서 수집한 축구화 제품 문서", info)
-                   | ChatOpenAI(model=MODEL, temperature=0) | StructuredQueryOutputParser.from_components())
+    constructor = (
+        get_query_constructor_prompt("여러 판매처에서 수집한 축구화 제품 문서", info)
+        | ChatOpenAI(model=MODEL, temperature=0)
+        | StructuredQueryOutputParser.from_components()
+    )
     return constructor, ChromaTranslator()
 
 
@@ -102,37 +119,72 @@ def run_before(q, vectorstore, constructor, translator):
         search_text = structured.query or q["question"]
         _, kwargs = translator.visit_structured_query(structured)
     t1 = time.perf_counter()
-    docs = vectorstore.similarity_search(search_text, k=TOP_K, filter=kwargs.get("filter"))
+    docs = vectorstore.similarity_search(
+        search_text, k=TOP_K, filter=kwargs.get("filter")
+    )
     t_ret = time.perf_counter() - t1
-    return docs, {"llm_ms": t_llm * 1000, "retrieval_ms": t_ret * 1000, "error": error,
-                  "structured": str(structured) if structured else None,
-                  "omissions": filter_omissions(structured, q) if structured else None,
-                  "spurious": spurious_filter(structured)}
+    return docs, {
+        "llm_ms": t_llm * 1000,
+        "retrieval_ms": t_ret * 1000,
+        "error": error,
+        "structured": str(structured) if structured else None,
+        "omissions": filter_omissions(structured, q) if structured else None,
+        "spurious": spurious_filter(structured),
+    }
 
 
 def run_after(q, retrieve):
     t0 = time.perf_counter()
-    docs = retrieve(seller_display=q["seller"] or None, product_keyword=q["series"], min_price=q["min_price"],
-                    max_price=q["max_price"], limit=TOP_K, ground_type=q["ground_type"] or None)
-    return docs, {"llm_ms": 0.0, "retrieval_ms": (time.perf_counter() - t0) * 1000, "error": None,
-                  "structured": None, "omissions": None, "spurious": False}
+    docs = retrieve(
+        seller_display=q["seller"] or None,
+        product_keyword=q["series"],
+        min_price=q["min_price"],
+        max_price=q["max_price"],
+        limit=TOP_K,
+        ground_type=q["ground_type"] or None,
+    )
+    return docs, {
+        "llm_ms": 0.0,
+        "retrieval_ms": (time.perf_counter() - t0) * 1000,
+        "error": None,
+        "structured": None,
+        "omissions": None,
+        "spurious": False,
+    }
 
 
 def cmd_run(args):
     from dotenv import load_dotenv
+
     load_dotenv(ROOT / "backend/.env")
-    from Tools.rag_search import retrieve_analysis_documents_filtered
-    from Tools.vectorstore_singleton import vectorstore
+    from app.rag.rag_search import retrieve_analysis_documents_filtered
+    from app.rag.vectorstore import vectorstore
 
     questions = load_questions()[: args.limit]
     constructor, translator = build_before()
     # 예열: 첫 호출의 연결 초기화 시간이 한쪽 방식에만 섞이지 않게, 두 방식 모두 한 번씩 돌리고 버린다
-    warm = {"question": "축구화", "seller": "", "series": "축구화", "ground_type": "", "min_price": 0, "max_price": 999999}
+    warm = {
+        "question": "축구화",
+        "seller": "",
+        "series": "축구화",
+        "ground_type": "",
+        "min_price": 0,
+        "max_price": 999999,
+    }
     run_before(warm, vectorstore, constructor, translator)
     run_after(warm, retrieve_analysis_documents_filtered)
-    jobs = [(q, m, r) for q in questions for m in ("before", "after") for r in range(args.reps)]
+    jobs = [
+        (q, m, r)
+        for q in questions
+        for m in ("before", "after")
+        for r in range(args.reps)
+    ]
     random.Random(7).shuffle(jobs)
-    commit = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
+    commit = subprocess.run(
+        ["git", "-C", str(ROOT), "rev-parse", "--short", "HEAD"],
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
     with open(HERE / args.out, "w", encoding="utf-8") as f:
         for i, (q, method, rep) in enumerate(jobs, 1):
             if method == "before":
@@ -140,13 +192,33 @@ def cmd_run(args):
             else:
                 docs, info = run_after(q, retrieve_analysis_documents_filtered)
             checks = [complies(d.metadata, q) for d in docs]
-            f.write(json.dumps({"id": q["id"], "method": method, "rep": rep, "n_conditions": int(q["n_conditions"]),
-                                "n_docs": len(docs), "n_compliant": sum(all(c.values()) for c in checks),
-                                "per_condition_ok": {k: sum(c[k] for c in checks) for k in ("seller", "series", "ground", "price", "shoe")},
-                                "total_ms": info["llm_ms"] + info["retrieval_ms"], **info,
-                                "model": MODEL, "commit": commit, "at": datetime.now(timezone.utc).isoformat()},
-                               ensure_ascii=False) + "\n")
-            print(f"[{i}/{len(jobs)}] {q['id']} {method} docs={len(docs)} ok={sum(all(c.values()) for c in checks)}", flush=True)
+            f.write(
+                json.dumps(
+                    {
+                        "id": q["id"],
+                        "method": method,
+                        "rep": rep,
+                        "n_conditions": int(q["n_conditions"]),
+                        "n_docs": len(docs),
+                        "n_compliant": sum(all(c.values()) for c in checks),
+                        "per_condition_ok": {
+                            k: sum(c[k] for c in checks)
+                            for k in ("seller", "series", "ground", "price", "shoe")
+                        },
+                        "total_ms": info["llm_ms"] + info["retrieval_ms"],
+                        **info,
+                        "model": MODEL,
+                        "commit": commit,
+                        "at": datetime.now(timezone.utc).isoformat(),
+                    },
+                    ensure_ascii=False,
+                )
+                + "\n"
+            )
+            print(
+                f"[{i}/{len(jobs)}] {q['id']} {method} docs={len(docs)} ok={sum(all(c.values()) for c in checks)}",
+                flush=True,
+            )
 
 
 # ---------- 통계 (표준 라이브러리만) ----------
@@ -168,7 +240,9 @@ def percentile(values, q):
 
 def bootstrap_ci(values, q, iters=2000, seed=0):
     rng = random.Random(seed)
-    stats = sorted(percentile([rng.choice(values) for _ in values], q) for _ in range(iters))
+    stats = sorted(
+        percentile([rng.choice(values) for _ in values], q) for _ in range(iters)
+    )
     return stats[int(0.025 * iters)], stats[int(0.975 * iters)]
 
 
@@ -177,14 +251,16 @@ def exact_binomial_two_sided(b, c):
     n = b + c
     if n == 0:
         return 1.0
-    tail = sum(comb(n, i) for i in range(min(b, c) + 1)) / 2 ** n
+    tail = sum(comb(n, i) for i in range(min(b, c) + 1)) / 2**n
     return min(1.0, 2 * tail)
 
 
 def cmd_report(args):
-    rows = [json.loads(l) for l in open(HERE / args.inp, encoding="utf-8")]
+    rows = [json.loads(line) for line in open(HERE / args.inp, encoding="utf-8")]
     by = {m: [r for r in rows if r["method"] == m] for m in ("before", "after")}
-    print(f"runs: before={len(by['before'])}, after={len(by['after'])}, commit={rows[0]['commit']}, model={rows[0]['model']}")
+    print(
+        f"runs: before={len(by['before'])}, after={len(by['after'])}, commit={rows[0]['commit']}, model={rows[0]['model']}"
+    )
     question_ok = {}
     for m, rs in by.items():
         docs = sum(r["n_docs"] for r in rs)
@@ -192,50 +268,94 @@ def cmd_report(args):
         zero = sum(r["n_docs"] == 0 for r in rs)
         lat = [r["total_ms"] for r in rs]
         print(f"\n[{m}]")
-        print(f"  정밀도(조건을 모두 만족한 문서/반환 문서): {ok}/{docs} = {ok / max(docs, 1):.1%}  95%CI {wilson(ok, docs)[0]:.1%}~{wilson(ok, docs)[1]:.1%}")
+        print(
+            f"  정밀도(조건을 모두 만족한 문서/반환 문서): {ok}/{docs} = {ok / max(docs, 1):.1%}  95%CI {wilson(ok, docs)[0]:.1%}~{wilson(ok, docs)[1]:.1%}"
+        )
         print(f"  결과 0개 실행: {zero}/{len(rs)}")
-        print(f"  지연 p50 {percentile(lat, .5):.0f}ms (CI {bootstrap_ci(lat, .5)[0]:.0f}~{bootstrap_ci(lat, .5)[1]:.0f}), "
-              f"p95 {percentile(lat, .95):.0f}ms (CI {bootstrap_ci(lat, .95)[0]:.0f}~{bootstrap_ci(lat, .95)[1]:.0f})")
+        print(
+            f"  지연 p50 {percentile(lat, 0.5):.0f}ms (CI {bootstrap_ci(lat, 0.5)[0]:.0f}~{bootstrap_ci(lat, 0.5)[1]:.0f}), "
+            f"p95 {percentile(lat, 0.95):.0f}ms (CI {bootstrap_ci(lat, 0.95)[0]:.0f}~{bootstrap_ci(lat, 0.95)[1]:.0f})"
+        )
         if m == "before":
             errs = sum(r["error"] is not None for r in rs)
             llm = [r["llm_ms"] for r in rs]
             print(f"  파싱 실패(필터 없이 검색): {errs}/{len(rs)}")
             sp = sum(r["spurious"] for r in rs)
-            print(f"  질문에 없는 조건 추가(분류/연령): {sp}/{len(rs)} = {sp / len(rs):.1%}  95%CI {wilson(sp, len(rs))[0]:.1%}~{wilson(sp, len(rs))[1]:.1%}")
-            print(f"  LLM 단계 비중(평균 기준): {statistics.mean(llm) / statistics.mean(lat):.1%}")
+            print(
+                f"  질문에 없는 조건 추가(분류/연령): {sp}/{len(rs)} = {sp / len(rs):.1%}  95%CI {wilson(sp, len(rs))[0]:.1%}~{wilson(sp, len(rs))[1]:.1%}"
+            )
+            print(
+                f"  LLM 단계 비중(평균 기준): {statistics.mean(llm) / statistics.mean(lat):.1%}"
+            )
             om = [r["omissions"] for r in rs if r["omissions"]]
             for key in ("seller", "ground", "price", "series"):
                 applicable = [o[key] for o in om if key in o]
                 if applicable:
                     k = sum(applicable)
-                    print(f"  조건 누락 {key}: {k}/{len(applicable)} = {k / len(applicable):.1%}  95%CI {wilson(k, len(applicable))[0]:.1%}~{wilson(k, len(applicable))[1]:.1%}")
+                    print(
+                        f"  조건 누락 {key}: {k}/{len(applicable)} = {k / len(applicable):.1%}  95%CI {wilson(k, len(applicable))[0]:.1%}~{wilson(k, len(applicable))[1]:.1%}"
+                    )
         # 질문 단위 판정: 반복 중 과반에서 상위 문서가 전부 조건을 만족하면 성공
         per_q = {}
         for r in rs:
-            per_q.setdefault(r["id"], []).append(r["n_docs"] > 0 and r["n_compliant"] == r["n_docs"])
+            per_q.setdefault(r["id"], []).append(
+                r["n_docs"] > 0 and r["n_compliant"] == r["n_docs"]
+            )
         question_ok[m] = {qid: sum(v) * 2 > len(v) for qid, v in per_q.items()}
         k = sum(question_ok[m].values())
-        print(f"  질문 단위 성공(결과가 있고 전부 조건 만족, 반복 다수결): {k}/{len(per_q)}")
+        print(
+            f"  질문 단위 성공(결과가 있고 전부 조건 만족, 반복 다수결): {k}/{len(per_q)}"
+        )
     ids = sorted(question_ok["before"])
     b = sum(question_ok["after"][i] and not question_ok["before"][i] for i in ids)
     c = sum(question_ok["before"][i] and not question_ok["after"][i] for i in ids)
-    print(f"\n짝 비교: after만 성공 {b}, before만 성공 {c}, 정확 이항검정 p={exact_binomial_two_sided(b, c):.4f}")
+    print(
+        f"\n짝 비교: after만 성공 {b}, before만 성공 {c}, 정확 이항검정 p={exact_binomial_two_sided(b, c):.4f}"
+    )
 
 
 def self_check():
     assert abs(exact_binomial_two_sided(6, 0) - 0.03125) < 1e-9
-    assert exact_binomial_two_sided(0, 0) == 1.0 and exact_binomial_two_sided(3, 3) == 1.0
+    assert (
+        exact_binomial_two_sided(0, 0) == 1.0 and exact_binomial_two_sided(3, 3) == 1.0
+    )
     lo, hi = wilson(9, 10)
     assert 0.59 < lo < 0.6 and 0.98 < hi < 0.99
-    assert percentile([1, 2, 3, 4, 5], .5) == 3
-    q = {"seller": "사커붐", "series": "팬텀", "ground_type": "", "min_price": 0, "max_price": 100000}
-    assert all(complies({"seller": "사커붐", "product_name": "나이키 팬텀 GX", "ground_type": "FG", "product_price": 99000}, q).values())
-    assert not complies({"seller": "사커붐", "product_name": "팬텀", "product_price": 120000}, q)["price"]
-    assert not complies({"seller": "사커붐", "product_name": "팬텀 GK장갑", "ground_type": "FG", "product_price": 99000}, q)["shoe"]
+    assert percentile([1, 2, 3, 4, 5], 0.5) == 3
+    q = {
+        "seller": "사커붐",
+        "series": "팬텀",
+        "ground_type": "",
+        "min_price": 0,
+        "max_price": 100000,
+    }
+    assert all(
+        complies(
+            {
+                "seller": "사커붐",
+                "product_name": "나이키 팬텀 GX",
+                "ground_type": "FG",
+                "product_price": 99000,
+            },
+            q,
+        ).values()
+    )
+    assert not complies(
+        {"seller": "사커붐", "product_name": "팬텀", "product_price": 120000}, q
+    )["price"]
+    assert not complies(
+        {
+            "seller": "사커붐",
+            "product_name": "팬텀 GK장갑",
+            "ground_type": "FG",
+            "product_price": 99000,
+        },
+        q,
+    )["shoe"]
 
 
 if __name__ == "__main__":
-    sys.stdout.reconfigure(encoding="utf-8")  # Windows 콘솔에서 한글 출력
+    sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]  # Windows 콘솔에서 한글 출력
     self_check()
     p = argparse.ArgumentParser()
     sub = p.add_subparsers(dest="cmd", required=True)

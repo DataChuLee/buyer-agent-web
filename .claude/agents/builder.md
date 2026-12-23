@@ -28,8 +28,8 @@ description: "설계 + TDD Red 단계 전문 에이전트. 새 프로젝트/기�
 4. API 설계 (있다면)
 5. 데이터 모델 설계
 6. 구현 순서 및 단계 분리
-7. `backend/Test/test_{기능명}.py` 작성 — 정상/경계값/예외 케이스 포함
-8. `cd backend && venv/Scripts/python -m pytest Test/test_{기능명}.py` 실행 → 실패 확인 (Red 상태) (CI에는 venv가 없으니 `cd backend && python -m pytest ...`)
+7. `backend/tests/test_{기능명}.py` 작성 — 정상/경계값/예외 케이스 포함
+8. `cd backend && venv/Scripts/python -m pytest tests/test_{기능명}.py` 실행 → 실패 확인 (Red 상태) (CI에는 venv가 없으니 `cd backend && python -m pytest ...`)
 
 ## 테스트 작성 규칙
 
@@ -61,8 +61,8 @@ def test_calculate_total_with_empty_cart_returns_zero(): ...
 buyer-agent-saas/
 ├── docs/specs/<기능>.md  ← 요구사항·인수조건 (사람 승인)
 ├── backend/
-│   ├── Agent/ FastAPI/ State/ ...  ← 기존 모듈에 배치 (새 폴더는 근거가 있을 때만)
-│   ├── Test/test_<기능>.py
+│   ├── app/{api,agent,rag,crawling,checkout,domain}/ ...  ← 기존 모듈에 배치 (새 폴더는 근거가 있을 때만)
+│   ├── tests/test_<기능>.py
 │   ├── TODO.md          ← 작업 기록
 │   └── CLAUDE.md        ← backend 지도
 └── CLAUDE.md            ← 프로젝트 지도
@@ -79,7 +79,7 @@ buyer-agent-saas/
 
 ---
 
-✅ 작성된 테스트: backend/Test/test_{기능명}.py
+✅ 작성된 테스트: backend/tests/test_{기능명}.py
 📋 테스트 케이스 목록:
   - test_xxx: 정상 케이스
   - test_xxx: 경계값

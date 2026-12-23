@@ -65,9 +65,12 @@ def main(args: argparse.Namespace) -> int:
             "OPENAI_API_KEY is required because Chroma query embeddings are live."
         )
 
-    import Agent.product_analysis_agent as analysis_agent
-    from Tools.rag_search import RagRetrievalError, retrieve_analysis_documents_filtered
-    from Tools.seller_normalization import normalize_seller_display
+    import app.agent.product_analysis_agent as analysis_agent
+    from app.domain.seller_normalization import normalize_seller_display
+    from app.rag.rag_search import (
+        RagRetrievalError,
+        retrieve_analysis_documents_filtered,
+    )
 
     case = _case_from_report(args.case_report)
     query = f"{case['product_name']} 비교 분석"

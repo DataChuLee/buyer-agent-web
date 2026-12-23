@@ -21,8 +21,8 @@ def repo(tmp_path: Path) -> Path:
     _git(tmp_path, "init", "-q")
     _git(tmp_path, "config", "user.email", "t@t")
     _git(tmp_path, "config", "user.name", "t")
-    (tmp_path / "backend" / "Test").mkdir(parents=True)
-    (tmp_path / "backend" / "Test" / "test_ok.py").write_text(
+    (tmp_path / "backend" / "tests").mkdir(parents=True)
+    (tmp_path / "backend" / "tests" / "test_ok.py").write_text(
         "def test_ok():\n    assert True\n"
     )
     _git(tmp_path, "add", ".")
@@ -35,7 +35,7 @@ def _stop(repo: Path) -> dict | None:
 
 
 def _break_tests(repo: Path) -> None:
-    (repo / "backend" / "Test" / "test_bad.py").write_text(
+    (repo / "backend" / "tests" / "test_bad.py").write_text(
         "def test_bad():\n    assert False\n"
     )
 
@@ -45,7 +45,7 @@ def fake_checks(monkeypatch):
     """카운터 로직만 볼 때는 실제 도구 대신 test_bad.py 내용으로 성패를 정한다 (게이트 속도)."""
 
     def run_checks(root, files):
-        bad = root / "backend" / "Test" / "test_bad.py"
+        bad = root / "backend" / "tests" / "test_bad.py"
         failing = bad.exists() and "False" in bad.read_text()
         return [("pytest", "assert False")] if failing else []
 
@@ -73,7 +73,7 @@ def test_failing_test_blocks_twice_then_escalates(repo, fake_checks):
 def test_passing_change_resets_counter(repo, fake_checks):
     _break_tests(repo)
     _stop(repo)
-    (repo / "backend" / "Test" / "test_bad.py").write_text(
+    (repo / "backend" / "tests" / "test_bad.py").write_text(
         "def test_bad():\n    assert True\n"
     )
     assert _stop(repo) is None
@@ -89,7 +89,7 @@ def test_reset_gives_fresh_retries(repo, fake_checks):
 
 
 def test_unchanged_passing_state_is_not_rechecked(repo, fake_checks, monkeypatch):
-    (repo / "backend" / "Test" / "test_new.py").write_text(
+    (repo / "backend" / "tests" / "test_new.py").write_text(
         "def test_new():\n    assert True\n"
     )
     assert _stop(repo) is None
@@ -108,7 +108,7 @@ def test_backend_code_without_todo_update_fails(repo):
 
 
 def test_backend_test_only_change_needs_no_todo(repo):
-    (repo / "backend" / "Test" / "test_new.py").write_text(
+    (repo / "backend" / "tests" / "test_new.py").write_text(
         "def test_new():\n    assert True\n"
     )
     assert not gate._todo_failures(gate.changed_files(repo))
@@ -117,14 +117,14 @@ def test_backend_test_only_change_needs_no_todo(repo):
 def test_mypy_covers_only_changed_files(repo):
     (repo / "app.py").write_text("X = 1\n")
     targets = gate.mypy_targets(repo, gate.changed_files(repo))
-    assert targets == ["app.py"]  # 바뀌지 않은 backend/Test/test_ok.py는 검사하지 않음
+    assert targets == ["app.py"]  # 바뀌지 않은 backend/tests/test_ok.py는 검사하지 않음
 
 
 def test_unchanged_legacy_lint_error_is_ignored(repo):
     (repo / "legacy.py").write_text("import os\n")
     _git(repo, "add", ".")
     _git(repo, "commit", "-q", "-m", "legacy")
-    (repo / "backend" / "Test" / "test_new.py").write_text(
+    (repo / "backend" / "tests" / "test_new.py").write_text(
         "def test_new():\n    assert True\n"
     )
     failures = gate.run_checks(repo, gate.changed_files(repo))
@@ -132,7 +132,7 @@ def test_unchanged_legacy_lint_error_is_ignored(repo):
 
 
 def test_lint_error_is_reported(repo):
-    (repo / "backend" / "Test" / "test_lint.py").write_text(
+    (repo / "backend" / "tests" / "test_lint.py").write_text(
         "import os\n\ndef test_x():\n    assert True\n"
     )
     failures = gate.run_checks(repo, gate.changed_files(repo))
@@ -140,7 +140,7 @@ def test_lint_error_is_reported(repo):
 
 
 def test_change_hash_ignores_staging(repo):
-    (repo / "backend" / "Test" / "test_new.py").write_text(
+    (repo / "backend" / "tests" / "test_new.py").write_text(
         "def test_new():\n    assert True\n"
     )
     before = gate.change_hash(repo)
@@ -166,7 +166,7 @@ def _handback(message: str, agent: str = "reviewer") -> dict:
     ],
 )
 def test_review_verdict_is_read_from_verdict_line(repo, report, approved):
-    (repo / "backend" / "Test" / "test_new.py").write_text(
+    (repo / "backend" / "tests" / "test_new.py").write_text(
         "def test_new():\n    assert True\n"
     )
     gate.review_done(_handback(report), repo)
@@ -174,7 +174,7 @@ def test_review_verdict_is_read_from_verdict_line(repo, report, approved):
 
 
 def test_review_record_matches_until_code_changes(repo):
-    target = repo / "backend" / "Test" / "test_new.py"
+    target = repo / "backend" / "tests" / "test_new.py"
     target.write_text("def test_new():\n    assert True\n")
     assert not gate.review_matches(repo)
     gate.review_done(_handback("## 결과\n승인 가능 여부: ✅ 승인"), repo)
@@ -226,7 +226,7 @@ def test_only_gate_reset_command_resets_counter(repo, fake_checks):
 
 def test_hanging_check_counts_as_failure_within_deadline(repo, monkeypatch):
     monkeypatch.setattr(gate, "DEADLINE_SECONDS", 3)
-    (repo / "backend" / "Test" / "test_hang.py").write_text(
+    (repo / "backend" / "tests" / "test_hang.py").write_text(
         "import time\n\n\ndef test_hang():\n    time.sleep(30)\n"
     )
     started = time.monotonic()
@@ -243,7 +243,7 @@ def test_broken_state_file_is_treated_as_empty(repo):
 
 
 def test_rejected_review_does_not_unlock_commit(repo):
-    (repo / "backend" / "Test" / "test_new.py").write_text(
+    (repo / "backend" / "tests" / "test_new.py").write_text(
         "def test_new():\n    assert True\n"
     )
     gate.review_done(
@@ -253,7 +253,7 @@ def test_rejected_review_does_not_unlock_commit(repo):
 
 
 def test_review_report_comes_from_handback_message(repo):
-    (repo / "backend" / "Test" / "test_new.py").write_text(
+    (repo / "backend" / "tests" / "test_new.py").write_text(
         "def test_new():\n    assert True\n"
     )
     handback = {
@@ -277,7 +277,7 @@ def _subagent_stop(text: str) -> dict:
 
 def test_review_report_comes_from_subagent_stop_without_handback(repo):
     # CI(-p, auto 모드 아님)에는 SubagentHandback이 없어 보고서가 마지막 텍스트로 온다
-    (repo / "backend" / "Test" / "test_new.py").write_text(
+    (repo / "backend" / "tests" / "test_new.py").write_text(
         "def test_new():\n    assert True\n"
     )
     gate.review_done(_subagent_stop("## 결과\n승인 가능 여부: ✅ 승인"), repo)
@@ -286,7 +286,7 @@ def test_review_report_comes_from_subagent_stop_without_handback(repo):
 
 def test_closing_text_without_verdict_does_not_overwrite_handback(repo):
     # 로컬(auto 모드)에서는 Handback 뒤에 SubagentStop이 맺음말만 들고 온다
-    (repo / "backend" / "Test" / "test_new.py").write_text(
+    (repo / "backend" / "tests" / "test_new.py").write_text(
         "def test_new():\n    assert True\n"
     )
     gate.review_done(_handback("승인 가능 여부: ✅ 승인"), repo)
@@ -296,7 +296,7 @@ def test_closing_text_without_verdict_does_not_overwrite_handback(repo):
 
 def test_closing_text_mentioning_verdict_phrase_does_not_overwrite(repo):
     # 판정 줄은 _approved와 같은 기준(줄 머리 + 콜론)으로만 인정
-    (repo / "backend" / "Test" / "test_new.py").write_text(
+    (repo / "backend" / "tests" / "test_new.py").write_text(
         "def test_new():\n    assert True\n"
     )
     gate.review_done(_handback("승인 가능 여부: ✅ 승인"), repo)
@@ -305,7 +305,7 @@ def test_closing_text_mentioning_verdict_phrase_does_not_overwrite(repo):
 
 
 def test_handback_without_verdict_is_still_rejected(repo):
-    (repo / "backend" / "Test" / "test_new.py").write_text(
+    (repo / "backend" / "tests" / "test_new.py").write_text(
         "def test_new():\n    assert True\n"
     )
     gate.review_done(_handback("승인 가능 여부: ✅ 승인"), repo)
@@ -332,7 +332,7 @@ def test_settings_wire_review_done_to_both_events():
 
 
 def test_subagent_stop_rejection_with_verdict_is_recorded(repo):
-    (repo / "backend" / "Test" / "test_new.py").write_text(
+    (repo / "backend" / "tests" / "test_new.py").write_text(
         "def test_new():\n    assert True\n"
     )
     gate.review_done(_handback("승인 가능 여부: ✅ 승인"), repo)
@@ -341,7 +341,7 @@ def test_subagent_stop_rejection_with_verdict_is_recorded(repo):
 
 
 def test_every_review_round_is_logged_for_pr_body(repo):
-    (repo / "backend" / "Test" / "test_new.py").write_text(
+    (repo / "backend" / "tests" / "test_new.py").write_text(
         "def test_new():\n    assert True\n"
     )
     gate.review_done(_handback("🔴 버그\n승인 가능 여부: ❌ 수정 후 재검토"), repo)
@@ -353,7 +353,7 @@ def test_every_review_round_is_logged_for_pr_body(repo):
 
 
 def test_only_reviewer_can_record_review(repo):
-    (repo / "backend" / "Test" / "test_new.py").write_text(
+    (repo / "backend" / "tests" / "test_new.py").write_text(
         "def test_new():\n    assert True\n"
     )
     gate.review_done(
@@ -389,7 +389,7 @@ def test_deleted_backend_module_still_runs_backend_tests(repo, monkeypatch):
     _git(repo, "commit", "-q", "-m", "mod")
     (repo / "backend" / "mod.py").unlink()
     commands = [cmd for cmd, _ in _planned_with_fake_run(repo, monkeypatch)]
-    assert any("pytest" in c and "Test" in c for c in commands)
+    assert any("pytest" in c and "tests" in c for c in commands)
 
 
 def test_harness_change_runs_harness_tests(repo, monkeypatch):
@@ -458,13 +458,13 @@ def test_check_base_includes_committed_changes(repo, capsys):
         check=True,
     ).stdout.strip()
     _git(repo, "switch", "-q", "-c", "agent/1-x")
-    (repo / "backend" / "Test" / "test_new.py").write_text(
+    (repo / "backend" / "tests" / "test_new.py").write_text(
         "def test_new():\n    assert True\n"
     )
     _git(repo, "add", ".")
     _git(repo, "commit", "-q", "-m", "new")
     assert gate.changed_files(repo) == []
-    assert "backend/Test/test_new.py" in gate.changed_files(repo, base)
+    assert "backend/tests/test_new.py" in gate.changed_files(repo, base)
     assert gate.check(repo, None) == 0
     assert "대상 없음" in capsys.readouterr().out
 
@@ -472,7 +472,7 @@ def test_check_base_includes_committed_changes(repo, capsys):
 def test_requirements_change_runs_backend_tests(repo, monkeypatch):
     (repo / "backend" / "requirements.txt").write_text("pytest\n")
     commands = [cmd for cmd, _ in _planned_with_fake_run(repo, monkeypatch)]
-    assert any("pytest" in c and "Test" in c for c in commands)
+    assert any("pytest" in c and "tests" in c for c in commands)
 
 
 @pytest.mark.parametrize(

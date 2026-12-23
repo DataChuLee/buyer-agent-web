@@ -200,7 +200,7 @@ flowchart LR
 - 크롤링과 검색을 분리하고 같은 요청은 24시간 크롤 캐시·장애 판매처는 10분 실패 캐시로 건너뜀
 - 상품 데이터를 `Document + metadata` 형태로 적재
 - 앞 단계에서 확정한 판매처·가격·지면·모델 조건을 LLM 없이 Chroma 메타데이터 필터로 바로 적용
-- 답변 생성 프롬프트는 `backend/prompts/`에 버전과 변경 근거를 남겨 관리하고 답변의 가격·URL은 코드로 문서와 대조(실패 시 1회 재생성)
+- 답변 생성 프롬프트는 `backend/app/rag/prompts/`에 버전과 변경 근거를 남겨 관리하고 답변의 가격·URL은 코드로 문서와 대조(실패 시 1회 재생성)
 - 프론트에서 바로 쓸 분석 카드 데이터를 최종 텍스트 응답과 따로 생성
 
 ## Evaluation
@@ -281,7 +281,7 @@ npm run dev
 # backend
 cd backend
 pip install -r requirements.txt
-uvicorn FastAPI.main:app --reload --port 8000
+uvicorn app.api.main:app --reload --port 8000
 ```
 
 주요 환경 변수는 다음과 같습니다.
@@ -302,10 +302,10 @@ SUPABASE_JWT_SECRET=
 
 ```bash
 cd backend
-python -m unittest discover Test -p "test_*.py"
+python -m unittest discover -s tests -t . -p "test_*.py"
 ```
 
-조건 정규화, supervisor·워커 라우팅, 캐시, 크롤러 정규화, FastAPI 응답·진행 이벤트 등을 172개 테스트로 확인합니다.
+조건 정규화, supervisor·워커 라우팅, 캐시, 크롤러 정규화, FastAPI 응답·진행 이벤트 등을 테스트로 확인합니다.
 
 ## What I Learned
 

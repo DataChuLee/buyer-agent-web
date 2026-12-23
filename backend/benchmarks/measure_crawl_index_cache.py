@@ -96,8 +96,8 @@ async def async_main(args: argparse.Namespace) -> int:
             "OPENAI_API_KEY is required because cache misses upsert into Chroma."
         )
 
-    crawl_module = importlib.import_module("Tools.crawl_and_index")
-    registry_module: Any = importlib.import_module("Tools.crawl_registry")
+    crawl_module = importlib.import_module("app.crawling.crawl_and_index")
+    registry_module: Any = importlib.import_module("app.crawling.crawl_registry")
     payload = {
         "sellers": [args.seller],
         "product_keyword": args.keyword,
@@ -177,7 +177,7 @@ async def async_main(args: argparse.Namespace) -> int:
             "request": payload,
             "runs": args.runs,
             "cache": {
-                "implementation": "Tools.crawl_registry (persistent crawl-and-index registry)",
+                "implementation": "app.crawling.crawl_registry (persistent crawl-and-index registry)",
                 "matching": "same request key; benchmark uses an exact repeated request",
                 "ttl": "24 hours (default)",
                 "storage": "temporary registry file; existing service cache entries were not read or changed",

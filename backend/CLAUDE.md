@@ -9,105 +9,82 @@
 LangGraph + FastAPI 기반 AI 쇼핑 에이전트. 사용자 조건 수집 → 상품/판매자 크롤링 → RAG 검색 → 분석 결과 반환.
 
 ## Entry Point
-- 실행: `uvicorn FastAPI.main:app --reload`
-- API 서버: `FastAPI/main.py`
+- 채팅 API: `uvicorn app.api.main:app --reload` (`backend/`에서 실행)
+- 결제 자동화 워커(별도 프로그램): `uvicorn automation_worker.main:app`
 
 ## Tech Stack
-- Agent: LangGraph + LangMem (개인화)
-- LLM: Claude (Anthropic)
-- API: FastAPI + SSE 스트리밍
+- Agent: LangGraph (Supervisor + 워커, `interrupt()`로 사용자 선택 대기)
+- LLM: OpenAI `gpt-4o-mini`, Supervisor는 `gpt-5.4-nano`, 임베딩은 `text-embedding-3-small`
+- API: FastAPI + SSE 스트리밍, Supabase 로그인 검증
 - Vector DB: ChromaDB (RAG)
-- Scraping: Playwright, Selenium, Firecrawl
-- Korean NLP: KoNLPy, Kiwi
+- 상품 검색: Tavily · 크롤링: Playwright
+- 대화·프로필 저장: Postgres(Supabase). `DATABASE_URL`이 없으면 메모리
 
 ## Architecture
 
 ```mermaid
 flowchart TD
-    User([사용자]) -->|ChatRequest + Bearer 토큰\nsession_id, message| API
+    User([사용자]) -->|Bearer 토큰 + session_id, message| API["app/api<br/>POST /chat · /chat/stream"]
+    API --> LM
 
-    subgraph API["FastAPI (main.py)"]
-        CHAT[POST /chat]
-        STREAM[POST /chat/stream · SSE]
+    subgraph GRAPH["app/agent · LangGraph"]
+        LM[load_user_memory] --> EX[extract_conditions_and_intent]
+        EX --> CH[check_conditions]
+        CH -->|조건 부족| ASK[ask_missing_node]
+        CH -->|일반 대화| CC[chitchat_node]
+        CH -->|상품 안내| PG[product_guide_node]
+        CH -->|구매 준비| PP[purchase_prepare_node]
+        CH -->|검색·분석| SV[supervisor_node]
+        SV <--> PS[product_search_worker_node]
+        SV <--> SS[seller_search_worker_node]
+        SV <--> PA[product_analysis_worker_node]
+        PA -->|상품 선택| PP
+        SV -->|되묻기| E([END])
+        SV -->|완료| SAVE[queue_user_memory_save]
+        CC --> SAVE
+        PG --> SAVE
     end
 
-    API -->|graph.ainvoke / astream_events| GRAPH
-
-    subgraph GRAPH["LangGraph 메인 그래프"]
-        S([START]) --> LM[load_user_memory\n첫 턴만]
-        LM --> EX[extract_conditions_and_intent\ngpt-4o-mini · 구조화 출력]
-        EX --> CH[check_conditions\n의도별 필수 조건 검증]
-
-        CH -->|조건 부족| ASK[ask_missing_node\n질문 + UI 옵션 반환]
-        CH -->|chitchat| CC[chitchat_node\nClaude LLM]
-        CH -->|product_search| PS[product_search_node]
-        CH -->|seller_search| SS[seller_search_node]
-        CH -->|product_analysis| PA[product_analysis_node]
-
-        PS & SS & PA --> SV[save_user_memory\nLangMem 자동 추출]
-
-        ASK --> E([END])
-        CC  --> E
-        SV  --> E
-    end
-
-    subgraph AGENTS["Sub-Agents (LangChain ReAct · gpt-4o-mini)"]
-        PSA[product_search_agent]
-        SSA[seller_search_agent]
-        PAA[product_analysis_agent]
-    end
-
-    subgraph TOOLS["Tools"]
-        T1[product_recommend\nTavily Search]
-        T2[site_search\nTavily Search]
-        T3[crawl_and_index\nPlaywright / Selenium\ncrazy11 · soccerboom · redsoccer · cafostore]
-        T4[rag_search\nChromaDB RAG]
-    end
-
-    subgraph STORE["영속성"]
-        DB1[(Supabase\nCheckpointer\n대화 기록)]
-        DB2[(Supabase\nStore\n유저 프로필)]
-        DB3[(ChromaDB\n벡터 DB)]
-    end
-
-    PS --> PSA --> T1
-    SS --> SSA --> T2
-    PA --> PAA --> T3 & T4
-    T3 -->|벡터 저장| DB3
-    T4 -->|검색| DB3
-
-    GRAPH <-->|thread_id| DB1
-    SV   <-->|users/user_id/profile| DB2
-
-    GRAPH -->|ChatResponse\nproducts / sellers / analysis| API
-    API -->|JSON or SSE| User
+    PS -->|캐시 우선, 없으면 Tavily| CR[app/crawling<br/>크롤러 4곳 · 캐시]
+    SS -->|캐시 우선, 없으면 Tavily| CR
+    PA -->|실시간 크롤링·인덱싱| CR
+    PA -->|검색·답변 생성| RAG[app/rag]
+    PP --> CO[app/checkout<br/>결제 세션 생성]
+    CR -->|저장| DB[(ChromaDB)]
+    RAG -->|검색| DB
+    GRAPH <-->|대화·프로필| PG2[(Postgres)]
 ```
 
 ## Folder Map
-각 폴더의 CLAUDE.md에 상세 내용 있음.
-- `Agent/` → LangGraph 에이전트 구현
-- `Tools/` → 도구 함수 (RAG, 크롤링, 정규화)
-- `FastAPI/` → REST API 서버
-- `State/` → AgentState 정의
-- `Crawling/` → 셀러 크롤러
-- `Test/` → 테스트
+`app/agent`, `app/api`, `app/crawling`, `app/domain`, `app/rag`, `tests`에는 상세 `CLAUDE.md`가 있다.
+- `app/` → 채팅 API 서버
+  - `api/` → HTTP·SSE, 로그인 검증
+  - `agent/` → 그래프(`graph.py`), 상태(`state.py`), 하위 에이전트, `orchestration/`
+  - `rag/` → 벡터 저장소, 검색·답변 생성, `prompts/`
+  - `crawling/` → 판매처별 크롤러(`sellers/`), 인덱싱, 캐시, 워밍업
+  - `checkout/` → 결제 세션 생성
+  - `domain/` → 판매처·조건 규칙 (외부 호출 없음)
+- `automation_worker/` → 결제 자동화. `app`과 서로 import하지 않는다
+- `tests/` → 테스트 · `benchmarks/` → 성능 측정
+
+폴더별 의존 방향은 `docs/specs/backend-structure.md`의 표를 따른다.
 
 ## Class-Based / OOP Structure
 백엔드는 함수형 LangGraph 노드와 클래스 기반 컴포넌트를 함께 사용한다.
 루트 문서에는 주요 책임만 요약하고, 상세 구현은 각 폴더/파일의 코드 기준으로 확인한다.
 
 ### 주요 클래스 영역
-- `FastAPI/main.py`
+- `app/api/main.py`
   - `ChatRequest`, `ChatResponse` → API 입출력 Pydantic 모델
-- `State/`
+- `app/agent/state.py`
   - `BuyerAgentStateV2`, `SearchResultItem`, `UserProfile` → LangGraph 상태와 사용자 프로필 타입
-- `Agent/`
-  - `ExtractedConditions`, `ExtractionResult`, `ParsedProducts`, `ParsedSellers`, `ParsedAnalysis` → LLM 구조화 출력 모델
-- `Tools/checkout_adapter.py`
+- `app/agent/`
+  - `ExtractedConditions`, `ExtractionResult`, `ParsedProducts`, `ParsedSellers` → LLM 구조화 출력 모델
+- `app/checkout/checkout_adapter.py`
   - `CheckoutFlowDefinition` → 판매자별 결제 플로우 정의
   - `CheckoutAdapter` → 결제 세션 생성 기본 인터페이스
   - `Crazy11CheckoutAdapter` → 크레이지11 전용 결제 플로우 구현
-- `AutomationWorker/`
+- `automation_worker/`
   - `AutomationCommandRunner` → 브라우저 자동화 명령 실행 추상화
   - `AgentBrowserCommandRunner` → `agent-browser` 기반 실행기
   - `CheckoutAutomationDriver` → 결제 자동화 드라이버 인터페이스
@@ -130,7 +107,7 @@ flowchart TD
 ## 자동 업데이트 규칙 (필수)
 backend 코드나 구조를 바꿨으면 아래 문서를 업데이트할 것:
 
-1. **`backend/TODO.md`** (폴더별 `TODO.md`에는 새로 쓰지 않는다 — 게이트는 이 파일만 인정)
+1. **`backend/TODO.md`** (폴더별 `TODO.md`는 만들지 않는다 — 게이트는 이 파일만 인정. 예전 폴더별 기록은 `docs/archive/`)
    - 작업한 내용 → `- [x]` 완료 항목으로 추가
    - 발견한 버그 / 남은 작업 → `- [ ]`로 추가
 

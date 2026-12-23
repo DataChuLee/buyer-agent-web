@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { buildConditionPrompt, type QuickConditions as Selection } from "@/lib/price-comparison";
 
-// backend/Agent/LangGraph_buyeragent_with_personalization.py의 _CONDITION_QUESTIONS와 같은 값.
+// backend/app/agent/graph.py의 _CONDITION_QUESTIONS와 같은 값.
 // "상관없음"·"가격 무관"·"잘 모르겠어요"는 고르지 않은 것과 같아 넣지 않는다.
 const GROUPS: { key: keyof Selection; label: string; options: string[] }[] = [
   { key: "brand", label: "브랜드", options: ["나이키", "아디다스", "푸마", "미즈노"] },
