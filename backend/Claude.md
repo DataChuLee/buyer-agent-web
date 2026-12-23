@@ -24,7 +24,7 @@ LangGraph + FastAPI 기반 AI 쇼핑 에이전트. 사용자 조건 수집 → �
 
 ```mermaid
 flowchart TD
-    User([사용자]) -->|ChatRequest\nuser_id, session_id, message| API
+    User([사용자]) -->|ChatRequest + Bearer 토큰\nsession_id, message| API
 
     subgraph API["FastAPI (main.py)"]
         CHAT[POST /chat]

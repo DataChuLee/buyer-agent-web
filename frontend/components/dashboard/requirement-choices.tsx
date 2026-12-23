@@ -62,12 +62,12 @@ export default function RequirementChoices({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-2">
-        <span className="h-1.5 w-1.5 rounded-full bg-blue-400 animate-pulse" />
-        <p className="text-[11px] font-semibold uppercase tracking-widest text-slate-500">
+        <span className="h-1.5 w-1.5 rounded-full bg-brand-bright animate-pulse" />
+        <p className="text-xs font-semibold text-slate-600 dark:text-slate-400">
           조건 입력
         </p>
       </div>
-      <p className="text-[15px] font-semibold leading-snug text-white">{question}</p>
+      <p className="text-[15px] font-semibold leading-snug text-ink">{question}</p>
       <div className="grid grid-cols-2 gap-2">
         {options.map((option) => {
           const key = optionKey(option);
@@ -81,14 +81,14 @@ export default function RequirementChoices({
             disabled={disabled}
             className={`group flex items-center gap-2.5 rounded-xl border px-4 py-3 text-left text-[13px] transition disabled:cursor-not-allowed disabled:opacity-40 ${
               isSelected
-                ? "border-blue-500/60 bg-blue-500/[0.12] text-white"
-                : "border-white/[0.08] bg-white/[0.03] text-slate-300 hover:border-blue-500/40 hover:bg-blue-500/[0.07] hover:text-white"
+                ? "border-brand/60 bg-brand/[0.12] text-ink"
+                : "border-ink/[0.08] bg-ink/[0.03] text-slate-700 dark:text-slate-300 hover:border-brand/40 hover:bg-brand/[0.07] hover:text-ink"
             }`}
           >
             <span
               className={`flex h-4 w-4 shrink-0 items-center justify-center border transition ${
                 multiSelect ? "rounded-[4px]" : "rounded-full"
-              } ${isSelected ? "border-blue-400 bg-blue-500" : "border-slate-600 group-hover:border-blue-400"}`}
+              } ${isSelected ? "border-brand-bright bg-brand" : "border-slate-300 dark:border-slate-600 group-hover:border-brand-bright"}`}
             >
               {multiSelect ? (
                 isSelected ? (
@@ -97,13 +97,13 @@ export default function RequirementChoices({
                   </svg>
                 ) : null
               ) : (
-                <span className="h-1.5 w-1.5 rounded-full bg-transparent transition group-hover:bg-blue-400" />
+                <span className="h-1.5 w-1.5 rounded-full bg-transparent transition group-hover:bg-brand-bright" />
               )}
             </span>
             <span className="min-w-0">
               <span className="block font-medium">{label}</span>
               {description ? (
-                <span className="mt-0.5 block text-[11px] leading-snug text-slate-500 group-hover:text-slate-300">
+                <span className="mt-0.5 block text-[11px] leading-snug text-slate-600 dark:text-slate-400 group-hover:text-slate-700 dark:group-hover:text-slate-300">
                   {description}
                 </span>
               ) : null}
@@ -116,7 +116,7 @@ export default function RequirementChoices({
         <button
           onClick={handleConfirm}
           disabled={disabled || selectedKeys.size === 0}
-          className="self-start rounded-lg bg-blue-500 px-4 py-2 text-[13px] font-semibold text-white transition hover:bg-blue-400 disabled:cursor-not-allowed disabled:opacity-30"
+          className="self-start rounded-lg bg-brand px-4 py-2 text-[13px] font-semibold text-white transition hover:bg-brand-strong disabled:cursor-not-allowed disabled:opacity-30"
         >
           선택 완료{selectedKeys.size > 0 ? ` (${selectedKeys.size})` : ""}
         </button>

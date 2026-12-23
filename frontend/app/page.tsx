@@ -2,114 +2,66 @@ import Link from "next/link";
 import Hero from "@/components/main/hero";
 import ThemeToggle from "@/components/main/theme-toggle";
 import BrandLogo from "@/components/brand-logo";
-import { Indie_Flower } from "next/font/google";
-import {
-  Search,
-  TrendingUp,
-  Sparkles,
-  Zap,
-  Shield,
-  Clock,
-} from "lucide-react";
-
-const indieFlower = Indie_Flower({
-  weight: "400",
-  subsets: ["latin"],
-});
+import ComparisonTable, { type ComparisonItem } from "@/components/comparison-table";
 
 const features = [
   {
-    icon: Search,
-    title: "원하는 걸 말하면 끝",
-    description:
-      "\"요즘 핫한 노트북 추천해줘\"만 해도 OK. AI가 수천 개의 상품을 스캔해서 딱 맞는 걸 골라드려요.",
+    title: "빠진 조건은 먼저 물어봐요",
+    description: "브랜드, 예산, 지면(FG·AG·TF) 중 빠진 게 있으면 추천 전에 확인해요.",
   },
   {
-    icon: TrendingUp,
-    title: "실시간 최저가 추적",
-    description:
-      "여러 판매처의 가격을 동시에 비교해요. 어디서 사야 가장 저렴한지 바로 알 수 있어요.",
+    title: "판매처 4곳 가격을 한 번에",
+    description: "같은 모델을 판매처마다 찾아 가격과 구매 링크를 나란히 보여줘요.",
   },
   {
-    icon: Sparkles,
-    title: "나만을 위한 추천",
-    description:
-      "쓸수록 취향을 더 잘 파악해요. 시간이 지날수록 추천이 더 정확해지는 AI 쇼핑 비서예요.",
-  },
-  {
-    icon: Zap,
-    title: "몇 초면 충분해요",
-    description:
-      "비교하고 분석하느라 몇 시간씩 낭비하지 마세요. Buyer Agent가 몇 초 만에 결과를 드려요.",
-  },
-  {
-    icon: Shield,
-    title: "검증된 판매자만",
-    description:
-      "신뢰할 수 없는 판매자는 걸러드려요. 믿을 수 있는 곳에서 안전하게 구매하세요.",
-  },
-  {
-    icon: Clock,
-    title: "언제든 24시간",
-    description:
-      "새벽 2시에 갑자기 필요한 게 생겼나요? Buyer Agent는 항상 깨어있어요.",
+    title: "왜 추천했는지 알려줘요",
+    description: "판매처에서 모은 상품 정보로 비교하고, 대화에서 말한 취향은 다음 추천에도 반영해요.",
   },
 ];
 
-const steps = [
+// 히어로 예시 화면 데이터: 실제 판매처 가격이 아니다 (화면에 "예시 화면"으로 표시)
+const exampleRows: ComparisonItem[] = [
+  { name: "나이키 팬텀 GX 2 아카데미 FG", seller: "크레이지11", price: "119,000원", size: "260", features: ["넓은 발볼에 맞는 편"] },
+  { name: "나이키 머큐리얼 베이퍼 16 아카데미 FG", seller: "사커붐", price: "109,000원", size: "260", features: ["가벼운 스피드형"] },
+  { name: "나이키 티엠포 레전드 10 아카데미 FG", seller: "레드사커", price: "99,000원", size: "260", features: ["부드러운 터치감"] },
+];
+
+const results = [
   {
-    number: "01",
-    title: "원하는 걸 말해주세요",
-    description:
-      "\"가성비 좋은 무선 이어폰\"처럼 자유롭게 말해주세요. 구체적일수록 좋아요.",
+    label: "평균 답변 시간",
+    note: "짧을수록 좋아요",
+    max: 680,
+    rows: [
+      { name: "Buyer Agent", value: 201, text: "201초", ours: true },
+      { name: "ChatGPT Agent", value: 680, text: "680초", ours: false },
+    ],
   },
   {
-    number: "02",
-    title: "AI가 알아서 비교해요",
-    description:
-      "수백 개의 상품을 분석하고, 가격·품질·신뢰도를 종합해서 최선의 옵션을 추려요.",
-  },
-  {
-    number: "03",
-    title: "확신을 갖고 구매하세요",
-    description:
-      "왜 이 상품이 좋은지 근거와 함께 보여드려요. 더 이상 후회 없는 쇼핑을 하세요.",
+    label: "조건 정확도",
+    note: "높을수록 좋아요",
+    max: 100,
+    rows: [
+      { name: "Buyer Agent", value: 96.83, text: "96.83%", ours: true },
+      { name: "ChatGPT Agent", value: 88.89, text: "88.89%", ours: false },
+    ],
   },
 ];
 
 export default function Home() {
   return (
-    <main className="bg-zinc-50 dark:bg-zinc-900">
+    <main className="bg-neutral-50 dark:bg-background">
       {/* ── Fixed Navbar ── */}
-      <header className="fixed left-0 top-0 z-50 w-full border-b border-slate-200/60 bg-white/80 backdrop-blur-md dark:border-white/10 dark:bg-zinc-900/80">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 md:px-6 lg:px-8">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-2.5 transition hover:opacity-80"
-          >
-            <BrandLogo className="h-9" />
-            <span className="text-sm font-bold tracking-tight text-slate-900 dark:text-white">
-              BuyerAgent
-            </span>
+      <header className="fixed left-0 top-0 z-50 w-full border-b border-slate-200/60 bg-white/80 backdrop-blur-md dark:border-white/10 dark:bg-background/80">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 md:px-6 lg:px-8">
+          <Link href="/" aria-label="BuyerAgent 홈" className="inline-flex items-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-transparent transition hover:opacity-80">
+            <BrandLogo className="h-9 w-9" />
           </Link>
 
-          <nav className="hidden items-center gap-8 text-sm font-medium text-slate-600 md:flex dark:text-slate-300">
-            <a href="#features" className="transition hover:text-slate-900 dark:hover:text-white">
-              기능
-            </a>
-            <a href="#how-it-works" className="transition hover:text-slate-900 dark:hover:text-white">
-              사용법
-            </a>
-            <a href="#contact" className="transition hover:text-slate-900 dark:hover:text-white">
-              문의
-            </a>
-          </nav>
-
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
             <ThemeToggle />
             <Link
               href="/dashboard"
-              className="rounded-full bg-slate-900 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-700 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-100"
+              className="whitespace-nowrap rounded-control bg-brand px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-strong"
             >
               시작하기
             </Link>
@@ -119,148 +71,108 @@ export default function Home() {
 
       {/* ── Hero ── */}
       <Hero className="pt-16">
-        <div className="relative z-10 mx-auto flex w-full max-w-5xl flex-col items-center px-6 text-center">
-          {/* Headline */}
-          <h1
-            className={`${indieFlower.className} whitespace-nowrap text-4xl tracking-tight text-slate-900 sm:text-5xl md:text-6xl lg:text-7xl dark:text-white`}
-          >
-            Your Personal{" "}
-            <span className="bg-gradient-to-r from-blue-600 to-violet-600 bg-clip-text text-transparent dark:from-blue-400 dark:to-violet-400">
-              Buyer Agent
-            </span>
-          </h1>
-
-          {/* Subtitle */}
-          <p className="mt-6 max-w-2xl text-base leading-relaxed text-slate-600 sm:text-lg dark:text-slate-300">
-            쇼핑할 때 수십 개의 탭을 열고, 가격 비교하고, 후기 읽느라 지치셨나요?{" "}
-            <span className="font-semibold text-slate-900 dark:text-white">
-              원하는 걸 말하기만 하면
-            </span>{" "}
-            Buyer Agent가 알아서 찾고, 비교하고, 최선의 선택을 알려드려요.
-          </p>
-
-          {/* CTAs */}
-          <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row">
+        <div className="mx-auto grid w-full max-w-6xl items-center gap-12 px-6 py-16 md:px-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
+          <div>
+            <h1 className="text-4xl font-bold leading-tight tracking-tight text-slate-900 sm:text-5xl dark:text-white">
+              나이키 10만원대 FG,
+              <br />
+              어디가 제일 쌀까?
+            </h1>
+            <p className="mt-6 max-w-md text-base leading-relaxed text-slate-600 sm:text-lg dark:text-slate-300">
+              찾는 축구화를 말하면 판매처 4곳의 가격을 모아 비교해요.
+            </p>
             <Link
               href="/dashboard"
-              className="rounded-full bg-slate-900 px-8 py-3 text-sm font-semibold text-white shadow-lg transition hover:bg-slate-700 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-100"
+              className="mt-8 inline-block rounded-control bg-brand px-7 py-3 text-sm font-semibold text-white transition hover:bg-brand-strong"
             >
-              무료로 시작하기 →
+              축구화 찾기 시작
             </Link>
-            <a
-              href="#how-it-works"
-              className="rounded-full border border-slate-300 bg-white/70 px-8 py-3 text-sm font-semibold text-slate-700 backdrop-blur-sm transition hover:bg-white dark:border-white/20 dark:bg-white/10 dark:text-white dark:hover:bg-white/15"
-            >
-              어떻게 작동하나요?
-            </a>
           </div>
+
+          <figure className="min-w-0">
+            <p className="mb-3 ml-auto w-fit max-w-[85%] rounded-card rounded-br-md bg-ink/[0.08] px-4 py-2.5 text-sm text-ink">
+              나이키 10만원대 FG 축구화 추천해주고, 판매처 찾아서 비교해줘
+            </p>
+            <ComparisonTable items={exampleRows} />
+            <figcaption className="mt-2 text-xs text-slate-600 dark:text-slate-400">
+              예시 화면이에요. 실제 가격과 다를 수 있어요.
+            </figcaption>
+          </figure>
         </div>
       </Hero>
 
       {/* ── Features ── */}
-      <section
-        id="features"
-        className="mx-auto max-w-7xl px-4 py-24 md:px-6 lg:px-8"
-      >
-        <div className="text-center">
-          <h2 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl dark:text-white">
-            쇼핑이 이렇게 쉬워도 되나요?
-          </h2>
-          <p className="mt-4 mx-auto max-w-xl text-slate-500 dark:text-slate-400">
-            Buyer Agent는 AI와 실시간 데이터를 결합해서 당신만의 쇼핑 전문가가 되어드려요.
-          </p>
-        </div>
-
-        <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      <section id="features" className="mx-auto max-w-6xl px-6 py-20 md:px-8">
+        <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-white">하는 일</h2>
+        <div className="mt-10 grid gap-10 md:grid-cols-3">
           {features.map((feature) => (
-            <div
-              key={feature.title}
-              className="group rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md dark:border-white/10 dark:bg-zinc-800/50"
-            >
-              <div className="mb-4 inline-flex size-10 items-center justify-center rounded-xl bg-blue-50 dark:bg-blue-500/10">
-                <feature.icon className="size-5 text-blue-600 dark:text-blue-400" />
-              </div>
-              <h3 className="mb-2 text-sm font-semibold text-slate-900 dark:text-white">
-                {feature.title}
-              </h3>
-              <p className="text-sm leading-relaxed text-slate-500 dark:text-slate-400">
-                {feature.description}
-              </p>
+            <div key={feature.title}>
+              <h3 className="text-lg font-semibold text-slate-900 dark:text-white">{feature.title}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">{feature.description}</p>
             </div>
           ))}
         </div>
       </section>
 
-      {/* ── How It Works ── */}
-      <section
-        id="how-it-works"
-        className="bg-slate-50 py-24 dark:bg-zinc-800/30"
-      >
-        <div className="mx-auto max-w-7xl px-4 md:px-6 lg:px-8">
-          <div className="text-center">
-            <h2 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl dark:text-white">
-              3단계로 끝나는 스마트 쇼핑
-            </h2>
-            <p className="mt-4 text-slate-500 dark:text-slate-400">
-              복잡한 설정 없이, 말 한마디면 시작돼요.
-            </p>
-          </div>
+      {/* ── Results ── */}
+      <section id="results" className="bg-slate-900 py-20 dark:bg-surface-1">
+        <div className="mx-auto max-w-3xl px-6 md:px-8">
+          <h2 className="text-balance text-2xl font-bold tracking-tight text-white sm:text-3xl">
+            ChatGPT Agent와 비교한 결과
+          </h2>
+          <p className="mt-3 text-slate-400">
+            석사 논문 실험에서 같은 축구화 구매 질문을 Buyer{"\u00a0"}Agent와 ChatGPT{"\u00a0"}Agent에 줬어요.
+          </p>
 
-          <div className="mt-16 grid gap-10 md:grid-cols-3">
-            {steps.map((step, i) => (
-              <div key={step.number} className="relative text-center">
-                {i < steps.length - 1 && (
-                  <div className="absolute left-[calc(50%+2.5rem)] top-8 hidden h-px w-[calc(100%-5rem)] bg-slate-200 dark:bg-white/10 md:block" />
-                )}
-                <div className="mx-auto mb-5 flex size-16 items-center justify-center rounded-full bg-slate-900 text-lg font-bold text-white dark:bg-white dark:text-slate-900">
-                  {step.number}
-                </div>
-                <h3 className="mb-2 text-base font-semibold text-slate-900 dark:text-white">
-                  {step.title}
+          <div className="mt-10 space-y-10">
+            {results.map((result) => (
+              <div key={result.label}>
+                <h3 className="flex items-baseline gap-2 text-sm font-semibold text-white">
+                  {result.label}
+                  <span className="text-xs font-normal text-slate-400">{result.note}</span>
                 </h3>
-                <p className="text-sm leading-relaxed text-slate-500 dark:text-slate-400">
-                  {step.description}
-                </p>
+                <dl className="mt-4 space-y-3">
+                  {result.rows.map((row) => (
+                    <div key={row.name} className="grid grid-cols-[7.5rem_minmax(0,1fr)] items-center gap-3">
+                      <dt className="text-sm text-slate-300">{row.name}</dt>
+                      <dd className="flex items-center gap-3">
+                        <span className="h-3 min-w-0 flex-1" aria-hidden="true">
+                          <span
+                            className={`block h-3 rounded-sm ${row.ours ? "bg-brand" : "bg-white/25"}`}
+                            style={{ width: `${(row.value / result.max) * 100}%` }}
+                          />
+                        </span>
+                        <span className="w-16 shrink-0 text-sm font-semibold tabular-nums text-white">{row.text}</span>
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
               </div>
             ))}
           </div>
-        </div>
-      </section>
 
-      {/* ── CTA Banner ── */}
-      <section id="contact" className="bg-slate-900 py-24 dark:bg-zinc-800">
-        <div className="mx-auto max-w-3xl px-4 text-center md:px-6">
-          <h2 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">
-            지금 바로 더 똑똑한 쇼핑을 시작하세요
-          </h2>
-          <p className="mt-4 text-slate-400">
-            이미 수많은 사람들이 Buyer Agent와 함께 시간과 돈을 아끼고 있어요.
+          <h3 className="mt-12 text-sm font-semibold text-slate-300">개선 전후 재측정</h3>
+          <p className="mt-2 text-sm text-slate-400">
+            개선 후 같은 질문을 다시 넣어 보니, 답변당 근거 없는 주장이 2.56개에서 0.23개로 줄었어요.
           </p>
+
           <Link
             href="/dashboard"
-            className="mt-8 inline-block rounded-full bg-white px-8 py-3 text-sm font-semibold text-slate-900 shadow-lg transition hover:bg-slate-100"
+            className="mt-10 inline-block rounded-control bg-white px-7 py-3 text-sm font-semibold text-slate-900 transition hover:bg-slate-100"
           >
-            무료로 시작하기 →
+            축구화 찾기 시작
           </Link>
         </div>
       </section>
 
       {/* ── Footer ── */}
-      <footer className="border-t border-slate-200 bg-white py-8 dark:border-white/10 dark:bg-zinc-900">
+      <footer className="border-t border-slate-200 bg-white py-8 dark:border-white/10 dark:bg-background">
         <div className="mx-auto max-w-7xl px-4 md:px-6 lg:px-8">
           <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
-            <Link
-              href="/"
-              className="inline-flex items-center gap-2 transition hover:opacity-80"
-            >
-              <BrandLogo className="h-7" />
-              <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                BuyerAgent
-              </span>
+            <Link href="/" aria-label="BuyerAgent 홈" className="inline-flex items-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-transparent transition hover:opacity-80">
+              <BrandLogo className="h-7 w-7" />
             </Link>
-            <p className="text-xs text-slate-400">
-              © 2025 BuyerAgent. All rights reserved.
-            </p>
+            <p className="text-xs text-slate-500">© 2026 BuyerAgent</p>
           </div>
         </div>
       </footer>

@@ -6,14 +6,17 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { useAuth } from "@/components/providers/auth-provider";
 import HistorySidebar from "@/components/dashboard/history-sidebar";
+import BrandLogo from "@/components/brand-logo";
 import DashboardNavbar from "@/components/dashboard/navbar";
-import AnalysisCards from "@/components/dashboard/analysis-cards";
+import ComparisonTable from "@/components/comparison-table";
+import QuickConditions from "@/components/dashboard/quick-conditions";
 import PromptArea from "@/components/dashboard/prompt-area";
 import RequirementChoices, { type RequirementOption } from "@/components/dashboard/requirement-choices";
 import AgentProgress, { AgentStep } from "@/components/dashboard/agent-progress";
 import PurchaseAutomationCard from "@/components/dashboard/purchase-automation-card";
 import PurchaseApprovalModal from "@/components/dashboard/purchase-approval-modal";
 import { cn } from "@/lib/utils";
+import { getChatErrorMessage, settleInterruptedMessages, type ChatFailure } from "@/lib/chat-display";
 import {
   approveLocalAutomation,
   cancelLocalAutomation,
@@ -94,13 +97,13 @@ type ChatConversation = {
 const HISTORY_STORAGE_KEY = "buyer-agent:chat-history";
 const ACTIVE_CONVERSATION_STORAGE_KEY = "buyer-agent:active-conversation";
 const DISCLAIMER_TEXT =
-  "Buyer Agent\uB294 \uC2E4\uC218\uB97C \uD560 \uC218 \uC788\uC2B5\uB2C8\uB2E4. \uC911\uC694\uD55C \uC815\uBCF4\uB294 \uC7AC\uCC28 \uD655\uC778\uD558\uC138\uC694.";
+  "가격·재고는 판매처에서 바뀔 수 있어요. 구매 전에 판매처 페이지에서 한 번 더 확인하세요.";
 
 function getConversationTitle(message: string) {
   const trimmedMessage = message.trim();
 
   if (!trimmedMessage) {
-    return "New chat";
+    return "새 대화";
   }
 
   if (trimmedMessage.length <= 40) {
@@ -108,6 +111,16 @@ function getConversationTitle(message: string) {
   }
 
   return `${trimmedMessage.slice(0, 40).trimEnd()}...`;
+}
+
+class ChatRequestError extends Error {
+  constructor(
+    readonly failure: ChatFailure,
+    detail: string,
+  ) {
+    super(detail);
+    this.name = "ChatRequestError";
+  }
 }
 
 function buildStorageKey(prefix: string, userId: string) {
@@ -129,7 +142,7 @@ function getPendingActionLabel(type?: string | null) {
 
 export default function DashboardPage() {
   const router = useRouter();
-  const { loading, isAuthenticated, user, signOut } = useAuth();
+  const { loading, isAuthenticated, user, signOut, getAccessToken } = useAuth();
   const [pendingSignOut, setPendingSignOut] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [pendingPrompt, setPendingPrompt] = useState(false);
@@ -184,7 +197,14 @@ export default function DashboardPage() {
     try {
       const rawHistory = window.localStorage.getItem(historyStorageKey);
       const parsedHistory = rawHistory ? (JSON.parse(rawHistory) as ChatConversation[]) : [];
-      const sortedHistory = Array.isArray(parsedHistory) ? sortConversations(parsedHistory) : [];
+      const sortedHistory = Array.isArray(parsedHistory)
+        ? sortConversations(
+            parsedHistory.map((conversation) => ({
+              ...conversation,
+              messages: settleInterruptedMessages(conversation.messages ?? []),
+            })),
+          )
+        : [];
       const savedConversationId = window.localStorage.getItem(activeStorageKey);
       const nextActiveConversationId =
         savedConversationId && sortedHistory.some((conversation) => conversation.id === savedConversationId)
@@ -289,7 +309,8 @@ export default function DashboardPage() {
       await signOut();
       router.replace("/");
     } catch (err) {
-      setAuthError(err instanceof Error ? err.message : "Failed to sign out.");
+      console.error(err);
+      setAuthError("로그아웃하지 못했어요. 다시 시도해 주세요.");
       setPendingSignOut(false);
     }
   };
@@ -340,10 +361,10 @@ export default function DashboardPage() {
 
   if (loading || !historyReady) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#0e1016]">
+      <main className="flex min-h-screen items-center justify-center bg-surface-0">
         <div className="flex flex-col items-center gap-3">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-white/10 border-t-blue-400" />
-          <p className="text-[13px] text-slate-500">불러오는 중...</p>
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-ink/10 border-t-brand-bright" />
+          <p className="text-[13px] text-slate-600 dark:text-slate-400">불러오는 중...</p>
         </div>
       </main>
     );
@@ -370,9 +391,8 @@ export default function DashboardPage() {
         }, 1500);
       }
     } catch (err) {
-      setLocalAutomationError(
-        err instanceof Error ? err.message : "로컬 자동화 상태를 가져오지 못했습니다.",
-      );
+      console.error(err);
+      setLocalAutomationError("로컬 자동화 상태를 가져오지 못했습니다.");
     }
   };
 
@@ -398,9 +418,8 @@ export default function DashboardPage() {
         }, 1500);
       }
     } catch (err) {
-      setLocalAutomationError(
-        err instanceof Error ? err.message : "로컬 자동화 워커를 시작하지 못했습니다.",
-      );
+      console.error(err);
+      setLocalAutomationError("로컬 자동화 워커를 시작하지 못했습니다.");
     } finally {
       setLocalAutomationPending(false);
     }
@@ -418,9 +437,8 @@ export default function DashboardPage() {
       setLocalAutomationRun(run);
       setApprovalModalOpen(false);
     } catch (err) {
-      setLocalAutomationError(
-        err instanceof Error ? err.message : "최종 승인 요청에 실패했습니다.",
-      );
+      console.error(err);
+      setLocalAutomationError("최종 승인 요청에 실패했습니다.");
     } finally {
       setLocalApprovalPending(false);
     }
@@ -439,9 +457,8 @@ export default function DashboardPage() {
       setLocalAutomationRun(run);
       setApprovalModalOpen(false);
     } catch (err) {
-      setLocalAutomationError(
-        err instanceof Error ? err.message : "자동 주문 취소에 실패했습니다.",
-      );
+      console.error(err);
+      setLocalAutomationError("자동 주문 취소에 실패했습니다.");
     } finally {
       setLocalApprovalPending(false);
     }
@@ -524,32 +541,36 @@ export default function DashboardPage() {
     const controller = new AbortController();
     abortControllerRef.current = controller;
 
+    // 실패 원인을 사용자가 할 일 기준으로 나눈다. 원문(주소·영어 메시지)은 콘솔에만 남긴다.
+    let responseReceived = false;
+    let receivedDone = false;
     try {
+      const accessToken = await getAccessToken();
+      if (!accessToken) throw new ChatRequestError({ kind: "http", status: 401 }, "No active session");
+
       const response = await fetch("/api/buyer-agent/product-search", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
         body: JSON.stringify({
           prompt: userMessage,
-          user_id: user?.id ?? "anonymous",
           session_id: conversationId,
         }),
         signal: controller.signal,
       });
 
+      responseReceived = true;
+
       if (!response.ok) {
-        const text = await response.text();
-        let detail = "Product search request failed.";
-        try { detail = (JSON.parse(text) as { detail?: string }).detail ?? detail; } catch { /* ignore */ }
-        throw new Error(detail);
+        const text = await response.text().catch(() => "");
+        throw new ChatRequestError({ kind: "http", status: response.status }, text);
       }
 
-      if (!response.body) throw new Error("No response body");
+      if (!response.body) throw new ChatRequestError({ kind: "incomplete" }, "No response body");
 
       // SSE 스트림 읽기
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
       let buffer = "";
-      let receivedDone = false;
       let streamedContent = "";
 
       while (true) {
@@ -703,21 +724,30 @@ export default function DashboardPage() {
               setCollectedConditions({});
             }
           } else if (event.type === "error") {
-            throw new Error(event.message ?? "Agent error");
+            throw new ChatRequestError({ kind: "agent" }, event.message ?? "Agent error");
           }
         }
       }
 
       if (!receivedDone) {
-        throw new Error("응답이 완료되지 않았습니다.");
+        throw new ChatRequestError({ kind: "incomplete" }, "Stream ended without done event");
       }
     } catch (err) {
+      // 완성된 답변을 받은 뒤 스트림 정리 중에 난 오류는 답변을 덮어쓰지 않는다.
+      if (receivedDone) {
+        console.error(err);
+        return;
+      }
       const isAborted = err instanceof Error && err.name === "AbortError";
-      const errorMessage = isAborted
-        ? "요청이 취소되었습니다."
-        : err instanceof Error
-          ? err.message
-          : "Failed to reach backend.";
+      const failure: ChatFailure = isAborted
+        ? { kind: "aborted" }
+        : err instanceof ChatRequestError
+          ? err.failure
+          : responseReceived
+            ? { kind: "incomplete" }
+            : { kind: "network" };
+      if (!isAborted) console.error(err);
+      const errorMessage = getChatErrorMessage(failure);
       setConversations((prev) =>
         sortConversations(
           prev.map((conversation) =>
@@ -789,8 +819,7 @@ export default function DashboardPage() {
   };
 
   return (
-    <main className="relative min-h-screen overflow-hidden bg-[#0e1016] text-slate-100">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(99,102,241,0.04),transparent_60%)]" />
+    <main className="relative min-h-screen overflow-hidden bg-surface-0 text-slate-800 dark:text-slate-100">
       <div className="relative z-10 flex min-h-screen w-full">
         <HistorySidebar
           conversations={conversations}
@@ -823,31 +852,20 @@ export default function DashboardPage() {
                   isDesktopViewport ? (desktopSidebarOpen ? "lg:left-72" : "lg:left-[60px]") : "left-0"
                 )}
               >
-                {/* Headline */}
-                <div className="text-center">
-                  <h1 className="text-3xl font-bold tracking-tight text-white md:text-4xl">
+                <div className="pointer-events-auto w-full max-w-xl">
+                  <h1 className="text-2xl font-bold tracking-tight text-ink md:text-3xl">
                     어떤 축구화를 찾고 계세요?
                   </h1>
-                </div>
-
-                {/* Suggestion chips */}
-                <div className="pointer-events-auto flex flex-wrap justify-center gap-2">
-                  {[
-                    "가성비 좋은 축구화 추천해줘",
-                    "나이키 머큐리얼 어디서 사는 게 제일 저렴해?",
-                    "아디다스 프레데터 vs 나이키 팬텀 비교해줘",
-                  ].map((suggestion) => (
-                    <button
-                      key={suggestion}
-                      type="button"
-                      onClick={() =>
-                        handlePromptSubmit({ message: suggestion, imagePreview: null, selectedTool: null })
+                  <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
+                    조건을 고르거나 아래 입력창에 직접 적어 주세요.
+                  </p>
+                  <div className="mt-6">
+                    <QuickConditions
+                      onSubmit={(prompt) =>
+                        handlePromptSubmit({ message: prompt, imagePreview: null, selectedTool: null })
                       }
-                      className="rounded-full border border-white/[0.09] bg-white/[0.04] px-4 py-2 text-[13px] text-slate-400 transition hover:border-white/20 hover:bg-white/[0.08] hover:text-white"
-                    >
-                      {suggestion}
-                    </button>
-                  ))}
+                    />
+                  </div>
                 </div>
               </div>
             ) : (
@@ -868,33 +886,35 @@ export default function DashboardPage() {
                             className={`flex items-start gap-3 ${message.role === "user" ? "justify-end" : "justify-start"}`}
                           >
                             {message.role === "assistant" && (
-                              <div className="mb-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-blue-500 to-violet-600 shadow-md">
-                                <svg className="h-4 w-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                  <path d="M2 17L2 8C4 8 5 11 8 12C11 13 11 8 15 7C19 6 22 10 21 14L20 17L2 17M5 17L5 19.5M11 17L11 19.5M17 17L17 19.5" strokeLinecap="round" strokeLinejoin="round" />
-                                </svg>
-                              </div>
+                              <BrandLogo className="mb-0.5 h-7 w-7" />
                             )}
 
-                            <div className={message.role === "user" ? "max-w-[78%] md:max-w-[65%]" : "min-w-0 max-w-[84%] space-y-4"}>
+                            <div
+                              className={
+                                message.role === "user"
+                                  ? "max-w-[78%] md:max-w-[65%]"
+                                  : cn("min-w-0 max-w-[84%] space-y-4", message.analysis?.length ? "w-full" : "")
+                              }
+                            >
                               {message.role === "user" ? (
-                                <div className="rounded-2xl rounded-br-md bg-white/[0.1] px-4 py-3 text-[15px] leading-relaxed text-white ring-1 ring-white/[0.06]">
+                                <div className="rounded-card rounded-br-md bg-ink/[0.1] px-4 py-3 text-[15px] leading-relaxed text-ink ring-1 ring-ink/[0.06]">
                                   {message.content}
                                 </div>
                               ) : message.pending && message.progressSteps !== null ? (
-                                <div className="rounded-2xl rounded-bl-md bg-white/[0.04] px-4 py-3 ring-1 ring-white/[0.06]">
+                                <div className="rounded-card rounded-bl-md bg-ink/[0.04] px-4 py-3 ring-1 ring-ink/[0.06]">
                                   <AgentProgress steps={message.progressSteps ?? []} />
                                 </div>
                               ) : message.pending ? (
-                                <div className="text-[15px] leading-relaxed text-white/90">
+                                <div className="text-[15px] leading-relaxed text-ink/90">
                                   <ReactMarkdown remarkPlugins={[remarkGfm]} components={{
                                     p: ({ children }) => <p className="mb-2 last:mb-0">{children}</p>,
-                                    strong: ({ children }) => <strong className="font-semibold text-white">{children}</strong>,
-                                    a: ({ href, children }) => <a href={href} target="_blank" rel="noopener noreferrer" className="text-blue-400 underline underline-offset-2 hover:text-blue-300">{children}</a>,
+                                    strong: ({ children }) => <strong className="font-semibold text-ink">{children}</strong>,
+                                    a: ({ href, children }) => <a href={href} target="_blank" rel="noopener noreferrer" className="text-brand-strong dark:text-brand-bright underline underline-offset-2 hover:text-brand dark:hover:text-brand-soft">{children}</a>,
                                     ul: ({ children }) => <ul className="mb-2 ml-4 list-disc space-y-1">{children}</ul>,
                                     ol: ({ children }) => <ol className="mb-2 ml-4 list-decimal space-y-1">{children}</ol>,
                                     li: ({ children }) => <li className="leading-relaxed">{children}</li>,
                                   }}>{message.content}</ReactMarkdown>
-                                  <span className="ml-0.5 inline-block h-4 w-0.5 animate-pulse bg-white/60 align-middle" />
+                                  <span className="ml-0.5 inline-block h-4 w-0.5 animate-pulse bg-ink/60 align-middle" />
                                 </div>
                               ) : message.options && message.options.length > 0 && !message.pendingAction ? (
                                 <RequirementChoices
@@ -915,24 +935,24 @@ export default function DashboardPage() {
                                     <div
                                       className={`text-[15px] leading-relaxed ${
                                         message.error
-                                          ? "rounded-xl bg-rose-500/10 px-4 py-3 text-rose-300 ring-1 ring-rose-500/20"
-                                          : "text-white/90"
+                                          ? "rounded-xl bg-rose-500/10 px-4 py-3 text-rose-700 dark:text-rose-300 ring-1 ring-rose-500/20"
+                                          : "text-ink/90"
                                       }`}
                                     >
                                       <ReactMarkdown
                                         remarkPlugins={[remarkGfm]}
                                         components={{
                                           p: ({ children }) => <p className="mb-2 last:mb-0">{children}</p>,
-                                          strong: ({ children }) => <strong className="font-semibold text-white">{children}</strong>,
+                                          strong: ({ children }) => <strong className="font-semibold text-ink">{children}</strong>,
                                           a: ({ href, children }) => (
-                                            <a href={href} target="_blank" rel="noopener noreferrer" className="text-blue-400 underline underline-offset-2 hover:text-blue-300">
+                                            <a href={href} target="_blank" rel="noopener noreferrer" className="text-brand-strong dark:text-brand-bright underline underline-offset-2 hover:text-brand dark:hover:text-brand-soft">
                                               {children}
                                             </a>
                                           ),
                                           ul: ({ children }) => <ul className="mb-2 ml-4 list-disc space-y-1">{children}</ul>,
                                           ol: ({ children }) => <ol className="mb-2 ml-4 list-decimal space-y-1">{children}</ol>,
                                           li: ({ children }) => <li className="leading-relaxed">{children}</li>,
-                                          code: ({ children }) => <code className="rounded bg-white/10 px-1 py-0.5 text-[13px] font-mono">{children}</code>,
+                                          code: ({ children }) => <code className="rounded bg-ink/10 px-1 py-0.5 text-[13px] font-mono">{children}</code>,
                                         }}
                                       >
                                         {message.content}
@@ -942,22 +962,19 @@ export default function DashboardPage() {
 
                                   {message.analysis && message.analysis.length > 0 ? (
                                     <div className="w-full">
-                                      <AnalysisCards analysis={message.analysis} />
+                                      <ComparisonTable items={message.analysis} />
                                     </div>
                                   ) : null}
 
                                   {message.pendingAction ? (
-                                    <div className="rounded-xl border border-blue-400/20 bg-blue-400/[0.08] px-4 py-3 text-sm text-blue-50">
+                                    <div className="rounded-xl border border-ink/10 bg-ink/[0.04] px-4 py-3 text-sm text-slate-800 dark:text-slate-100">
                                       <div className="mb-2 flex items-center gap-2">
-                                        <span className="rounded-md bg-blue-400/15 px-2 py-1 text-xs font-medium text-blue-100">
+                                        <span className="rounded-md bg-ink/10 px-2 py-1 text-xs font-medium text-slate-800 dark:text-slate-200">
                                           {getPendingActionLabel(message.pendingAction.type)}
                                         </span>
-                                        {message.activeAgent ? (
-                                          <span className="text-xs text-blue-100/70">{message.activeAgent}</span>
-                                        ) : null}
                                       </div>
                                       {message.pendingAction.message ? (
-                                        <p className="leading-relaxed text-blue-50/90">
+                                        <p className="leading-relaxed text-slate-800 dark:text-slate-200">
                                           {message.pendingAction.message} (아래 채팅창에 이름이나 번호를 입력해주세요)
                                         </p>
                                       ) : null}
@@ -999,7 +1016,7 @@ export default function DashboardPage() {
 
             <div
               className={cn(
-                "pointer-events-none fixed bottom-0 right-0 z-20 bg-gradient-to-t from-[#0e1016] via-[#0e1016]/90 to-transparent px-3 pb-3 pt-8 md:px-6 lg:px-8",
+                "pointer-events-none fixed bottom-0 right-0 z-20 bg-gradient-to-t from-surface-0 via-surface-0/90 to-transparent px-3 pb-3 pt-8 md:px-6 lg:px-8",
                 isDesktopViewport ? (desktopSidebarOpen ? "lg:left-72" : "lg:left-[60px]") : "left-0"
               )}
             >
@@ -1011,8 +1028,8 @@ export default function DashboardPage() {
                   onStop={handleStop}
                 />
               </div>
-              {hasConversation ? <p className="mt-3 text-center text-xs text-slate-400">{DISCLAIMER_TEXT}</p> : null}
-              {authError ? <p className="mt-3 text-center text-sm text-rose-400">{authError}</p> : null}
+              {hasConversation ? <p className="mt-3 text-center text-xs text-slate-600 dark:text-slate-400">{DISCLAIMER_TEXT}</p> : null}
+              {authError ? <p className="mt-3 text-center text-sm text-rose-700 dark:text-rose-400">{authError}</p> : null}
             </div>
           </section>
         </div>

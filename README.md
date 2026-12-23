@@ -268,6 +268,8 @@ flowchart LR
 | Data / RAG | ChromaDB, 판매처 크롤러 |
 | Infra | Supabase (Auth), SSE, Docker |
 
+본문 폰트는 [Pretendard](https://github.com/orioncactus/pretendard)(SIL Open Font License 1.1)를 사용합니다. 라이선스 전문은 `frontend/app/fonts/Pretendard-LICENSE.txt`에 있습니다.
+
 ## Getting Started
 
 ```bash
@@ -289,6 +291,11 @@ OPENAI_API_KEY=
 NEXT_PUBLIC_SUPABASE_URL=
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=
 NEXT_PUBLIC_BACKEND_URL=http://127.0.0.1:8000
+
+# backend: 로그인 토큰 검증 (없으면 채팅 API가 503으로 거부)
+SUPABASE_URL=
+# 레거시 JWT secret(HS256)으로 서명하는 Supabase 프로젝트만
+SUPABASE_JWT_SECRET=
 ```
 
 테스트는 백엔드 기준으로 실행합니다.
