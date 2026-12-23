@@ -64,7 +64,7 @@ buyer-agent-saas/
 │   ├── Agent/ FastAPI/ State/ ...  ← 기존 모듈에 배치 (새 폴더는 근거가 있을 때만)
 │   ├── Test/test_<기능>.py
 │   ├── TODO.md          ← 작업 기록
-│   └── Claude.md        ← backend 지도
+│   └── CLAUDE.md        ← backend 지도
 └── CLAUDE.md            ← 프로젝트 지도
 
 ### 핵심 도메인 모델
