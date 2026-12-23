@@ -1,7 +1,8 @@
 # TODO
 
 - [x] (이슈 #36) 폴더별 안내 문서 이름을 `CLAUDE.md`로 통일, 구조 정리 SPEC(`docs/specs/backend-structure.md`) 승인
-- [ ] (이슈 #36) backend 구조 정리 0단계: 멈춘 대화 재개 테스트 확인 (테스트 기준선은 SPEC에 기록함)
+- [x] (이슈 #36) backend 구조 정리 0단계(테스트 기준선은 SPEC에 기록함): 멈춘 대화 재개 테스트 `Test/test_graph_resume.py` 추가 — 전체 그래프를 단계마다 새로 만들어 상품·판매처·분석 리뷰를 재개, 저장 데이터에 backend 모듈 경로가 없음, 노드·`@task` 이름 고정. 리뷰 기록 2026-12-23: 🔴 없음, 🟡 실제 조건 추출 노드·마지막 재개 이후·backend 전체 모듈까지 검사 → 반영. 미반영 💡: 짧은 최상위 모듈 이름(`test` 등)이 import되면 `example.test` URL과 겹쳐 오탐 가능. 한계: `MemorySaver` 기준이라 실제 Postgres 저장은 검사하지 않음
+- [ ] (테스트) 셸에 `LANGSMITH_TRACING=true`가 있으면 테스트가 추적 서버로 연결을 시도함(`setdefault`를 쓰는 테스트 파일 11개) → 공통 `conftest.py`에서 강제로 끄기
 - [x] (이슈 #36) `backend/CLAUDE.md`·`AGENTS.md`의 작업 기록 위치를 게이트와 같은 `backend/TODO.md`로 통일
 - [ ] (이슈 #36) `backend/CLAUDE.md`·`AGENTS.md` 내용 정리: 구조 그림(노드 이름, supervisor 누락)과 LangMem 설명이 실제 코드와 다름 (2단계 문서 정리 때)
 - [ ] (이슈 #36) `backend/AGENTS.md`는 `backend/CLAUDE.md`와 거의 같은 사본 — 유지할지 합칠지 소유자 확인. CODEOWNERS에도 빠져 있음
