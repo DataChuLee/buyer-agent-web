@@ -3,10 +3,9 @@ import sys
 import unittest
 from unittest.mock import AsyncMock, patch
 
+from langchain_core.messages import HumanMessage
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.store.memory import InMemoryStore
-from langchain_core.messages import HumanMessage
-
 
 BACKEND_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if BACKEND_DIR not in sys.path:
@@ -15,7 +14,7 @@ if BACKEND_DIR not in sys.path:
 os.environ.setdefault("LANGCHAIN_TRACING_V2", "false")
 os.environ.setdefault("LANGSMITH_TRACING", "false")
 
-import Agent.LangGraph_buyeragent_with_personalization as buyer_graph
+import Agent.LangGraph_buyeragent_with_personalization as buyer_graph  # noqa: E402
 
 
 def _input_state(message: str) -> dict:
@@ -147,7 +146,9 @@ class PurchasePrepareGraphTest(unittest.IsolatedAsyncioTestCase):
         )
 
         checkout_result = await self.graph.ainvoke(
-            _input_state("홍길동, 010-1234-5678, 서울시 강남구 테헤란로 1, 101동 202호"),
+            _input_state(
+                "홍길동, 010-1234-5678, 서울시 강남구 테헤란로 1, 101동 202호"
+            ),
             config=self.config,
         )
         self.assertEqual(checkout_result["status"], "done")

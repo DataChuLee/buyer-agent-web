@@ -34,7 +34,9 @@ class RawItemsCacheTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmpdir:
             cache_path = Path(tmpdir) / "raw_items_cache.json"
-            cache_path.write_text(json.dumps(cache, ensure_ascii=False), encoding="utf-8")
+            cache_path.write_text(
+                json.dumps(cache, ensure_ascii=False), encoding="utf-8"
+            )
 
             with patch.object(crawl_and_index, "_RAW_CACHE_PATH", str(cache_path)):
                 items = crawl_and_index.load_raw_items_cache(
@@ -83,7 +85,9 @@ class RawItemsCacheTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmpdir:
             cache_path = Path(tmpdir) / "raw_items_cache.json"
-            cache_path.write_text(json.dumps(cache, ensure_ascii=False), encoding="utf-8")
+            cache_path.write_text(
+                json.dumps(cache, ensure_ascii=False), encoding="utf-8"
+            )
 
             with patch.object(crawl_and_index, "_RAW_CACHE_PATH", str(cache_path)):
                 items = crawl_and_index.load_raw_items_cache(
@@ -138,7 +142,9 @@ class RawItemsCacheTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmpdir:
             cache_path = Path(tmpdir) / "raw_items_cache.json"
-            cache_path.write_text(json.dumps(cache, ensure_ascii=False), encoding="utf-8")
+            cache_path.write_text(
+                json.dumps(cache, ensure_ascii=False), encoding="utf-8"
+            )
 
             with patch.object(crawl_and_index, "_RAW_CACHE_PATH", str(cache_path)):
                 items = crawl_and_index.load_raw_items_cache(

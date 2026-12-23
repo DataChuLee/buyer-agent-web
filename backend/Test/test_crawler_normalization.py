@@ -71,3 +71,17 @@ class CrawlerRunnerTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(result), 1)
         self.assertEqual(result[0]["product_price"], 99_000)
         self.assertEqual(result[0]["seller"], "soccerboom")
+
+    async def test_cancelled_seller_is_recorded_as_error(self):
+        async def fake_run_one_seller(*, seller, **kwargs):
+            if seller == "crazy11":
+                raise asyncio.CancelledError
+            return [seller_total_test.normalize_item(seller, {"product_name": "제품"})]
+
+        with patch.object(seller_total_test, "run_one_seller", fake_run_one_seller):
+            result = await seller_total_test.crawl_multiple_sellers(
+                ["crazy11", "soccerboom"], "머큐리얼", 0, 199_999
+            )
+
+        self.assertEqual(list(result["errors"]), ["crazy11"])
+        self.assertEqual([i["seller"] for i in result["items"]], ["soccerboom"])

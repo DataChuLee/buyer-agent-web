@@ -5,9 +5,6 @@ import re
 import time
 from typing import Any
 
-from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
-from langchain_core.tools import tool
-
 from Agent.product_search_agent import (
     BRAND_RULES,
     _extract_requested_price_range,
@@ -17,6 +14,8 @@ from Agent.product_search_agent import (
     extract_series_name,
     is_no_result_answer,
 )
+from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
+from langchain_core.tools import tool
 from Tools.crawl_and_index import load_raw_items_cache
 from Tools.seller_normalization import normalize_seller_display
 from Tools.seller_selection import (
@@ -48,12 +47,16 @@ def _normalize_header_cell(value: str) -> str:
 
 
 def _find_column(header: list[str], candidates: list[str]) -> int | None:
-    normalized_candidates = [_normalize_header_cell(candidate) for candidate in candidates]
+    normalized_candidates = [
+        _normalize_header_cell(candidate) for candidate in candidates
+    ]
     for idx, cell in enumerate(header):
         normalized = _normalize_header_cell(cell)
         if normalized in normalized_candidates:
             return idx
-        if any(candidate and candidate in normalized for candidate in normalized_candidates):
+        if any(
+            candidate and candidate in normalized for candidate in normalized_candidates
+        ):
             return idx
     return None
 
@@ -71,7 +74,9 @@ def _derive_seller_description(status: str, price: str) -> str:
     return " · ".join(parts) or "판매 정보 확인 필요"
 
 
-def _derive_seller_reason(name: str, status: str, price: str, explicit_reason: str) -> str:
+def _derive_seller_reason(
+    name: str, status: str, price: str, explicit_reason: str
+) -> str:
     if explicit_reason and explicit_reason not in {"-", "—"}:
         return explicit_reason
     if price and price not in {"-", "—"}:
@@ -190,7 +195,9 @@ def _parse_seller_legacy_table(text: str) -> list[dict]:
         maybe_name_idx = _find_column(row, ["판매처", "판매처명", "seller", "name"])
         maybe_link_idx = _find_column(row, ["바로가기", "url", "링크"])
         maybe_price_idx = _find_column(row, ["최저가", "가격", "판매가"])
-        if maybe_name_idx is None or (maybe_link_idx is None and maybe_price_idx is None):
+        if maybe_name_idx is None or (
+            maybe_link_idx is None and maybe_price_idx is None
+        ):
             continue
         header_index = idx
         name_idx = maybe_name_idx
@@ -216,7 +223,8 @@ def _parse_seller_legacy_table(text: str) -> list[dict]:
 
         status = row[status_idx].strip() if status_idx is not None else "판매 중"
         if status in {"없음", "검색 결과 없음"} or any(
-            word in status.lower() for word in ("품절", "판매 종료", "구매 불가", "sold out")
+            word in status.lower()
+            for word in ("품절", "판매 종료", "구매 불가", "sold out")
         ):
             continue
 
@@ -245,13 +253,17 @@ def _parse_seller_legacy_table(text: str) -> list[dict]:
     return parsed
 
 
-SELLER_SYSTEM = SystemMessage(content="""당신은 축구화 판매처 탐색 전문 에이전트입니다.
+SELLER_SYSTEM = SystemMessage(
+    content="""당신은 축구화 판매처 탐색 전문 에이전트입니다.
 search_sellers 도구를 정확히 한 번 호출하세요. 도구가 반환한 텍스트가 최종 답변으로 그대로 쓰이므로,
-도구 호출 뒤에는 그 텍스트를 다시 베껴 쓰거나 요약/수정하지 말고 짧게 '완료' 한 마디만 답하세요.""")
+도구 호출 뒤에는 그 텍스트를 다시 베껴 쓰거나 요약/수정하지 말고 짧게 '완료' 한 마디만 답하세요."""
+)
 
 _CACHE_PREFIX = "[캐시 데이터 기준]"
 _TAVILY_PREFIX = "[Tavily 검색 기준]"
-_CACHE_FOOTER = "\n\n> 상품 상세 비교·분석이 필요하다면 Product Analysis 에이전트에게 문의하세요."
+_CACHE_FOOTER = (
+    "\n\n> 상품 상세 비교·분석이 필요하다면 Product Analysis 에이전트에게 문의하세요."
+)
 _TAVILY_FOOTER = "\n\n> 웹 검색 기반으로 가격·재고가 실제와 다를 수 있습니다."
 
 
@@ -264,9 +276,9 @@ def _finalize_seller_search_answer(tool_output: str) -> str:
     결정론적 후처리로 옮겼다.
     """
     if tool_output.startswith(_CACHE_PREFIX):
-        return tool_output[len(_CACHE_PREFIX):].lstrip("\n") + _CACHE_FOOTER
+        return tool_output[len(_CACHE_PREFIX) :].lstrip("\n") + _CACHE_FOOTER
     if tool_output.startswith(_TAVILY_PREFIX):
-        return tool_output[len(_TAVILY_PREFIX):].lstrip("\n") + _TAVILY_FOOTER
+        return tool_output[len(_TAVILY_PREFIX) :].lstrip("\n") + _TAVILY_FOOTER
     return tool_output
 
 
@@ -278,7 +290,10 @@ def _compact_spaces(text: str) -> str:
 
 
 def _result_text(result: dict[str, Any]) -> str:
-    return "\n".join(str(result.get(key) or "") for key in ("title", "content", "raw_content", "snippet"))
+    return "\n".join(
+        str(result.get(key) or "")
+        for key in ("title", "content", "raw_content", "snippet")
+    )
 
 
 def _product_matches(product_name: str, keyword: str) -> bool:
@@ -297,7 +312,8 @@ def _extract_web_prices(text: str) -> tuple[int | None, int | None]:
     sale = original = None
     for label, value in re.findall(
         r"(판매가|할인가|세일가|정상가|소비자가)\s*[:：]?\s*([₩￦]?\s*[0-9][0-9, ]*\s*원?)",
-        str(text or ""), re.IGNORECASE,
+        str(text or ""),
+        re.IGNORECASE,
     ):
         price = parse_seller_price(value)
         if label in {"판매가", "할인가", "세일가"} and sale is None:
@@ -305,7 +321,10 @@ def _extract_web_prices(text: str) -> tuple[int | None, int | None]:
         elif label in {"정상가", "소비자가"} and original is None:
             original = price
     if sale is None and original is None:
-        values = re.findall(r"([₩￦]?\s*[0-9]{1,3}(?:[, ][0-9]{3})+\s*원|[₩￦]?\s*[0-9]{5,7}\s*원)", str(text or ""))
+        values = re.findall(
+            r"([₩￦]?\s*[0-9]{1,3}(?:[, ][0-9]{3})+\s*원|[₩￦]?\s*[0-9]{5,7}\s*원)",
+            str(text or ""),
+        )
         if values:
             sale = parse_seller_price(values[0])
     return sale, original
@@ -321,10 +340,26 @@ def normalize_seller_candidate(
     if not isinstance(raw, dict):
         return None, "invalid_candidate"
     text = _result_text(raw)
-    product_name = _compact_spaces(raw.get("product_name") or raw.get("raw_name") or raw.get("title") or "")
-    url = _compact_spaces(raw.get("product_url") or raw.get("detail_url") or raw.get("source_url") or raw.get("url") or "")
-    sale_price = raw.get("sale_price") if raw.get("sale_price") is not None else raw.get("product_price")
-    original_price = raw.get("original_price") if raw.get("original_price") is not None else raw.get("consumer_price")
+    product_name = _compact_spaces(
+        raw.get("product_name") or raw.get("raw_name") or raw.get("title") or ""
+    )
+    url = _compact_spaces(
+        raw.get("product_url")
+        or raw.get("detail_url")
+        or raw.get("source_url")
+        or raw.get("url")
+        or ""
+    )
+    sale_price = (
+        raw.get("sale_price")
+        if raw.get("sale_price") is not None
+        else raw.get("product_price")
+    )
+    original_price = (
+        raw.get("original_price")
+        if raw.get("original_price") is not None
+        else raw.get("consumer_price")
+    )
     if source == "web_search":
         parsed_sale, parsed_original = _extract_web_prices(text)
         sale_price = parsed_sale if sale_price is None else sale_price
@@ -339,41 +374,61 @@ def normalize_seller_candidate(
         "sale_price": sale_price,
         "original_price": original_price,
         "availability": availability or text,
-        "size": raw.get("size") or raw.get("sizes") or raw.get("option") or raw.get("options"),
+        "size": raw.get("size")
+        or raw.get("sizes")
+        or raw.get("option")
+        or raw.get("options"),
         "source": source,
         "product_match": _product_matches(product_name, product_keyword),
     }
     return validate_seller_candidate(candidate, excluded_sellers=excluded_sellers)
 
 
-def _normalize_candidates(rows: Any, keyword: str, *, source: str, excluded_sellers: frozenset[str] = frozenset()) -> tuple[list[dict[str, Any]], dict[str, int]]:
+def _normalize_candidates(
+    rows: Any,
+    keyword: str,
+    *,
+    source: str,
+    excluded_sellers: frozenset[str] = frozenset(),
+) -> tuple[list[dict[str, Any]], dict[str, int]]:
     accepted: list[dict[str, Any]] = []
     rejected: dict[str, int] = {}
     if not isinstance(rows, list):
         rows = []
         rejected["corrupt_rows"] = 1
     for row in rows:
-        candidate, reason = normalize_seller_candidate(row, keyword, source=source, excluded_sellers=excluded_sellers)
+        candidate, reason = normalize_seller_candidate(
+            row, keyword, source=source, excluded_sellers=excluded_sellers
+        )
         if candidate is not None:
             accepted.append(candidate)
         else:
-            key = reason or "invalid_candidate"
-            rejected[key] = rejected.get(key, 0) + 1
+            reject_key = reason or "invalid_candidate"
+            rejected[reject_key] = rejected.get(reject_key, 0) + 1
     by_url: dict[tuple[str, str], dict[str, Any]] = {}
     for candidate in accepted:
         url_key = candidate["product_url"].rstrip("/")
         key = (candidate["seller"], url_key)
         previous = by_url.get(key)
-        if previous is None or candidate["effective_price"] < previous["effective_price"]:
+        if (
+            previous is None
+            or candidate["effective_price"] < previous["effective_price"]
+        ):
             by_url[key] = candidate
     by_product: dict[tuple[str, str], dict[str, Any]] = {}
     for candidate in by_url.values():
         name_key = re.sub(r"\W+", "", candidate["product_name"].lower())
         key = (candidate["seller"], name_key)
         previous = by_product.get(key)
-        if previous is None or candidate["effective_price"] < previous["effective_price"]:
+        if (
+            previous is None
+            or candidate["effective_price"] < previous["effective_price"]
+        ):
             by_product[key] = candidate
-    candidates = sorted(by_product.values(), key=lambda row: (row["effective_price"], row["seller"], row["product_url"]))
+    candidates = sorted(
+        by_product.values(),
+        key=lambda row: (row["effective_price"], row["seller"], row["product_url"]),
+    )
     if len(accepted) != len(candidates):
         rejected["duplicate"] = len(accepted) - len(candidates)
     return candidates, rejected
@@ -384,32 +439,51 @@ def _format_seller_candidates(candidates: list[dict[str, Any]]) -> str:
         return "판매처 추천 목록\n\n검증 가능한 판매 상품을 찾지 못했습니다."
     lines = ["판매처 추천 목록", ""]
     for idx, row in enumerate(candidates, start=1):
-        lines.extend([
-            f"{idx}. {row['seller']}  ",
-            f"상품명: {row['product_name']}  ",
-        ])
+        lines.extend(
+            [
+                f"{idx}. {row['seller']}  ",
+                f"상품명: {row['product_name']}  ",
+            ]
+        )
         if row.get("sale_price") is not None:
             lines.append(f"판매가: {row['sale_price']:,}원  ")
         if row.get("original_price") is not None:
             lines.append(f"정상가: {row['original_price']:,}원  ")
-        lines.extend([
-            "판매 상태: 판매 중  ",
-            f"사이즈: {row.get('size') or '상세 페이지 확인'}  ",
-            f"출처: {row['source']}  ",
-            "추천 이유: 검증된 상품 URL과 판매 가격이 확인되었습니다.  ",
-            f"URL: {row['product_url']}",
-            "",
-        ])
+        lines.extend(
+            [
+                "판매 상태: 판매 중  ",
+                f"사이즈: {row.get('size') or '상세 페이지 확인'}  ",
+                f"출처: {row['source']}  ",
+                "추천 이유: 검증된 상품 URL과 판매 가격이 확인되었습니다.  ",
+                f"URL: {row['product_url']}",
+                "",
+            ]
+        )
     return "\n".join(lines).rstrip()
 
 
-def _build_cache_table(items: list[dict], excluded_sellers: frozenset[str] = frozenset(), product_keyword: str = "") -> str:
-    candidates, _ = _normalize_candidates(items, product_keyword, source="raw_cache", excluded_sellers=excluded_sellers)
+def _build_cache_table(
+    items: list[dict],
+    excluded_sellers: frozenset[str] = frozenset(),
+    product_keyword: str = "",
+) -> str:
+    candidates, _ = _normalize_candidates(
+        items, product_keyword, source="raw_cache", excluded_sellers=excluded_sellers
+    )
     return _format_seller_candidates(candidates)
 
 
-def _build_tavily_table(tavily_results: list[dict], excluded_sellers: frozenset[str] = frozenset(), product_keyword: str = "") -> str:
-    candidates, _ = _normalize_candidates(tavily_results, product_keyword, source="web_search", excluded_sellers=excluded_sellers)
+def _build_tavily_table(
+    tavily_results: list[dict],
+    excluded_sellers: frozenset[str] = frozenset(),
+    product_keyword: str = "",
+) -> str:
+    candidates, _ = _normalize_candidates(
+        tavily_results,
+        product_keyword,
+        source="web_search",
+        excluded_sellers=excluded_sellers,
+    )
     return _format_seller_candidates(candidates)
 
 
@@ -437,9 +511,13 @@ def _get_tavily_seller(domain: str):
     return _TAVILY_SELLERS[domain]
 
 
-async def _run_tavily_branch(domain: str, keyword: str, min_price: int, max_price: int) -> dict[str, Any]:
+async def _run_tavily_branch(
+    domain: str, keyword: str, min_price: int, max_price: int
+) -> dict[str, Any]:
     seller = DOMAIN_TO_SELLER[domain]
-    query = _compact_spaces(f"site:{domain} {build_seller_search_query(keyword, min_price, max_price)}")
+    query = _compact_spaces(
+        f"site:{domain} {build_seller_search_query(keyword, min_price, max_price)}"
+    )
     started = time.monotonic()
     try:
         results = await _get_tavily_seller(domain).ainvoke(query)
@@ -465,13 +543,22 @@ async def _run_tavily(
     max_price: int,
     excluded_sellers: frozenset[str] = frozenset(),
 ) -> dict[str, Any]:
-    domains = [domain for domain, seller in DOMAIN_TO_SELLER.items() if seller not in excluded_sellers]
+    domains = [
+        domain
+        for domain, seller in DOMAIN_TO_SELLER.items()
+        if seller not in excluded_sellers
+    ]
     branches = await asyncio.gather(
-        *(_run_tavily_branch(domain, keyword, min_price, max_price) for domain in domains)
+        *(
+            _run_tavily_branch(domain, keyword, min_price, max_price)
+            for domain in domains
+        )
     )
     failed_sellers = [row["seller"] for row in branches if row["status"] == "error"]
     rows = [item for branch in branches for item in branch["results"]]
-    candidates, rejected = _normalize_candidates(rows, keyword, source="web_search", excluded_sellers=excluded_sellers)
+    candidates, rejected = _normalize_candidates(
+        rows, keyword, source="web_search", excluded_sellers=excluded_sellers
+    )
     if failed_sellers and len(failed_sellers) == len(branches):
         status = "error"
     elif failed_sellers:
@@ -503,7 +590,7 @@ def _seller_search_keyword(query: str) -> str:
 
 
 def _excluded_seller_names(query: str) -> frozenset[str]:
-    """"exclude: A, B" 절에서 제외 대상 판매처명 집합을 뽑는다.
+    """ "exclude: A, B" 절에서 제외 대상 판매처명 집합을 뽑는다.
 
     그동안 이 절은 raw_items_cache 키워드 추출 시 벗겨내기만 하고 실제로 판매처를 걸러내는
     데는 쓰이지 않아서, "다른 판매처 없어?"(retry)를 물어도 항상 같은 4곳이 그대로 다시
@@ -512,7 +599,11 @@ def _excluded_seller_names(query: str) -> frozenset[str]:
     match = re.search(r"exclude\s*:\s*(.*)$", str(query or ""), re.IGNORECASE)
     if not match:
         return frozenset()
-    names = {normalize_seller_display(part.strip()) for part in match.group(1).split(",") if part.strip()}
+    names = {
+        normalize_seller_display(part.strip())
+        for part in match.group(1).split(",")
+        if part.strip()
+    }
     return frozenset(names)
 
 
@@ -522,12 +613,16 @@ def _valid_product_keyword(query: str, keyword: str) -> bool:
         return False
     if re.search(r"search_status\s*[=:]\s*['\"]?(?:error|no_results)", lowered):
         return False
-    if any(text in lowered for text in ("검색 실패", "검색 결과 없음", "상품을 찾지 못")):
+    if any(
+        text in lowered for text in ("검색 실패", "검색 결과 없음", "상품을 찾지 못")
+    ):
         return False
     return _requested_series_name(keyword) is not None
 
 
-def _status_answer(status: str, candidates: list[dict[str, Any]], failed_sellers: list[str]) -> str:
+def _status_answer(
+    status: str, candidates: list[dict[str, Any]], failed_sellers: list[str]
+) -> str:
     if status == "error":
         return (
             "판매처 검색 중 지원 판매처의 외부 검색을 모두 사용할 수 없었습니다.\n\n"
@@ -568,7 +663,9 @@ async def run_seller_search_pipeline(query: str) -> dict[str, Any]:
         cached = None
         cache_error = True
     if cached is not None:
-        candidates, rejected = _normalize_candidates(cached, keyword, source="raw_cache", excluded_sellers=excluded_sellers)
+        candidates, rejected = _normalize_candidates(
+            cached, keyword, source="raw_cache", excluded_sellers=excluded_sellers
+        )
         if candidates:
             return {
                 "search_status": "ok",
@@ -581,7 +678,9 @@ async def run_seller_search_pipeline(query: str) -> dict[str, Any]:
     result = await _run_tavily(keyword, min_price, max_price, excluded_sellers)
     if cache_error:
         result["rejection_summary"]["cache_error"] = 1
-    result["answer"] = _status_answer(result["search_status"], result["candidates"], result["failed_sellers"])
+    result["answer"] = _status_answer(
+        result["search_status"], result["candidates"], result["failed_sellers"]
+    )
     return result
 
 
@@ -610,7 +709,9 @@ def _get_seller_search_react_agent():
     return _SELLER_SEARCH_REACT_AGENT
 
 
-async def seller_search_agent(query: str, user_profile: dict | None = None, config=None) -> str:
+async def seller_search_agent(
+    query: str, user_profile: dict | None = None, config=None
+) -> str:
     del user_profile
     # config(콜백 포함)를 넘겨야 상위 그래프의 astream_events가 이 react agent 내부 LLM의
     # 토큰 스트림까지 이벤트로 잡아낼 수 있다.

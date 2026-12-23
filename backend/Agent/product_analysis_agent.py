@@ -30,20 +30,19 @@ if TOOLS_DIR not in sys.path:
 if BACKEND_DIR not in sys.path:
     sys.path.append(BACKEND_DIR)
 
-from langchain_core.messages import HumanMessage
-
-from Agent.product_search_agent import _extract_requested_price_range
-from Tools.crawl_and_index import crawl_and_index
-from Tools.rag_search import (
+from Agent.product_search_agent import _extract_requested_price_range  # noqa: E402
+from langchain_core.messages import HumanMessage  # noqa: E402
+from Tools.crawl_and_index import crawl_and_index  # noqa: E402
+from Tools.rag_search import (  # noqa: E402
+    RagRetrievalError,
     _generate_answer,
     answer_cites_only_docs,
     filter_non_shoe_docs,
     format_docs,
-    RagRetrievalError,
     retrieve_analysis_documents_filtered,
     rewrite_analysis_query,
 )
-from Tools.seller_normalization import (
+from Tools.seller_normalization import (  # noqa: E402
     find_seller_displays_in_query,
     normalize_seller_crawler,
     normalize_seller_display,
@@ -138,7 +137,9 @@ def _extract_size(text: str, conditions: dict[str, Any] | None = None) -> str | 
     size_condition = str((conditions or {}).get("size") or "").strip()
     if size_condition.isdigit():
         return size_condition
-    if match := re.search(r"사이즈\s*(?:가|는|이)?\s*(\d{3})|(\d{3})\s*사이즈", str(text or "")):
+    if match := re.search(
+        r"사이즈\s*(?:가|는|이)?\s*(\d{3})|(\d{3})\s*사이즈", str(text or "")
+    ):
         return match.group(1) or match.group(2)
     return None
 
@@ -241,8 +242,10 @@ def _merge_docs_round_robin(docs_per_seller: list[list[Document]]) -> list[Docum
             meta = doc.metadata or {}
             seller = str(meta.get("seller") or "").strip()
             name = str(meta.get("product_name") or "").strip()
-            key: tuple[str, str] | str = (seller, name) if seller and name else (
-                meta.get("product_url") or doc.page_content
+            key: tuple[str, str] | str = (
+                (seller, name)
+                if seller and name
+                else (meta.get("product_url") or doc.page_content)
             )
             if key not in seen:
                 seen.add(key)
@@ -299,7 +302,9 @@ async def product_analysis_agent(
             ]
         )
     except RagRetrievalError:
-        unavailable = ProductAnalysisResult(answer=_build_retrieval_unavailable_answer(), docs=[])
+        unavailable = ProductAnalysisResult(
+            answer=_build_retrieval_unavailable_answer(), docs=[]
+        )
         return unavailable if return_result else unavailable.answer
 
     # 결과 병합 + 중복 제거. 판매처 순서대로 이어붙이면 한 판매처가 limit을 다 채워 나머지
@@ -353,7 +358,9 @@ async def product_analysis_agent(
                 ]
             )
         except RagRetrievalError:
-            unavailable = ProductAnalysisResult(answer=_build_retrieval_unavailable_answer(), docs=[])
+            unavailable = ProductAnalysisResult(
+                answer=_build_retrieval_unavailable_answer(), docs=[]
+            )
             return unavailable if return_result else unavailable.answer
         retry_docs = _merge_docs_round_robin(docs_per_seller_retry)
         graded_docs = filter_non_shoe_docs(retry_docs)

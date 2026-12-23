@@ -13,6 +13,7 @@ import json
 import os
 import re
 import sys
+from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -39,7 +40,7 @@ def normalise(value: Any) -> str:
     return re.sub(r"\s+", "", str(value or "")).lower()
 
 
-def size_from_metadata(metadata: dict[str, Any]) -> str | None:
+def size_from_metadata(metadata: Mapping[str, Any]) -> str | None:
     size_text = str(metadata.get("size_text") or "")
     match = re.search(r"(?<!\d)(\d{3})(?!\d)", size_text)
     if not match:
@@ -49,15 +50,15 @@ def size_from_metadata(metadata: dict[str, Any]) -> str | None:
     return match.group(1)
 
 
-def build_cases(metadatas: list[dict[str, Any]], limit: int) -> list[GoldenCase]:
+def build_cases(metadatas: Sequence[Mapping[str, Any]], limit: int) -> list[GoldenCase]:
     cases: list[GoldenCase] = []
     seen: set[tuple[str, str]] = set()
     for metadata in metadatas:
         seller = str(metadata.get("seller") or "").strip()
         product_name = str(metadata.get("product_name") or "").strip()
         try:
-            price = int(metadata.get("product_price"))
-        except (TypeError, ValueError):
+            price = int(metadata["product_price"])
+        except (KeyError, TypeError, ValueError):
             continue
         if not seller or not product_name or price <= 0:
             continue
@@ -84,20 +85,27 @@ def build_cases(metadatas: list[dict[str, Any]], limit: int) -> list[GoldenCase]
 def document_matches(document: Any, case: GoldenCase) -> bool:
     metadata = document.metadata or {}
     try:
-        price = int(metadata.get("product_price"))
-    except (TypeError, ValueError):
+        price = int(metadata["product_price"])
+    except (KeyError, TypeError, ValueError):
         return False
     if str(metadata.get("seller") or "").strip() != case.seller:
         return False
     if not case.min_price <= price <= case.max_price:
         return False
-    if case.ground_type and str(metadata.get("ground_type") or "").upper() != case.ground_type.upper():
+    if (
+        case.ground_type
+        and str(metadata.get("ground_type") or "").upper() != case.ground_type.upper()
+    ):
         return False
     if case.size:
-        available_sizes = {part.strip() for part in str(metadata.get("size_text") or "").split(",")}
+        available_sizes = {
+            part.strip() for part in str(metadata.get("size_text") or "").split(",")
+        }
         if case.size not in available_sizes:
             return False
-    requested_tokens = [token for token in normalise(case.product_keyword).split() if token]
+    requested_tokens = [
+        token for token in normalise(case.product_keyword).split() if token
+    ]
     product_name = normalise(metadata.get("product_name"))
     return all(token in product_name for token in requested_tokens)
 
@@ -112,7 +120,8 @@ def metrics(results: list[list[Any]], cases: list[GoldenCase]) -> dict[str, Any]
     )
     nonempty_cases = sum(bool(documents) for documents in results)
     fully_compliant_cases = sum(
-        bool(documents) and all(document_matches(document, case) for document in documents)
+        bool(documents)
+        and all(document_matches(document, case) for document in documents)
         for documents, case in zip(results, cases)
     )
     return {
@@ -121,16 +130,32 @@ def metrics(results: list[list[Any]], cases: list[GoldenCase]) -> dict[str, Any]
         "coverage": round(nonempty_cases / len(cases), 4) if cases else 0.0,
         "returned_documents": document_count,
         "matching_documents": matching_count,
-        "document_condition_compliance": round(matching_count / document_count, 4) if document_count else 0.0,
+        "document_condition_compliance": round(matching_count / document_count, 4)
+        if document_count
+        else 0.0,
         "fully_compliant_nonempty_cases": fully_compliant_cases,
-        "case_condition_compliance": round(fully_compliant_cases / nonempty_cases, 4) if nonempty_cases else 0.0,
+        "case_condition_compliance": round(fully_compliant_cases / nonempty_cases, 4)
+        if nonempty_cases
+        else 0.0,
     }
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Measure metadata-filtered RAG condition compliance.")
-    parser.add_argument("--cases", type=int, default=20, help="Number of sampled metadata cases (default: 20).")
-    parser.add_argument("--k", type=int, default=20, help="Candidate count for unfiltered similarity search.")
+    parser = argparse.ArgumentParser(
+        description="Measure metadata-filtered RAG condition compliance."
+    )
+    parser.add_argument(
+        "--cases",
+        type=int,
+        default=20,
+        help="Number of sampled metadata cases (default: 20).",
+    )
+    parser.add_argument(
+        "--k",
+        type=int,
+        default=20,
+        help="Candidate count for unfiltered similarity search.",
+    )
     parser.add_argument("--output", type=Path, help="Optional JSON report path.")
     return parser.parse_args()
 
@@ -146,14 +171,17 @@ def main() -> int:
     from Tools.rag_search import retrieve_analysis_documents_filtered
     from Tools.vectorstore_singleton import CHROMA_PERSIST_DIR, vectorstore
 
-    raw = vectorstore._collection.get(include=["metadatas"], limit=vectorstore._collection.count())
+    raw = vectorstore._collection.get(
+        include=["metadatas"], limit=vectorstore._collection.count()
+    )
     cases = build_cases(raw.get("metadatas") or [], args.cases)
     if len(cases) < args.cases:
-        raise SystemExit(f"Only {len(cases)} usable cases were found in the collection.")
+        raise SystemExit(
+            f"Only {len(cases)} usable cases were found in the collection."
+        )
 
     unfiltered_results = [
-        vectorstore.similarity_search(case.product_keyword, k=args.k)
-        for case in cases
+        vectorstore.similarity_search(case.product_keyword, k=args.k) for case in cases
     ]
     direct_filter_results = [
         retrieve_analysis_documents_filtered(
@@ -168,7 +196,7 @@ def main() -> int:
         for case in cases
     ]
 
-    report = {
+    report: dict[str, Any] = {
         "measured_at_utc": datetime.now(timezone.utc).isoformat(),
         "scope": {
             "collection_document_count": vectorstore._collection.count(),
@@ -190,12 +218,16 @@ def main() -> int:
         / f"rag_filter_compliance_{datetime.now().strftime('%Y%m%dT%H%M%SZ')}.json"
     )
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    output_path.write_text(
+        json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
 
     unfiltered = report["unfiltered_similarity_search"]
     filtered = report["metadata_direct_filter"]
     print("RAG filter-compliance benchmark completed")
-    print(f"  cases / indexed documents: {len(cases)} / {report['scope']['collection_document_count']}")
+    print(
+        f"  cases / indexed documents: {len(cases)} / {report['scope']['collection_document_count']}"
+    )
     print(
         "  unfiltered compliance: "
         f"documents={unfiltered['document_condition_compliance']:.1%}, "

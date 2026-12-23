@@ -5,7 +5,6 @@ from unittest.mock import patch
 
 from langchain_core.messages import HumanMessage
 
-
 BACKEND_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if BACKEND_DIR not in sys.path:
     sys.path.insert(0, BACKEND_DIR)
@@ -14,7 +13,7 @@ os.environ.setdefault("OPENAI_API_KEY", "test-key")
 os.environ.setdefault("LANGCHAIN_TRACING_V2", "false")
 os.environ.setdefault("LANGSMITH_TRACING", "false")
 
-import Agent.LangGraph_buyeragent_with_personalization as buyer_graph
+import Agent.LangGraph_buyeragent_with_personalization as buyer_graph  # noqa: E402
 
 
 class ProductSearchFollowupRoutingTest(unittest.IsolatedAsyncioTestCase):
@@ -27,7 +26,9 @@ class ProductSearchFollowupRoutingTest(unittest.IsolatedAsyncioTestCase):
         # 회귀: product_analysis 리뷰 카드 응답 중 "사이즈 265 있어?" 같은 후속 질문이 조건으로
         # 안 잡혀서 실제 RAG 재검색 없이 LLM이 카드 텍스트를 눈으로 훑고 답하다 오답하던 문제.
         self.assertEqual(
-            buyer_graph._extract_explicit_product_conditions("사이즈가 265인 제품은 없어?"),
+            buyer_graph._extract_explicit_product_conditions(
+                "사이즈가 265인 제품은 없어?"
+            ),
             {"size": "265"},
         )
         self.assertEqual(
@@ -39,11 +40,15 @@ class ProductSearchFollowupRoutingTest(unittest.IsolatedAsyncioTestCase):
         # 회귀(실험 4): HG가 지면 목록에 없어 새 검색 요청에서 LLM이 잡은 surface까지 지워져 되묻던 문제,
         # "퓨처" 표기가 시리즈로 인식되지 않아 상품명이 지워져 분석 요청을 되묻던 문제.
         self.assertEqual(
-            buyer_graph._extract_explicit_product_conditions("미즈노 20만원 이하 HG 축구화 보여줘")["surface"],
+            buyer_graph._extract_explicit_product_conditions(
+                "미즈노 20만원 이하 HG 축구화 보여줘"
+            )["surface"],
             "HG",
         )
         self.assertEqual(
-            buyer_graph._extract_explicit_product_conditions("퓨처 7 얼티밋 가격이랑 사이즈 비교 분석해줘")["product_name"],
+            buyer_graph._extract_explicit_product_conditions(
+                "퓨처 7 얼티밋 가격이랑 사이즈 비교 분석해줘"
+            )["product_name"],
             "퓨쳐",
         )
 
@@ -73,7 +78,11 @@ class ProductSearchFollowupRoutingTest(unittest.IsolatedAsyncioTestCase):
         state = {
             "messages": [HumanMessage(content="나이키 10만원대 축구화를 추천해줘")],
             "intent": "product_search",
-            "user_conditions": {"brand": "나이키", "budget": "10만원대", "surface": "FG"},
+            "user_conditions": {
+                "brand": "나이키",
+                "budget": "10만원대",
+                "surface": "FG",
+            },
             "user_profile": {},
         }
 
@@ -82,11 +91,14 @@ class ProductSearchFollowupRoutingTest(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(result["intent"], "product_search")
         self.assertEqual(result["past_steps"], [])
-        self.assertEqual(result["user_conditions"], {"brand": "나이키", "budget": "10만원대"})
+        self.assertEqual(
+            result["user_conditions"], {"brand": "나이키", "budget": "10만원대"}
+        )
 
     async def test_multi_capability_extraction_prioritizes_product_search_first(self):
         """intent 자체는 조건 수집 게이트(check_conditions)의 우선순위 선택일 뿐이고,
         실제 실행 순서는 supervisor_node가 매 턴 재판단한다(orchestration_plan 없음)."""
+
         class FakeExtractor:
             async def ainvoke(self, _messages):
                 return buyer_graph.ExtractionResult(
@@ -100,7 +112,11 @@ class ProductSearchFollowupRoutingTest(unittest.IsolatedAsyncioTestCase):
                 return FakeExtractor()
 
         state = {
-            "messages": [HumanMessage(content="나이키 10만원대 축구화 추천해주고 어디서 파는지도 알려줘")],
+            "messages": [
+                HumanMessage(
+                    content="나이키 10만원대 축구화 추천해주고 어디서 파는지도 알려줘"
+                )
+            ],
             "intent": "",
             "user_conditions": {},
             "user_profile": {},
@@ -110,7 +126,9 @@ class ProductSearchFollowupRoutingTest(unittest.IsolatedAsyncioTestCase):
             result = await buyer_graph.extract_conditions_and_intent(state)
 
         self.assertEqual(result["intent"], "product_search")
-        self.assertEqual(result["requested_capabilities"], ["seller_search", "product_search"])
+        self.assertEqual(
+            result["requested_capabilities"], ["seller_search", "product_search"]
+        )
 
     async def test_bug_b_regression_purchase_phrase_routes_to_product_search(self):
         """'구매하려고'가 섞여도 재도입된 키워드 재스캔이 seller_search로 끌어가지 않는지 검증.
@@ -133,7 +151,11 @@ class ProductSearchFollowupRoutingTest(unittest.IsolatedAsyncioTestCase):
                 return FakeExtractor()
 
         state = {
-            "messages": [HumanMessage(content="나이키 축구화를 구매하려고 하는데 어떤 게 좋을까? 공격수이거든")],
+            "messages": [
+                HumanMessage(
+                    content="나이키 축구화를 구매하려고 하는데 어떤 게 좋을까? 공격수이거든"
+                )
+            ],
             "intent": "",
             "user_conditions": {"product_name": "나이키 머큐리얼 베이퍼"},
             "user_profile": {},
@@ -176,7 +198,11 @@ class ProductSearchFollowupRoutingTest(unittest.IsolatedAsyncioTestCase):
         # 하면 그 역할이 무의미해진다.
         state = {
             "intent": "product_search",
-            "user_conditions": {"brand": "나이키", "budget": "10만원대", "surface": "FG"},
+            "user_conditions": {
+                "brand": "나이키",
+                "budget": "10만원대",
+                "surface": "FG",
+            },
         }
 
         result = buyer_graph.check_conditions(state)
@@ -187,7 +213,11 @@ class ProductSearchFollowupRoutingTest(unittest.IsolatedAsyncioTestCase):
     def test_product_search_skips_series_for_brand_without_curated_series(self):
         state = {
             "intent": "product_search",
-            "user_conditions": {"brand": "뉴발란스", "budget": "10만원대", "surface": "FG"},
+            "user_conditions": {
+                "brand": "뉴발란스",
+                "budget": "10만원대",
+                "surface": "FG",
+            },
         }
 
         result = buyer_graph.check_conditions(state)
@@ -244,7 +274,11 @@ class ProductSearchFollowupRoutingTest(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(
             conditions,
-            {"brand": "나이키", "budget": "10만원대", "product_name": "머큐리얼 베이퍼"},
+            {
+                "brand": "나이키",
+                "budget": "10만원대",
+                "product_name": "머큐리얼 베이퍼",
+            },
         )
 
     async def test_product_guide_intent_from_llm_produces_empty_plan(self):
@@ -260,7 +294,9 @@ class ProductSearchFollowupRoutingTest(unittest.IsolatedAsyncioTestCase):
                 return FakeExtractor()
 
         state = {
-            "messages": [HumanMessage(content="포지션별로는 어떤 스터드를 사용하는 게 좋아?")],
+            "messages": [
+                HumanMessage(content="포지션별로는 어떤 스터드를 사용하는 게 좋아?")
+            ],
             "intent": "",
             "user_conditions": {},
             "user_profile": {},

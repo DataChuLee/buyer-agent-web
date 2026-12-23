@@ -43,7 +43,9 @@ class CrawlRegistryTests(unittest.TestCase):
         )
 
     def test_naive_timestamp_and_corrupt_entries_do_not_break_lookup(self):
-        now_without_timezone = datetime.now(timezone.utc).replace(tzinfo=None).isoformat()
+        now_without_timezone = (
+            datetime.now(timezone.utc).replace(tzinfo=None).isoformat()
+        )
         self.registry_path.write_text(
             json.dumps(
                 {
@@ -81,7 +83,11 @@ class NegativeCacheTests(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         self.tempdir = tempfile.TemporaryDirectory()
         self.patches = [
-            patch.object(crawl_registry, "_REGISTRY_PATH", str(Path(self.tempdir.name) / "r.json")),
+            patch.object(
+                crawl_registry,
+                "_REGISTRY_PATH",
+                str(Path(self.tempdir.name) / "r.json"),
+            ),
             patch.dict(crawl_registry._recent_failures, clear=True),
         ]
         for p in self.patches:
@@ -101,9 +107,21 @@ class NegativeCacheTests(unittest.IsolatedAsyncioTestCase):
     async def test_failed_seller_is_skipped_and_not_registered(self):
         from Tools import crawl_and_index as cai
 
-        item = {"seller": "사커붐", "product_name": "나이키 머큐리얼", "product_price": 99000, "product_url": "https://x.test/1"}
-        crawl = AsyncMock(return_value={"items": [item], "errors": {"crazy11": "TimeoutError()"}})
-        payload = {"sellers": ["crazy11", "soccerboom"], "product_keyword": "머큐리얼", "min_price": 0, "max_price": 999999}
+        item = {
+            "seller": "사커붐",
+            "product_name": "나이키 머큐리얼",
+            "product_price": 99000,
+            "product_url": "https://x.test/1",
+        }
+        crawl = AsyncMock(
+            return_value={"items": [item], "errors": {"crazy11": "TimeoutError()"}}
+        )
+        payload = {
+            "sellers": ["crazy11", "soccerboom"],
+            "product_keyword": "머큐리얼",
+            "min_price": 0,
+            "max_price": 999999,
+        }
         with (
             patch("Crawling.seller_total_test.crawl_multiple_sellers", crawl),
             patch.object(cai, "_add_new_documents", return_value=1),
@@ -111,10 +129,16 @@ class NegativeCacheTests(unittest.IsolatedAsyncioTestCase):
         ):
             await cai.crawl_and_index.ainvoke(payload)
             # 성공한 판매처만 캐시에 등록, 실패한 판매처는 등록 안 됨(복구 후 재크롤 가능)
-            self.assertTrue(crawl_registry.is_already_indexed(["soccerboom"], "머큐리얼", 0, 999999))
-            self.assertFalse(crawl_registry.is_already_indexed(["crazy11"], "머큐리얼", 0, 999999))
+            self.assertTrue(
+                crawl_registry.is_already_indexed(["soccerboom"], "머큐리얼", 0, 999999)
+            )
+            self.assertFalse(
+                crawl_registry.is_already_indexed(["crazy11"], "머큐리얼", 0, 999999)
+            )
             # 바로 다음 요청: 실패한 판매처는 타임아웃을 다시 기다리지 않고 건너뜀
-            result = await cai.crawl_and_index.ainvoke({**payload, "sellers": ["crazy11"]})
+            result = await cai.crawl_and_index.ainvoke(
+                {**payload, "sellers": ["crazy11"]}
+            )
 
         self.assertEqual(crawl.await_count, 1)
         self.assertIn("최근 접속에 실패한 판매처", result)

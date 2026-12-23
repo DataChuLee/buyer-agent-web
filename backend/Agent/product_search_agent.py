@@ -8,9 +8,7 @@ from urllib.parse import urlparse
 
 from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
 from langchain_core.tools import tool
-
 from Tools.crawl_and_index import load_raw_items_cache
-
 
 PRODUCT_SEARCH_DOMAINS = [
     "crazy11.co.kr",
@@ -99,7 +97,15 @@ BRAND_RULES = {
     "뉴발란스": ("뉴발란스", "new balance", "newbalance"),
 }
 SERIES_PATTERNS = (
-    ("머큐리얼 수퍼플라이", ("머큐리얼 수퍼플라이", "머큐리얼 슈퍼플라이", "mercurial superfly", "superfly")),
+    (
+        "머큐리얼 수퍼플라이",
+        (
+            "머큐리얼 수퍼플라이",
+            "머큐리얼 슈퍼플라이",
+            "mercurial superfly",
+            "superfly",
+        ),
+    ),
     ("머큐리얼 베이퍼", ("머큐리얼 베이퍼", "mercurial vapor", "vapor")),
     ("머큐리얼", ("머큐리얼", "mercurial")),
     ("팬텀", ("팬텀", "phantom")),
@@ -161,6 +167,7 @@ del _series, _brand
 
 def series_options_for_brand(brand: str | None) -> list[str]:
     return SERIES_OPTIONS_BY_BRAND.get(str(brand or ""), [])
+
 
 PRODUCT_SEARCH_SYSTEM_PROMPT = SystemMessage(
     content=(
@@ -234,6 +241,7 @@ def _parse_krw_price(value: str) -> int | None:
 def _coerce_verified_price(value: Any) -> int | None:
     if value is None or isinstance(value, bool):
         return None
+    price: int | None
     if isinstance(value, (int, float)):
         price = int(value)
     else:
@@ -298,7 +306,9 @@ def _clean_product_field(value: str) -> str:
     return text
 
 
-def _extract_labeled_value(block: str, label: str, stop_labels: list[str]) -> str | None:
+def _extract_labeled_value(
+    block: str, label: str, stop_labels: list[str]
+) -> str | None:
     stop_pattern = "|".join(re.escape(stop) for stop in stop_labels if stop != label)
     pattern = rf"{re.escape(label)}\s*[:]\s*(.*?)(?=(?:\s*[+|]\s*)?(?:{stop_pattern})\s*[:]|$)"
     match = re.search(pattern, block)
@@ -322,7 +332,9 @@ def _upper_name(value: str) -> str:
 
 
 def _surface_matches_query(product_surface: str | None, query: str) -> bool:
-    requested = [surface for surface in BOOT_SURFACE_KEYWORDS if surface in _upper_name(query)]
+    requested = [
+        surface for surface in BOOT_SURFACE_KEYWORDS if surface in _upper_name(query)
+    ]
     if not requested:
         return True
     if not product_surface:
@@ -330,7 +342,11 @@ def _surface_matches_query(product_surface: str | None, query: str) -> bool:
     product_surface = product_surface.upper()
     for surface in requested:
         surface = surface.replace("AG PRO", "AG-PRO")
-        if surface == product_surface or surface in product_surface or product_surface.startswith(surface):
+        if (
+            surface == product_surface
+            or surface in product_surface
+            or product_surface.startswith(surface)
+        ):
             return True
     return False
 
@@ -348,7 +364,9 @@ def _matches_requested_brand(brand: str | None, raw_name: str, query: str) -> bo
     return any(alias.lower() in text for alias in aliases)
 
 
-def _matches_requested_series(series_name: str | None, raw_name: str, query: str) -> bool:
+def _matches_requested_series(
+    series_name: str | None, raw_name: str, query: str
+) -> bool:
     requested = _requested_series_name(query)
     if not requested:
         return True
@@ -358,7 +376,9 @@ def _matches_requested_series(series_name: str | None, raw_name: str, query: str
     return candidate.startswith(requested)
 
 
-def _price_match_for_item(item: dict[str, Any], query: str) -> tuple[bool, str | None, int | None]:
+def _price_match_for_item(
+    item: dict[str, Any], query: str
+) -> tuple[bool, str | None, int | None]:
     price_range = _extract_requested_price_range(query)
     sale_price = _coerce_verified_price(item.get("sale_price"))
     if sale_price is not None:
@@ -387,7 +407,10 @@ def filter_tavily_candidates(
     counts_by_seller: dict[str, int] = {}
     for row in _flatten_parallel_tavily_result(result_by_seller):
         seller_key = str(row["seller_key"])
-        if max_per_seller is not None and counts_by_seller.get(seller_key, 0) >= max_per_seller:
+        if (
+            max_per_seller is not None
+            and counts_by_seller.get(seller_key, 0) >= max_per_seller
+        ):
             continue
         keep_reason = _candidate_keep_reason(row, min_score=min_score)
         if not keep_reason:
@@ -398,7 +421,9 @@ def filter_tavily_candidates(
     return kept
 
 
-def _flatten_parallel_tavily_result(result_by_seller: dict[str, Any]) -> list[dict[str, Any]]:
+def _flatten_parallel_tavily_result(
+    result_by_seller: dict[str, Any],
+) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     for seller_key, seller_result in (result_by_seller or {}).items():
         if not isinstance(seller_result, dict) or not seller_result.get("ok"):
@@ -414,9 +439,13 @@ def _flatten_parallel_tavily_result(result_by_seller: dict[str, Any]) -> list[di
             row["domain"] = domain
             row["rank"] = rank
             row["score"] = float(row.get("score") or 0.0)
-            row["domain_ok"] = bool(row.get("domain_ok", _result_domain_ok(row.get("url", ""), domain)))
+            row["domain_ok"] = bool(
+                row.get("domain_ok", _result_domain_ok(row.get("url", ""), domain))
+            )
             row["price_candidates"] = _extract_price_values(_candidate_text(row))
-            row["dropped_url"] = _url_has_part(row.get("url", ""), PRODUCT_SEARCH_DROP_URL_PARTS)
+            row["dropped_url"] = _url_has_part(
+                row.get("url", ""), PRODUCT_SEARCH_DROP_URL_PARTS
+            )
             rows.append(row)
     return rows
 
@@ -431,15 +460,21 @@ def _candidate_keep_reason(row: dict[str, Any], *, min_score: float) -> str | No
     return "score_threshold"
 
 
-def _build_product_item(candidate: dict[str, Any], block: str, local_index: int) -> dict[str, Any] | None:
+def _build_product_item(
+    candidate: dict[str, Any], block: str, local_index: int
+) -> dict[str, Any] | None:
     labels = list(PRODUCT_FIELD_LABELS.values())
     raw_name = _extract_labeled_value(block, PRODUCT_FIELD_LABELS["name"], labels)
     if not raw_name:
         return None
 
     brand = _extract_labeled_value(block, PRODUCT_FIELD_LABELS["maker"], labels)
-    consumer_price_text = _extract_labeled_value(block, PRODUCT_FIELD_LABELS["consumer_price"], labels)
-    sale_price_text = _extract_labeled_value(block, PRODUCT_FIELD_LABELS["sale_price"], labels)
+    consumer_price_text = _extract_labeled_value(
+        block, PRODUCT_FIELD_LABELS["consumer_price"], labels
+    )
+    sale_price_text = _extract_labeled_value(
+        block, PRODUCT_FIELD_LABELS["sale_price"], labels
+    )
     consumer_price = _parse_krw_price(consumer_price_text or "")
     sale_price = _parse_krw_price(sale_price_text or "")
 
@@ -461,7 +496,9 @@ def _build_product_item(candidate: dict[str, Any], block: str, local_index: int)
     }
 
 
-def extract_product_items_from_candidate(candidate: dict[str, Any], max_items: int = 12) -> list[dict[str, Any]]:
+def extract_product_items_from_candidate(
+    candidate: dict[str, Any], max_items: int = 12
+) -> list[dict[str, Any]]:
     text = candidate.get("content") or candidate.get("raw_content") or ""
     items: list[dict[str, Any]] = []
     for local_index, block in enumerate(_extract_product_blocks(text), start=1):
@@ -474,12 +511,18 @@ def extract_product_items_from_candidate(candidate: dict[str, Any], max_items: i
     return items
 
 
-def extract_product_items(candidates: list[dict[str, Any]], max_items: int = MAX_PRODUCT_ITEMS) -> list[dict[str, Any]]:
+def extract_product_items(
+    candidates: list[dict[str, Any]], max_items: int = MAX_PRODUCT_ITEMS
+) -> list[dict[str, Any]]:
     items: list[dict[str, Any]] = []
     seen: set[tuple[str, int | None, str]] = set()
     for candidate in candidates:
         for item in extract_product_items_from_candidate(candidate):
-            key = (item.get("raw_name") or "", item.get("sale_price"), item.get("source_url") or "")
+            key = (
+                item.get("raw_name") or "",
+                item.get("sale_price"),
+                item.get("source_url") or "",
+            )
             if key in seen:
                 continue
             seen.add(key)
@@ -511,7 +554,15 @@ def extract_category(raw_name: str, surface: str | None) -> str | None:
     lowered = str(raw_name or "").lower()
     if "풋살" in lowered or surface in {"TF", "IC"}:
         return "풋살화"
-    if "축구" in lowered or surface in {"FG", "AG", "AG-PRO", "MG", "FG/MG", "FG/AG", "HG/AG"}:
+    if "축구" in lowered or surface in {
+        "FG",
+        "AG",
+        "AG-PRO",
+        "MG",
+        "FG/MG",
+        "FG/AG",
+        "HG/AG",
+    }:
         return "축구화"
     return None
 
@@ -522,9 +573,10 @@ def is_boot_product(item: dict[str, Any]) -> bool:
         return False
     upper = _upper_name(raw_name)
     lowered = raw_name.lower()
-    return any(surface.replace("AG PRO", "AG-PRO") in upper for surface in BOOT_SURFACE_KEYWORDS) or any(
-        keyword.lower() in lowered for keyword in BOOT_TEXT_KEYWORDS
-    )
+    return any(
+        surface.replace("AG PRO", "AG-PRO") in upper
+        for surface in BOOT_SURFACE_KEYWORDS
+    ) or any(keyword.lower() in lowered for keyword in BOOT_TEXT_KEYWORDS)
 
 
 def extract_series_name(raw_name: str) -> str | None:
@@ -566,7 +618,9 @@ def normalize_product_item(item: dict[str, Any]) -> dict[str, Any] | None:
     return normalized
 
 
-def classify_product_item(item: dict[str, Any], query: str | None = None) -> tuple[dict[str, Any] | None, str | None]:
+def classify_product_item(
+    item: dict[str, Any], query: str | None = None
+) -> tuple[dict[str, Any] | None, str | None]:
     # exclude 절을 벗겨내지 않으면 거절된 시리즈명이 뒤이은 substring 매칭(_requested_series_name)에
     # "요청된 시리즈"로 오인식돼(예: "10만원대 exclude: 머큐리얼 베이퍼"에서 "머큐리얼"이 매칭됨),
     # 그 시리즈만 통과시키고 다른 시리즈는 전부 걸러버리는 문제가 있었다(retry 시 "다른 거 없어?"가
@@ -584,9 +638,13 @@ def classify_product_item(item: dict[str, Any], query: str | None = None) -> tup
         return normalized, "unsupported_seller"
     if normalized.get("series_name") in excluded:
         return normalized, "excluded_series"
-    if not _matches_requested_brand(normalized.get("brand"), normalized.get("raw_name", ""), query):
+    if not _matches_requested_brand(
+        normalized.get("brand"), normalized.get("raw_name", ""), query
+    ):
         return normalized, "brand_mismatch"
-    if not _matches_requested_series(normalized.get("series_name"), normalized.get("raw_name", ""), query):
+    if not _matches_requested_series(
+        normalized.get("series_name"), normalized.get("raw_name", ""), query
+    ):
         return normalized, "series_mismatch"
 
     price_ok, price_source, price_value = _price_match_for_item(normalized, query)
@@ -631,7 +689,9 @@ def collect_product_filter_diagnostics(
     return accepted, rejected, summary
 
 
-def filter_normalized_products(items: list[dict[str, Any]], query: str | None = None) -> list[dict[str, Any]]:
+def filter_normalized_products(
+    items: list[dict[str, Any]], query: str | None = None
+) -> list[dict[str, Any]]:
     accepted, _, _ = collect_product_filter_diagnostics(items, query)
     return accepted
 
@@ -651,14 +711,16 @@ def _is_cheaper_candidate(row: dict[str, Any], previous: dict[str, Any]) -> bool
     row_price = _coerce_verified_price(row.get("sale_price")) or _coerce_verified_price(
         row.get("consumer_price")
     )
-    prev_price = _coerce_verified_price(previous.get("sale_price")) or _coerce_verified_price(
-        previous.get("consumer_price")
-    )
+    prev_price = _coerce_verified_price(
+        previous.get("sale_price")
+    ) or _coerce_verified_price(previous.get("consumer_price"))
     if (row_price is None) != (prev_price is None):
         return prev_price is None
     if row_price is not None and prev_price is not None and row_price != prev_price:
         return row_price < prev_price
-    return float(row.get("search_score") or 0.0) > float(previous.get("search_score") or 0.0)
+    return float(row.get("search_score") or 0.0) > float(
+        previous.get("search_score") or 0.0
+    )
 
 
 def dedupe_extracted_series(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -700,7 +762,9 @@ def build_recommendation_reason(row: dict[str, Any], query: str) -> str:
     if price_label and row.get("sale_price") is not None:
         parts.append(f"{price_label} 예산대에 들어옵니다")
 
-    requested_surfaces = [surface for surface in BOOT_SURFACE_KEYWORDS if surface in _upper_name(query)]
+    requested_surfaces = [
+        surface for surface in BOOT_SURFACE_KEYWORDS if surface in _upper_name(query)
+    ]
     surface = row.get("surface")
     if surface and requested_surfaces:
         parts.append(f"{surface} 지면 조건과 일치합니다")
@@ -760,7 +824,9 @@ def build_product_search_fallback_answer(
         "FG, AG, TF, IC 중 실제로 신을 지면을 좁히면 다시 검색 정확도가 올라갑니다.",
     ]
     if rejection_summary:
-        summary = ", ".join(f"{reason}={count}" for reason, count in sorted(rejection_summary.items()))
+        summary = ", ".join(
+            f"{reason}={count}" for reason, count in sorted(rejection_summary.items())
+        )
         lines.append("")
         lines.append(f"필터 탈락 요약: {summary}")
     return "\n".join(lines)
@@ -778,7 +844,10 @@ def format_product_search_results(
             "브랜드/가격대/지면 조건 일치를 기준으로 적용됩니다."
         )
         if rejection_summary:
-            summary = ", ".join(f"{reason}={count}" for reason, count in sorted(rejection_summary.items()))
+            summary = ", ".join(
+                f"{reason}={count}"
+                for reason, count in sorted(rejection_summary.items())
+            )
             message += f"\n\n필터 탈락 요약: {summary}"
         return message
 
@@ -811,7 +880,7 @@ def _strip_exclude_clause(query: str) -> str:
 
 
 def _excluded_series_names(query: str) -> set[str]:
-    """"exclude: A, B" 절에서 제외 대상 시리즈명 집합을 뽑아 classify_product_item()이
+    """ "exclude: A, B" 절에서 제외 대상 시리즈명 집합을 뽑아 classify_product_item()이
     해당 시리즈를 명시적으로 걸러내는 데 쓴다(그동안은 Tavily 쿼리 문구로만 힌트를 줬을 뿐,
     실제로 걸러내는 필터가 없었다).
 
@@ -833,7 +902,9 @@ def _excluded_series_names(query: str) -> set[str]:
     return {
         canonical
         for canonical in matched
-        if not any(other != canonical and other.startswith(canonical) for other in matched)
+        if not any(
+            other != canonical and other.startswith(canonical) for other in matched
+        )
     }
 
 
@@ -916,7 +987,9 @@ def build_product_search_pipeline_result(
     product_items = extract_product_items(filtered_candidates)
     if extra_items:
         product_items = product_items + extra_items
-    normalized_products, rejected_products, rejection_summary = collect_product_filter_diagnostics(product_items, query)
+    normalized_products, rejected_products, rejection_summary = (
+        collect_product_filter_diagnostics(product_items, query)
+    )
     deduped_series = dedupe_extracted_series(normalized_products)
     answer = format_product_search_results(deduped_series, query, rejection_summary)
     return {
@@ -952,7 +1025,13 @@ def parse_product_markdown_table(text: str) -> list[dict[str, Any]]:
                 continue
             if current:
                 parsed.append(current)
-            current = {"name": name, "features": "", "recommendation": "", "price": "", "url": None}
+            current = {
+                "name": name,
+                "features": "",
+                "recommendation": "",
+                "price": "",
+                "url": None,
+            }
     if current:
         parsed.append(current)
     return parsed
@@ -1053,7 +1132,10 @@ async def run_parallel_tavily_product_search(query: str) -> dict[str, Any]:
 
 def _query_requests_surface(query: str) -> bool:
     upper = _upper_name(query)
-    return any(surface.replace("AG PRO", "AG-PRO") in upper for surface in BOOT_SURFACE_KEYWORDS)
+    return any(
+        surface.replace("AG PRO", "AG-PRO") in upper
+        for surface in BOOT_SURFACE_KEYWORDS
+    )
 
 
 def _merge_parallel_results(results: list[dict[str, Any]]) -> dict[str, Any]:
@@ -1079,7 +1161,9 @@ def _merge_parallel_results(results: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def _parallel_search_state(parallel_result: dict[str, Any]) -> tuple[str, list[str]]:
-    branches = [value for value in (parallel_result or {}).values() if isinstance(value, dict)]
+    branches = [
+        value for value in (parallel_result or {}).values() if isinstance(value, dict)
+    ]
     failed_sellers = [
         str(branch.get("seller") or branch.get("domain") or "지원 판매처")
         for branch in branches
@@ -1106,7 +1190,10 @@ def _set_pipeline_status(
 async def _run_surface_expanded_search(query: str) -> dict[str, Any]:
     expansion_queries = [f"{query} {surface}" for surface in ("FG", "AG", "TF", "IC")]
     expanded_results = await asyncio.gather(
-        *(run_parallel_tavily_product_search(expanded_query) for expanded_query in expansion_queries)
+        *(
+            run_parallel_tavily_product_search(expanded_query)
+            for expanded_query in expansion_queries
+        )
     )
     return _merge_parallel_results(expanded_results)
 
@@ -1118,11 +1205,15 @@ async def run_product_search_pipeline(query: str) -> dict[str, Any]:
     # 그대로 노출돼 같은 조건인데도 "됐다가 안됐다가"하는 문제가 있었다.
     cache_items = _raw_cache_search_items(query)
     if cache_items:
-        result = build_product_search_pipeline_result(query, {}, extra_items=cache_items)
+        result = build_product_search_pipeline_result(
+            query, {}, extra_items=cache_items
+        )
         result["parallel_result"] = {}
         result["expanded_search"] = False
         if not result["deduped_series"]:
-            result["answer"] = build_product_search_fallback_answer(query, result.get("rejection_summary"))
+            result["answer"] = build_product_search_fallback_answer(
+                query, result.get("rejection_summary")
+            )
         result["initial_parallel_result"] = {}
         return _set_pipeline_status(
             result,
@@ -1155,10 +1246,14 @@ async def run_product_search_pipeline(query: str) -> dict[str, Any]:
             expanded_parallel_result = await _run_surface_expanded_search(query)
         except Exception:
             expanded_parallel_result = {}
-        expanded_state, expanded_failed_sellers = _parallel_search_state(expanded_parallel_result)
+        expanded_state, expanded_failed_sellers = _parallel_search_state(
+            expanded_parallel_result
+        )
         failed_sellers.extend(expanded_failed_sellers)
         if expanded_state != "error":
-            expanded_result = build_product_search_pipeline_result(query, expanded_parallel_result)
+            expanded_result = build_product_search_pipeline_result(
+                query, expanded_parallel_result
+            )
             expanded_result["parallel_result"] = expanded_parallel_result
             expanded_result["expanded_search"] = True
             result = expanded_result
@@ -1167,7 +1262,9 @@ async def run_product_search_pipeline(query: str) -> dict[str, Any]:
         if initial_state == "error":
             result["answer"] = build_product_search_error_answer()
         else:
-            result["answer"] = build_product_search_fallback_answer(query, result.get("rejection_summary"))
+            result["answer"] = build_product_search_fallback_answer(
+                query, result.get("rejection_summary")
+            )
 
     result["initial_parallel_result"] = parallel_result
     return _set_pipeline_status(
@@ -1211,7 +1308,9 @@ def _get_product_search_react_agent():
     return _PRODUCT_SEARCH_REACT_AGENT
 
 
-async def product_search_agent(query: str, user_profile: dict | None = None, config=None) -> str:
+async def product_search_agent(
+    query: str, user_profile: dict | None = None, config=None
+) -> str:
     profile_context = _build_profile_context(user_profile)
     final_query = query
     if profile_context:

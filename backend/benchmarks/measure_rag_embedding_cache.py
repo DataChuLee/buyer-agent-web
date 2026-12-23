@@ -22,15 +22,14 @@ import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, cast
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
-from dotenv import load_dotenv
-from langchain_chroma import Chroma
-
+from dotenv import load_dotenv  # noqa: E402
+from langchain_chroma import Chroma  # noqa: E402
 
 DEFAULT_QUERIES = [
     "나이키 머큐리얼 FG 성인용",
@@ -102,17 +101,25 @@ def summarise(samples: list[Sample]) -> dict[str, float | int]:
     }
 
 
-def measure(search: Callable[[str], None], queries: list[str], runs: int) -> list[Sample]:
+def measure(
+    search: Callable[[str], None], queries: list[str], runs: int
+) -> list[Sample]:
     samples: list[Sample] = []
     for query in queries:
         for _ in range(runs):
             started_at = time.perf_counter()
             search(query)
-            samples.append(Sample(query=query, elapsed_ms=(time.perf_counter() - started_at) * 1000))
+            samples.append(
+                Sample(
+                    query=query, elapsed_ms=(time.perf_counter() - started_at) * 1000
+                )
+            )
     return samples
 
 
-def make_search(store: Chroma, k: int, metadata_filter: dict[str, Any] | None) -> Callable[[str], None]:
+def make_search(
+    store: Chroma, k: int, metadata_filter: dict[str, Any] | None
+) -> Callable[[str], None]:
     def search(query: str) -> None:
         store.similarity_search(query, k=k, filter=metadata_filter)
 
@@ -123,8 +130,12 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Compare uncached, cache-cold, and cache-warm Chroma retrieval latency."
     )
-    parser.add_argument("--runs", type=int, default=10, help="Samples per query and mode (default: 10).")
-    parser.add_argument("--k", type=int, default=5, help="Chroma top-k value (default: 5).")
+    parser.add_argument(
+        "--runs", type=int, default=10, help="Samples per query and mode (default: 10)."
+    )
+    parser.add_argument(
+        "--k", type=int, default=5, help="Chroma top-k value (default: 5)."
+    )
     parser.add_argument(
         "--query",
         action="append",
@@ -172,7 +183,7 @@ def main() -> int:
     queries = args.queries or DEFAULT_QUERIES
     cached_embeddings = CachedEmbeddingFunction(_embedding)
     cached_store = Chroma(
-        embedding_function=cached_embeddings,
+        embedding_function=cast(Any, cached_embeddings),
         persist_directory=CHROMA_PERSIST_DIR,
         collection_name="soccer_shoes",
     )
@@ -199,7 +210,7 @@ def main() -> int:
     warm_misses = cached_embeddings.misses - cold_misses
     warm_total = warm_hits + warm_misses
 
-    report = {
+    report: dict[str, Any] = {
         "measured_at_utc": datetime.now(timezone.utc).isoformat(),
         "scope": {
             "collection": "soccer_shoes",
@@ -235,13 +246,19 @@ def main() -> int:
         / f"rag_embedding_cache_{datetime.now().strftime('%Y%m%dT%H%M%SZ')}.json"
     )
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    output_path.write_text(
+        json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
 
     print("RAG embedding-cache benchmark completed")
     print(f"  documents: {document_count:,}")
-    print(f"  uncached mean / p95: {uncached_summary['mean_ms']}ms / {uncached_summary['p95_ms']}ms")
+    print(
+        f"  uncached mean / p95: {uncached_summary['mean_ms']}ms / {uncached_summary['p95_ms']}ms"
+    )
     print(f"  cache cold mean: {report['cache_cold_retrieval']['mean_ms']}ms")
-    print(f"  cache warm mean / p95: {warm_summary['mean_ms']}ms / {warm_summary['p95_ms']}ms")
+    print(
+        f"  cache warm mean / p95: {warm_summary['mean_ms']}ms / {warm_summary['p95_ms']}ms"
+    )
     print(f"  warm-cache speedup: {report['mean_speedup_uncached_to_warm']}x")
     print(f"  warm-cache hit rate: {report['cache']['warm']['hit_rate']:.1%}")
     print(f"  report: {output_path}")

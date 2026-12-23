@@ -15,6 +15,7 @@ import os
 import statistics
 import sys
 import time
+from collections.abc import Mapping, Sequence
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -48,7 +49,7 @@ def summarise(values: list[float]) -> dict[str, float | int]:
     }
 
 
-def candidate_cases(metadatas: list[dict[str, Any]]) -> list[dict[str, str]]:
+def candidate_cases(metadatas: Sequence[Mapping[str, Any]]) -> list[dict[str, str]]:
     seen: set[tuple[str, str]] = set()
     cases: list[dict[str, str]] = []
     for metadata in metadatas:
@@ -63,7 +64,9 @@ def candidate_cases(metadatas: list[dict[str, Any]]) -> list[dict[str, str]]:
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Measure the indexed Product Analysis Agent E2E path.")
+    parser = argparse.ArgumentParser(
+        description="Measure the indexed Product Analysis Agent E2E path."
+    )
     parser.add_argument("--runs", type=int, default=5)
     parser.add_argument("--output", type=Path)
     parser.add_argument(
@@ -86,12 +89,20 @@ async def async_main(args: argparse.Namespace) -> int:
     from Tools.seller_normalization import normalize_seller_display
     from Tools.vectorstore_singleton import CHROMA_PERSIST_DIR, vectorstore
 
-    metadata_rows = vectorstore._collection.get(include=["metadatas"], limit=vectorstore._collection.count())
+    metadata_rows = vectorstore._collection.get(
+        include=["metadatas"], limit=vectorstore._collection.count()
+    )
     if args.case_report:
         previous_report = json.loads(args.case_report.read_text(encoding="utf-8"))
         case = previous_report.get("scope", {}).get("request_case")
-        if not isinstance(case, dict) or not case.get("seller") or not case.get("product_name"):
-            raise SystemExit("--case-report does not contain scope.request_case with seller and product_name.")
+        if (
+            not isinstance(case, dict)
+            or not case.get("seller")
+            or not case.get("product_name")
+        ):
+            raise SystemExit(
+                "--case-report does not contain scope.request_case with seller and product_name."
+            )
     else:
         case = None
         for candidate in candidate_cases(metadata_rows.get("metadatas") or []):
@@ -108,7 +119,9 @@ async def async_main(args: argparse.Namespace) -> int:
                 case = candidate
                 break
     if case is None:
-        raise RuntimeError("No retrievable product case was found in the indexed collection.")
+        raise RuntimeError(
+            "No retrievable product case was found in the indexed collection."
+        )
     retrieval_latencies: list[float] = []
 
     async def indexed_search_only(
@@ -149,16 +162,20 @@ async def async_main(args: argparse.Namespace) -> int:
             started_at = time.perf_counter()
             result = await analysis_agent.product_analysis_agent(
                 query=f"{case['product_name']} 비교 분석",
-                conditions={"seller": case["seller"], "product_name": case["product_name"]},
+                conditions={
+                    "seller": case["seller"],
+                    "product_name": case["product_name"],
+                },
                 return_result=True,
             )
             totals.append((time.perf_counter() - started_at) * 1000)
+            assert isinstance(result, analysis_agent.ProductAnalysisResult)
             response_lengths.append(len(result.answer or ""))
             document_counts.append(len(result.docs))
     finally:
         analysis_agent._crawl_and_search_seller = original_search
 
-    report = {
+    report: dict[str, Any] = {
         "measured_at_utc": datetime.now(timezone.utc).isoformat(),
         "scope": {
             "collection_document_count": vectorstore._collection.count(),
@@ -166,7 +183,12 @@ async def async_main(args: argparse.Namespace) -> int:
             "runs": args.runs,
             "request_case": case,
             "crawler": "replaced by indexed Chroma retrieval",
-            "executed_stages": ["metadata-filtered retrieval", "CRAG relevance grading", "answer generation", "Self-RAG groundedness grading"],
+            "executed_stages": [
+                "metadata-filtered retrieval",
+                "CRAG relevance grading",
+                "answer generation",
+                "Self-RAG groundedness grading",
+            ],
         },
         "important_interpretation": (
             "This is the indexed RAG agent E2E path, not HTTP/SSE or live crawling E2E. "
@@ -183,10 +205,16 @@ async def async_main(args: argparse.Namespace) -> int:
         / f"indexed_rag_agent_e2e_{datetime.now().strftime('%Y%m%dT%H%M%SZ')}.json"
     )
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    output_path.write_text(
+        json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
     print("Indexed RAG agent E2E benchmark completed")
-    print(f"  retrieval p50 / p95: {report['retrieval_stage']['p50_ms']}ms / {report['retrieval_stage']['p95_ms']}ms")
-    print(f"  total p50 / p95: {report['indexed_rag_agent_total']['p50_ms']}ms / {report['indexed_rag_agent_total']['p95_ms']}ms")
+    print(
+        f"  retrieval p50 / p95: {report['retrieval_stage']['p50_ms']}ms / {report['retrieval_stage']['p95_ms']}ms"
+    )
+    print(
+        f"  total p50 / p95: {report['indexed_rag_agent_total']['p50_ms']}ms / {report['indexed_rag_agent_total']['p95_ms']}ms"
+    )
     print(f"  report: {output_path}")
     return 0
 

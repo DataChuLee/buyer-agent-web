@@ -2,7 +2,6 @@ import os
 import sys
 import unittest
 
-
 BACKEND_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if BACKEND_DIR not in sys.path:
     sys.path.insert(0, BACKEND_DIR)
@@ -10,7 +9,7 @@ if BACKEND_DIR not in sys.path:
 os.environ.setdefault("LANGCHAIN_TRACING_V2", "false")
 os.environ.setdefault("LANGSMITH_TRACING", "false")
 
-from FastAPI.main import _build_chat_response
+from FastAPI.main import _build_chat_response  # noqa: E402
 
 
 class BuildChatResponseTest(unittest.TestCase):

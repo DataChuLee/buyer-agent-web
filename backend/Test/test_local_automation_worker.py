@@ -4,13 +4,12 @@ import tempfile
 import unittest
 from pathlib import Path
 
-
 BACKEND_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if BACKEND_DIR not in sys.path:
     sys.path.insert(0, BACKEND_DIR)
 
-from AutomationWorker.models import CheckoutSessionPayload
-from AutomationWorker.service import (
+from AutomationWorker.models import CheckoutSessionPayload  # noqa: E402
+from AutomationWorker.service import (  # noqa: E402
     AutomationCommandRunner,
     CheckoutAutomationDriver,
     FinalizationResult,
