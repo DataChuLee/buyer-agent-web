@@ -4,7 +4,7 @@
 - [ ] (이슈 #36) backend 구조 정리 0단계: 멈춘 대화 재개 테스트 확인 (테스트 기준선은 SPEC에 기록함)
 - [ ] (이슈 #36) `backend/CLAUDE.md` 내용 정리: "해당 폴더의 `TODO.md` 갱신" 지시가 게이트(`backend/TODO.md`)와 어긋나고, 구조 그림과 LangMem 설명이 실제 코드와 다름
 - [ ] (이슈 #36) `backend/AGENTS.md`는 `backend/CLAUDE.md`와 거의 같은 사본 — 유지할지 합칠지 소유자 확인. CODEOWNERS에도 빠져 있음
-
+- [x] (하네스, 이슈 #14) claude-review가 하위 폴더 지시 파일(`backend/Claude.md`·`AGENTS.md`·하위 `.claude/`)도 기본 브랜치 판으로 덮게. Ruleset에 Code Owners 리뷰·관리자 PR 우회 설정(사용자 실행)
 - [x] (보안, PR 2/2) 채팅 API에 로그인 검증 연결: `/chat`·`/chat/stream`은 유효한 로그인이 없으면 401, 본문 `user_id` 대신 토큰의 `sub`를 쓴다. Next.js 라우트는 `Authorization`을 전달. 500·SSE error·502 응답에서 예외 원문과 백엔드 주소 제거, `AUTH_DISABLED`만 켜져 있으면 서버 시작 거부(로컬은 `AUTH_DISABLED_LOCAL_ONLY` 함께 필요). 배포 시 백엔드에 `SUPABASE_URL` 필요, 프론트·백엔드 동시 배포. 리뷰 기록 2026-12-23: 🔴 없음, 💡 미반영: `/chat/stream`의 상태 조회 실패 응답 형식, `AutomationWorker`의 `str(exc)` 응답.
 - [ ] (보안) 사용자별 호출 횟수 제한 없음 — 로그인한 사용자의 과다 호출(LLM 비용)을 막으려면 필요.
 - [x] (보안, PR 1/2) Supabase 로그인 검증 모듈 `FastAPI/auth.py`(JWKS + 레거시 HS256). 가짜 kid로 공개키 재조회를 남용하지 못하게 최소 간격 10초, 조회 실패해도 기존 키 유지, 조회 장애는 503. 리뷰 기록 2026-12-23: 🔴 없음, 🟡 반영 완료. 채팅 API 연결은 PR 2/2.
@@ -20,7 +20,7 @@
 - [x] (frontend, 이슈 #28 PR 2) 랜딩 히어로를 문장 + 비교표 예시("예시 화면") 2단으로, 01·02·03 섹션·작동 방식 버튼 삭제, 기능 카드는 테두리 없는 목록, 실험 결과는 값에 비례하는 막대, 헤드라인 단색, 대시보드 빈 화면 추천 칩을 브랜드·지면·예산 빠른 선택(`quick-conditions.tsx`)으로, 다크 배경·표면 토큰을 녹색 기운(`#0b120e` 계열)으로. 화면 인수조건 43/43(Playwright). 리뷰 기록 2026-12-07: 🔴 실험 막대가 수치 글자와 같은 flex 줄에서 줄어들어 비례가 깨짐(390px에서 정확도 막대 두 개 길이가 같음) → 트랙 안 막대로 수정, 💡 빠른 선택 focus 링 → 반영. 미반영 💡: 승인 창 `--surface-raised` 남색 기운, 라이트 랜딩 배경 `neutral-50` 토큰화
 
 - [x] (하네스, 이슈 #4 일부) claude-review가 `.claude/`·`CLAUDE.md`·MCP 설정을 기본 브랜치 판으로 덮고 돌게, `id-token: write` 제거, CODEOWNERS 추가. 리뷰 기록 2026-11-29: 🔴 HARNESS.md의 agent-fix 설명 정정, 🟡 덮는 경로 확대·`git reset`으로 staged 정리, 💡 순서 검사 assert·`.gitignore` 소유 — 모두 반영. 3차 🔴: 2차 제안으로 넣은 `skip-worktree`가 action 복원을 조용히 깨뜨림(로컬 재현) → 제거하고 테스트로 금지
-- [ ] (하네스 후속) 리뷰 job에서 PR이 `.claude/**/*.py`를 바꾸면 base 판 Stop 훅이 없는 pytest·mypy로 block할 수 있음 → gate가 리뷰 job 환경변수를 보고 stop 검사를 건너뛰게
+- [ ] (하네스 후속) 리뷰 job에서 PR이 `.claude/**/*.py`를 바꾸면 base 판 Stop 훅이 없는 pytest·mypy로 block할 수 있음 → gate가 리뷰 job 환경변수를 보고 stop 검사를 건너뛰게 (#14 이후 head에만 있는 하위 `.claude/**/*.py` 삭제도 같은 원인)
 - [ ] (하네스, 이슈 #4 후속) agent-fix 에이전트가 `git add -A`·`commit -a`로 action이 되돌린 `.claude/`를 커밋해 하네스 변경 PR을 되돌릴 수 있음
 
 - [x] `Test/test_product_search_notebook.py`: `Product_Search.ipynb`가 git 미추적(`backend/*.ipynb`)이라 CI에서 7개가 FileNotFoundError로 실패 → 노트북이 없으면 클래스 전체 skip (로컬에서는 그대로 검사)
