@@ -62,8 +62,14 @@ def added_count(summary: str) -> int | None:
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Measure crawl-and-index cache miss/hit latency.")
-    parser.add_argument("--seller", default="soccerboom", choices=["crazy11", "soccerboom", "redsoccer", "cafostore"])
+    parser = argparse.ArgumentParser(
+        description="Measure crawl-and-index cache miss/hit latency."
+    )
+    parser.add_argument(
+        "--seller",
+        default="soccerboom",
+        choices=["crazy11", "soccerboom", "redsoccer", "cafostore"],
+    )
     parser.add_argument("--keyword", default="나이키 머큐리얼")
     parser.add_argument("--min-price", type=int, default=0)
     parser.add_argument("--max-price", type=int, default=999_999)
@@ -86,10 +92,12 @@ async def async_main(args: argparse.Namespace) -> int:
 
     load_dotenv(BACKEND_DIR / ".env")
     if not os.getenv("OPENAI_API_KEY"):
-        raise SystemExit("OPENAI_API_KEY is required because cache misses upsert into Chroma.")
+        raise SystemExit(
+            "OPENAI_API_KEY is required because cache misses upsert into Chroma."
+        )
 
     crawl_module = importlib.import_module("Tools.crawl_and_index")
-    registry_module = importlib.import_module("Tools.crawl_registry")
+    registry_module: Any = importlib.import_module("Tools.crawl_registry")
     payload = {
         "sellers": [args.seller],
         "product_keyword": args.keyword,
@@ -107,7 +115,9 @@ async def async_main(args: argparse.Namespace) -> int:
     hit_latencies: list[float] = []
     samples: list[dict[str, Any]] = []
 
-    with tempfile.TemporaryDirectory(prefix="buyer_agent_crawl_cache_benchmark_") as temp_dir:
+    with tempfile.TemporaryDirectory(
+        prefix="buyer_agent_crawl_cache_benchmark_"
+    ) as temp_dir:
         registry_module._REGISTRY_PATH = str(Path(temp_dir) / "crawl_registry.json")
         try:
             for run_index in range(1, args.runs + 1):
@@ -117,17 +127,27 @@ async def async_main(args: argparse.Namespace) -> int:
                 if registry_path.exists():
                     registry_path.unlink()
 
-                miss_ms, miss_summary = await timed_invoke(crawl_module.crawl_and_index, payload)
-                registered_after_miss = registry_module.is_already_indexed(**registry_request)
+                miss_ms, miss_summary = await timed_invoke(
+                    crawl_module.crawl_and_index, payload
+                )
+                registered_after_miss = registry_module.is_already_indexed(
+                    **registry_request
+                )
                 if not registered_after_miss:
                     raise RuntimeError(
                         "Cache-miss call did not create a usable registry entry; "
                         "a cache-hit comparison would be invalid."
                     )
-                hit_ms, hit_summary = await timed_invoke(crawl_module.crawl_and_index, payload)
-                registered_after_hit = registry_module.is_already_indexed(**registry_request)
+                hit_ms, hit_summary = await timed_invoke(
+                    crawl_module.crawl_and_index, payload
+                )
+                registered_after_hit = registry_module.is_already_indexed(
+                    **registry_request
+                )
                 if not registered_after_hit:
-                    raise RuntimeError("Registry entry unexpectedly disappeared before the cache-hit call.")
+                    raise RuntimeError(
+                        "Registry entry unexpectedly disappeared before the cache-hit call."
+                    )
 
                 miss_latencies.append(miss_ms)
                 hit_latencies.append(hit_ms)
@@ -164,7 +184,13 @@ async def async_main(args: argparse.Namespace) -> int:
             },
             "cache_miss": "live seller crawl plus production Chroma document upsert",
             "cache_hit": "same crawl_and_index tool; skips live crawling and document upsert",
-            "excluded": ["LangGraph orchestration", "RAG retrieval", "CRAG/Self-RAG", "LLM answer generation", "HTTP/SSE"],
+            "excluded": [
+                "LangGraph orchestration",
+                "RAG retrieval",
+                "CRAG/Self-RAG",
+                "LLM answer generation",
+                "HTTP/SSE",
+            ],
         },
         "important_interpretation": (
             "Live seller response time is externally variable. Compare cache-miss and cache-hit p50/p95 "
@@ -182,11 +208,15 @@ async def async_main(args: argparse.Namespace) -> int:
         / f"crawl_index_cache_{datetime.now().strftime('%Y%m%dT%H%M%SZ')}.json"
     )
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    output.write_text(
+        json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
     print("Crawl/index cache benchmark completed")
     print(f"  miss p50 / p95: {miss_stats['p50_ms']}ms / {miss_stats['p95_ms']}ms")
     print(f"  hit p50 / p95: {hit_stats['p50_ms']}ms / {hit_stats['p95_ms']}ms")
-    print(f"  p50 reduction: {report['p50_latency_reduction_percent']}% ({report['p50_speedup_x']}x)")
+    print(
+        f"  p50 reduction: {report['p50_latency_reduction_percent']}% ({report['p50_speedup_x']}x)"
+    )
     print(f"  report: {output}")
     return 0
 

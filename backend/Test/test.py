@@ -1,12 +1,13 @@
-import os
 import asyncio
 import logging
-from dotenv import load_dotenv
+import os
 from contextlib import AsyncExitStack
-from langchain_openai import ChatOpenAI
+
+from dotenv import load_dotenv
 from langchain.agents import create_agent
 from langchain_mcp_adapters.client import MultiServerMCPClient
 from langchain_mcp_adapters.tools import load_mcp_tools
+from langchain_openai import ChatOpenAI
 
 # 로깅 설정: 터미널에서 진행 상황을 볼 수 있게 합니다.
 logging.basicConfig(level=logging.INFO)

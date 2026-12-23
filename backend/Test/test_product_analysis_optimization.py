@@ -5,7 +5,6 @@ from unittest.mock import AsyncMock, patch
 
 from langchain_core.documents import Document
 
-
 BACKEND_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if BACKEND_DIR not in sys.path:
     sys.path.insert(0, BACKEND_DIR)
@@ -14,9 +13,9 @@ os.environ.setdefault("OPENAI_API_KEY", "test-key")
 os.environ.setdefault("LANGCHAIN_TRACING_V2", "false")
 os.environ.setdefault("LANGSMITH_TRACING", "false")
 
-import Agent.product_analysis_agent as analysis_agent
-import Tools.rag_search as rag_search
-from Agent.product_analysis_agent import ProductAnalysisResult
+import Agent.product_analysis_agent as analysis_agent  # noqa: E402
+import Tools.rag_search as rag_search  # noqa: E402
+from Agent.product_analysis_agent import ProductAnalysisResult  # noqa: E402
 
 
 def _product_doc(product_url: str = "https://example.test/product") -> Document:
@@ -46,16 +45,31 @@ def _product_doc(product_url: str = "https://example.test/product") -> Document:
 
 class ProductAnalysisOptimizationTest(unittest.IsolatedAsyncioTestCase):
     def test_extract_price_range_handles_supported_budget_phrases(self):
-        self.assertEqual(analysis_agent._extract_price_range("머큐리얼 10만원대"), (100000, 199999))
-        self.assertEqual(analysis_agent._extract_price_range("머큐리얼 15만원대"), (150000, 159999))
-        self.assertEqual(analysis_agent._extract_price_range("머큐리얼 20만원대"), (200000, 299999))
-        self.assertEqual(analysis_agent._extract_price_range("머큐리얼 10만원 이상"), (100000, 9999999))
-        self.assertEqual(analysis_agent._extract_price_range("머큐리얼 10만원 이하"), (0, 100000))
+        self.assertEqual(
+            analysis_agent._extract_price_range("머큐리얼 10만원대"), (100000, 199999)
+        )
+        self.assertEqual(
+            analysis_agent._extract_price_range("머큐리얼 15만원대"), (150000, 159999)
+        )
+        self.assertEqual(
+            analysis_agent._extract_price_range("머큐리얼 20만원대"), (200000, 299999)
+        )
+        self.assertEqual(
+            analysis_agent._extract_price_range("머큐리얼 10만원 이상"),
+            (100000, 9999999),
+        )
+        self.assertEqual(
+            analysis_agent._extract_price_range("머큐리얼 10만원 이하"), (0, 100000)
+        )
         self.assertEqual(analysis_agent._extract_price_range("머큐리얼"), (0, 999999))
 
     def test_extract_size_reads_condition_or_text(self):
-        self.assertEqual(analysis_agent._extract_size("아무 텍스트", {"size": "265"}), "265")
-        self.assertEqual(analysis_agent._extract_size("사이즈가 265인 제품은 없어?"), "265")
+        self.assertEqual(
+            analysis_agent._extract_size("아무 텍스트", {"size": "265"}), "265"
+        )
+        self.assertEqual(
+            analysis_agent._extract_size("사이즈가 265인 제품은 없어?"), "265"
+        )
         self.assertIsNone(analysis_agent._extract_size("머큐리얼 베이퍼 비교"))
 
     def test_extract_sellers_defaults_to_all_supported_sellers(self):
@@ -66,7 +80,12 @@ class ProductAnalysisOptimizationTest(unittest.IsolatedAsyncioTestCase):
 
     def test_extract_ground_type_when_korean_suffix_is_attached(self):
         # 회귀(과적합 확인 세트): "TF용"처럼 한글이 붙으면 \b 경계가 없어 지면 필터가 빠졌다
-        self.assertEqual(analysis_agent._extract_ground_type("15만원 이하, 팬텀 축구화, TF용 추천해줘"), "TF")
+        self.assertEqual(
+            analysis_agent._extract_ground_type(
+                "15만원 이하, 팬텀 축구화, TF용 추천해줘"
+            ),
+            "TF",
+        )
         self.assertEqual(analysis_agent._extract_ground_type("FG/MG 겸용"), "FG")
         self.assertIsNone(analysis_agent._extract_ground_type("STF100 모델"))
 
@@ -84,7 +103,11 @@ class ProductAnalysisOptimizationTest(unittest.IsolatedAsyncioTestCase):
                 "_crawl_and_search_seller",
                 new=AsyncMock(return_value=[doc]),
             ) as crawl_search,
-            patch.object(analysis_agent, "_generate_answer", new=AsyncMock(return_value="analysis answer")) as generate_answer,
+            patch.object(
+                analysis_agent,
+                "_generate_answer",
+                new=AsyncMock(return_value="analysis answer"),
+            ) as generate_answer,
         ):
             result = await analysis_agent.product_analysis_agent(
                 "crazy11에서 머큐리얼 10만원대 비교 분석",
@@ -137,10 +160,16 @@ class ProductAnalysisOptimizationTest(unittest.IsolatedAsyncioTestCase):
                 "_crawl_and_search_seller",
                 new=AsyncMock(side_effect=fake_crawl_and_search_seller),
             ),
-            patch.object(analysis_agent, "_generate_answer", new=AsyncMock(return_value="analysis answer")),
+            patch.object(
+                analysis_agent,
+                "_generate_answer",
+                new=AsyncMock(return_value="analysis answer"),
+            ),
         ):
             result = await analysis_agent.product_analysis_agent(
-                "축구화 비교", conditions={}, return_result=True,
+                "축구화 비교",
+                conditions={},
+                return_result=True,
             )
 
         first_four_sellers = [doc.metadata["seller"] for doc in result.docs[:4]]
@@ -153,7 +182,9 @@ class ProductAnalysisOptimizationTest(unittest.IsolatedAsyncioTestCase):
                 "_crawl_and_search_seller",
                 new=AsyncMock(return_value=[]),
             ),
-            patch.object(analysis_agent, "_generate_answer", new=AsyncMock()) as generate_answer,
+            patch.object(
+                analysis_agent, "_generate_answer", new=AsyncMock()
+            ) as generate_answer,
         ):
             result = await analysis_agent.product_analysis_agent(
                 "크레이지11에서 머큐리얼 10만원대 TF 비교",
@@ -174,7 +205,9 @@ class ProductAnalysisOptimizationTest(unittest.IsolatedAsyncioTestCase):
         self.assertIn("100,000~199,999원", result.answer)
         self.assertIn("TF", result.answer)
 
-    async def test_product_analysis_agent_does_not_mislabel_retrieval_failure_as_no_result(self):
+    async def test_product_analysis_agent_does_not_mislabel_retrieval_failure_as_no_result(
+        self,
+    ):
         with patch.object(
             analysis_agent,
             "_crawl_and_search_seller",
@@ -188,7 +221,9 @@ class ProductAnalysisOptimizationTest(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(result.docs, [])
         self.assertIn("검색을 완료하지 못했습니다", result.answer)
-        self.assertNotIn("조건을 만족하는 축구화 정보를 찾을 수 없습니다", result.answer)
+        self.assertNotIn(
+            "조건을 만족하는 축구화 정보를 찾을 수 없습니다", result.answer
+        )
 
     async def test_product_analysis_agent_retries_once_when_docs_all_irrelevant(self):
         doc = _product_doc()
@@ -198,9 +233,15 @@ class ProductAnalysisOptimizationTest(unittest.IsolatedAsyncioTestCase):
                 "_crawl_and_search_seller",
                 new=AsyncMock(return_value=[doc]),
             ) as crawl_search,
-            patch.object(analysis_agent, "_generate_answer", new=AsyncMock()) as generate_answer,
+            patch.object(
+                analysis_agent, "_generate_answer", new=AsyncMock()
+            ) as generate_answer,
             patch.object(analysis_agent, "filter_non_shoe_docs", return_value=[]),
-            patch.object(analysis_agent, "rewrite_analysis_query", new=AsyncMock(return_value="넓힌 검색어")),
+            patch.object(
+                analysis_agent,
+                "rewrite_analysis_query",
+                new=AsyncMock(return_value="넓힌 검색어"),
+            ),
         ):
             result = await analysis_agent.product_analysis_agent(
                 "크레이지11에서 머큐리얼 10만원대 비교",
@@ -222,7 +263,9 @@ class ProductAnalysisOptimizationTest(unittest.IsolatedAsyncioTestCase):
                 new=AsyncMock(return_value=[doc]),
             ),
             patch.object(
-                analysis_agent, "_generate_answer", new=AsyncMock(side_effect=["첫 답변", "재생성된 답변"])
+                analysis_agent,
+                "_generate_answer",
+                new=AsyncMock(side_effect=["첫 답변", "재생성된 답변"]),
             ) as generate_answer,
             patch.object(analysis_agent, "answer_cites_only_docs", return_value=False),
         ):
@@ -240,12 +283,24 @@ class ProductAnalysisOptimizationTest(unittest.IsolatedAsyncioTestCase):
         # 이어지는지(카드 텍스트를 LLM이 눈으로 훑고 답하는 대신) 검증.
         doc = _product_doc()
         with (
-            patch.object(analysis_agent, "_crawl_and_search_seller", new=AsyncMock(return_value=[doc])) as crawl_search,
-            patch.object(analysis_agent, "_generate_answer", new=AsyncMock(return_value="analysis answer")),
+            patch.object(
+                analysis_agent,
+                "_crawl_and_search_seller",
+                new=AsyncMock(return_value=[doc]),
+            ) as crawl_search,
+            patch.object(
+                analysis_agent,
+                "_generate_answer",
+                new=AsyncMock(return_value="analysis answer"),
+            ),
         ):
             await analysis_agent.product_analysis_agent(
                 "크레이지11에서 머큐리얼 사이즈 265 있어?",
-                conditions={"seller": "crazy11", "product_name": "머큐리얼", "size": "265"},
+                conditions={
+                    "seller": "crazy11",
+                    "product_name": "머큐리얼",
+                    "size": "265",
+                },
                 return_result=True,
             )
 
@@ -254,21 +309,45 @@ class ProductAnalysisOptimizationTest(unittest.IsolatedAsyncioTestCase):
     def test_filter_non_shoe_docs_drops_gloves_and_balls(self):
         # 사은품 표기("전용쌕/주걱/양말")가 붙은 축구화는 남아야 한다
         shoe = "아디다스 프레데터 엘리트 LL AG (JR7838) 전용쌕/주걱/양말 #"
-        names = [shoe, "팬텀 GK장갑", "울트라 GK 글러브", "나이키 팬텀 축구공 5호", "머큐리얼 라이트 신가드", "레알마드리드 홈 저지 유니폼"]
+        names = [
+            shoe,
+            "팬텀 GK장갑",
+            "울트라 GK 글러브",
+            "나이키 팬텀 축구공 5호",
+            "머큐리얼 라이트 신가드",
+            "레알마드리드 홈 저지 유니폼",
+        ]
         docs = [Document(page_content=n, metadata={"product_name": n}) for n in names]
-        self.assertEqual([d.metadata["product_name"] for d in rag_search.filter_non_shoe_docs(docs)], [shoe])
+        self.assertEqual(
+            [d.metadata["product_name"] for d in rag_search.filter_non_shoe_docs(docs)],
+            [shoe],
+        )
 
-    async def test_product_analysis_agent_passes_parsed_price_range_and_retries_false_refusal(self):
+    async def test_product_analysis_agent_passes_parsed_price_range_and_retries_false_refusal(
+        self,
+    ):
         doc = _product_doc()
         with (
-            patch.object(analysis_agent, "_crawl_and_search_seller", new=AsyncMock(return_value=[doc])),
             patch.object(
-                analysis_agent, "_generate_answer",
-                new=AsyncMock(side_effect=["요청하신 조건에 부합하는 축구화 정보를 찾을 수 없습니다.", "표 답변"]),
+                analysis_agent,
+                "_crawl_and_search_seller",
+                new=AsyncMock(return_value=[doc]),
+            ),
+            patch.object(
+                analysis_agent,
+                "_generate_answer",
+                new=AsyncMock(
+                    side_effect=[
+                        "요청하신 조건에 부합하는 축구화 정보를 찾을 수 없습니다.",
+                        "표 답변",
+                    ]
+                ),
             ) as generate_answer,
         ):
             result = await analysis_agent.product_analysis_agent(
-                "머큐리얼 10만원대 찾아줘", conditions={"product_name": "머큐리얼"}, return_result=True,
+                "머큐리얼 10만원대 찾아줘",
+                conditions={"product_name": "머큐리얼"},
+                return_result=True,
             )
 
         first_message = generate_answer.await_args_list[0].args[1][0].content
@@ -280,9 +359,17 @@ class ProductAnalysisOptimizationTest(unittest.IsolatedAsyncioTestCase):
         doc = _product_doc()
         price = int(doc.metadata["product_price"])
         url = doc.metadata["product_url"]
-        self.assertTrue(rag_search.answer_cites_only_docs(f"₩{price:,} [링크]({url})", [doc]))
-        self.assertFalse(rag_search.answer_cites_only_docs(f"₩{price + 1000:,} [링크]({url})", [doc]))
-        self.assertFalse(rag_search.answer_cites_only_docs(f"₩{price:,} [링크](https://other.test/x)", [doc]))
+        self.assertTrue(
+            rag_search.answer_cites_only_docs(f"₩{price:,} [링크]({url})", [doc])
+        )
+        self.assertFalse(
+            rag_search.answer_cites_only_docs(f"₩{price + 1000:,} [링크]({url})", [doc])
+        )
+        self.assertFalse(
+            rag_search.answer_cites_only_docs(
+                f"₩{price:,} [링크](https://other.test/x)", [doc]
+            )
+        )
 
     def test_answer_prompt_is_versioned_and_forbids_invented_features(self):
         prompt = rag_search._ANSWER_PROMPT
@@ -309,7 +396,11 @@ class ProductAnalysisOptimizationTest(unittest.IsolatedAsyncioTestCase):
         def doc(seller: str, name: str) -> Document:
             return Document(
                 page_content="",
-                metadata={"seller": seller, "product_name": name, "product_url": f"https://x.test/{seller}-{name}"},
+                metadata={
+                    "seller": seller,
+                    "product_name": name,
+                    "product_url": f"https://x.test/{seller}-{name}",
+                },
             )
 
         docs = [
@@ -324,7 +415,12 @@ class ProductAnalysisOptimizationTest(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(
             [(c["seller"], c["name"]) for c in cards],
-            [("크레이지11", "A"), ("크레이지11", "C"), ("크레이지11", "D"), ("카포스토어", "B")],
+            [
+                ("크레이지11", "A"),
+                ("크레이지11", "C"),
+                ("크레이지11", "D"),
+                ("카포스토어", "B"),
+            ],
         )
 
     def test_retrieve_analysis_documents_filtered_applies_size_range_filter(self):
@@ -335,10 +431,17 @@ class ProductAnalysisOptimizationTest(unittest.IsolatedAsyncioTestCase):
             captured["where_document"] = where_document
             return [_product_doc()]
 
-        with patch.object(rag_search.vectorstore, "similarity_search", side_effect=fake_similarity_search):
+        with patch.object(
+            rag_search.vectorstore,
+            "similarity_search",
+            side_effect=fake_similarity_search,
+        ):
             docs = rag_search.retrieve_analysis_documents_filtered(
-                seller_display="크레이지11", product_keyword="머큐리얼",
-                min_price=0, max_price=999999, size="265",
+                seller_display="크레이지11",
+                product_keyword="머큐리얼",
+                min_price=0,
+                max_price=999999,
+                size="265",
             )
 
         self.assertIn({"size_min": {"$lte": 265}}, captured["filter"]["$and"])
@@ -351,20 +454,32 @@ class ProductAnalysisOptimizationTest(unittest.IsolatedAsyncioTestCase):
         # size_min/size_max 범위(260~270)엔 걸려도 실제 size_text(콤마 목록)에 없는 사이즈는 걸러야
         # 한다(중간에 빠진 사이즈까지 있다고 오답하지 않도록).
         with patch.object(
-            rag_search.vectorstore, "similarity_search", side_effect=lambda query, k, filter, where_document=None: [_product_doc()]
+            rag_search.vectorstore,
+            "similarity_search",
+            side_effect=lambda query, k, filter, where_document=None: [_product_doc()],
         ):
             docs = rag_search.retrieve_analysis_documents_filtered(
-                seller_display="크레이지11", product_keyword="머큐리얼",
-                min_price=0, max_price=999999, size="299",
+                seller_display="크레이지11",
+                product_keyword="머큐리얼",
+                min_price=0,
+                max_price=999999,
+                size="299",
             )
 
         self.assertEqual(docs, [])
 
     def test_retrieve_analysis_documents_filtered_raises_on_search_failure(self):
-        with patch.object(rag_search.vectorstore, "similarity_search", side_effect=RuntimeError("network failed")):
+        with patch.object(
+            rag_search.vectorstore,
+            "similarity_search",
+            side_effect=RuntimeError("network failed"),
+        ):
             with self.assertRaises(rag_search.RagRetrievalError):
                 rag_search.retrieve_analysis_documents_filtered(
-                    seller_display="크레이지11", product_keyword="머큐리얼", min_price=0, max_price=999999
+                    seller_display="크레이지11",
+                    product_keyword="머큐리얼",
+                    min_price=0,
+                    max_price=999999,
                 )
 
 

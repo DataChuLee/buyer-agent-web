@@ -27,14 +27,21 @@ INTENT_EXTRACTION_CASES: list[dict] = [
         "message": "10만원대 TF 축구화 추천해주고 판매처 비교한 뒤 제일 싼 곳에서 분석해줘",
         "history": [],
         "expected_intent": "product_search",
-        "expected_capabilities": ["product_search", "seller_search", "product_analysis"],
+        "expected_capabilities": [
+            "product_search",
+            "seller_search",
+            "product_analysis",
+        ],
     },
     # --- 대명사/맥락 참조 ---
     {
         "message": "거기서 제일 싼 거 분석해줘",
         "history": [
             ("user", "나이키 머큐리얼 베이퍼 판매처 알려줘"),
-            ("assistant", "크레이지11, 사커붐, 레드사커, 카포스토어에서 판매 중입니다."),
+            (
+                "assistant",
+                "크레이지11, 사커붐, 레드사커, 카포스토어에서 판매 중입니다.",
+            ),
         ],
         "expected_intent": "product_analysis",
         "expected_capabilities": ["product_analysis"],

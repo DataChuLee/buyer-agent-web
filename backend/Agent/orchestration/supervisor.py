@@ -9,7 +9,6 @@ from langgraph.graph import END
 from langgraph.types import Command
 from pydantic import BaseModel, Field
 
-
 _ALL_COMPARISON_PATTERNS = ["모두", "모든", "전부", "전체", "다같이", "각각"]
 
 
@@ -24,14 +23,20 @@ def wants_all_comparison(message: str) -> bool:
 
 
 class SupervisorDecision(BaseModel):
-    next: Literal["product_search", "seller_search", "product_analysis", "ask_user", "FINISH"]
-    remaining_order: list[Literal["product_search", "seller_search", "product_analysis"]] = Field(
+    next: Literal[
+        "product_search", "seller_search", "product_analysis", "ask_user", "FINISH"
+    ]
+    remaining_order: list[
+        Literal["product_search", "seller_search", "product_analysis"]
+    ] = Field(
         default_factory=list,
         description="이번 턴에 요청된 capability 중 아직 끝나지 않은 것들을, 지금 상황 기준으로 "
         "실행되어야 할 순서대로 다시 나열하세요(매 턴 새로 판단). 예: 아직 구체적인 상품/모델이 "
         "정해지지 않았다면 product_search를 가장 앞에 둡니다.",
     )
-    question: str | None = Field(None, description="next가 ask_user일 때 사용자에게 물어볼 질문")
+    question: str | None = Field(
+        None, description="next가 ask_user일 때 사용자에게 물어볼 질문"
+    )
 
 
 _SUPERVISOR_SYSTEM = """당신은 축구화/풋살화 쇼핑 에이전트의 supervisor입니다.
@@ -64,9 +69,9 @@ _supervisor_llm = None
 def _get_supervisor_classifier():
     global _supervisor_llm
     if _supervisor_llm is None:
-        _supervisor_llm = ChatOpenAI(model="gpt-5.4-nano", temperature=0).with_structured_output(
-            SupervisorDecision
-        )
+        _supervisor_llm = ChatOpenAI(
+            model="gpt-5.4-nano", temperature=0
+        ).with_structured_output(SupervisorDecision)
     return _supervisor_llm
 
 
@@ -84,7 +89,10 @@ _MAX_STEPS_PER_TURN = 3
 async def supervisor_node(state: dict[str, Any]) -> Command:
     past_steps = list(state.get("past_steps") or [])
     if len(past_steps) >= _MAX_STEPS_PER_TURN:
-        return Command(update={"status": "done", "active_agent": None}, goto="queue_user_memory_save")
+        return Command(
+            update={"status": "done", "active_agent": None},
+            goto="queue_user_memory_save",
+        )
 
     message = _last_user_message(state)
     conditions = state.get("user_conditions") or {}
@@ -101,7 +109,9 @@ async def supervisor_node(state: dict[str, Any]) -> Command:
     )
 
     requested_capabilities = list(state.get("requested_capabilities") or [])
-    remaining_requested = [step for step in requested_capabilities if step not in past_steps]
+    remaining_requested = [
+        step for step in requested_capabilities if step not in past_steps
+    ]
 
     # replan: 남은 요청 capability가 있으면, 이번 턴에 LLM이 다시 정렬한 순서(remaining_order)를
     # 우선 채택하고, 빠뜨린 항목은 기존 순서로 보충해 항상 그 첫 번째만 실행한다. LLM이 특정
@@ -111,11 +121,17 @@ async def supervisor_node(state: dict[str, Any]) -> Command:
         if decision.next == "ask_user":
             next_step = "ask_user"
         else:
-            ordered = [step for step in decision.remaining_order if step in remaining_requested]
+            ordered = [
+                step for step in decision.remaining_order if step in remaining_requested
+            ]
             ordered += [step for step in remaining_requested if step not in ordered]
             # 상품이 아직 정해지지 않았는데 product_search가 남아 있으면 그것부터 한다. 프롬프트에도 있는 규칙이지만
             # LLM이 판매처/분석을 먼저 고르는 경우가 실측됨(라우팅 평가 다중 기능 30회 중 8회).
-            has_product_context = bool(state.get("selected_series") or state.get("last_products") or state.get("products"))
+            has_product_context = bool(
+                state.get("selected_series")
+                or state.get("last_products")
+                or state.get("products")
+            )
             if "product_search" in remaining_requested and not has_product_context:
                 ordered.remove("product_search")
                 ordered.insert(0, "product_search")
@@ -133,11 +149,16 @@ async def supervisor_node(state: dict[str, Any]) -> Command:
         next_step = decision.next
 
     if next_step == "FINISH":
-        return Command(update={"status": "done", "active_agent": None}, goto="queue_user_memory_save")
+        return Command(
+            update={"status": "done", "active_agent": None},
+            goto="queue_user_memory_save",
+        )
     if next_step == "ask_user":
         return Command(
             update={
-                "messages": [AIMessage(content=decision.question or "조금 더 자세히 알려주세요.")],
+                "messages": [
+                    AIMessage(content=decision.question or "조금 더 자세히 알려주세요.")
+                ],
                 "status": "waiting_input",
                 "active_agent": None,
                 "question_options": None,

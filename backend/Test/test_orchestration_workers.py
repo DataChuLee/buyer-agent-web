@@ -17,14 +17,14 @@ os.environ.setdefault("OPENAI_API_KEY", "test-key")
 os.environ.setdefault("LANGCHAIN_TRACING_V2", "false")
 os.environ.setdefault("LANGSMITH_TRACING", "false")
 
-import Agent.orchestration.workers as workers
-from Agent.product_analysis_agent import ProductAnalysisResult
-from Agent.product_search_agent import (
+import Agent.orchestration.workers as workers  # noqa: E402
+from Agent.product_analysis_agent import ProductAnalysisResult  # noqa: E402
+from Agent.product_search_agent import (  # noqa: E402
     build_product_search_fallback_answer,
     format_product_search_results,
     is_no_result_answer,
 )
-from State.AgentState_personalization import BuyerAgentStateV2
+from State.AgentState_personalization import BuyerAgentStateV2  # noqa: E402
 
 
 def _noop(_state):
@@ -54,13 +54,25 @@ class ProductSearchWorkerTest(unittest.IsolatedAsyncioTestCase):
             patch.object(
                 workers,
                 "_parse_products",
-                AsyncMock(return_value=[{"name": "나이키 머큐리얼"}, {"name": "아디다스 프레데터"}]),
+                AsyncMock(
+                    return_value=[
+                        {"name": "나이키 머큐리얼"},
+                        {"name": "아디다스 프레데터"},
+                    ]
+                ),
             ),
         ):
-            graph = _build_worker_graph("product_search_worker_node", workers.product_search_worker_node)
+            graph = _build_worker_graph(
+                "product_search_worker_node", workers.product_search_worker_node
+            )
             config = {"configurable": {"thread_id": "ps-1"}}
             first = await graph.ainvoke(
-                {"messages": [], "user_profile": {}, "user_conditions": {"budget": "10만원대"}, "past_steps": []},
+                {
+                    "messages": [],
+                    "user_profile": {},
+                    "user_conditions": {"budget": "10만원대"},
+                    "past_steps": [],
+                },
                 config=config,
             )
             self.assertIn("__interrupt__", first)
@@ -82,9 +94,16 @@ class ProductSearchWorkerTest(unittest.IsolatedAsyncioTestCase):
             patch.object(workers, "product_search_agent", fake_product_search_agent),
             patch.object(workers, "_parse_products", AsyncMock(return_value=[])),
         ):
-            graph = _build_worker_graph("product_search_worker_node", workers.product_search_worker_node)
+            graph = _build_worker_graph(
+                "product_search_worker_node", workers.product_search_worker_node
+            )
             result = await graph.ainvoke(
-                {"messages": [], "user_profile": {}, "user_conditions": {}, "past_steps": []},
+                {
+                    "messages": [],
+                    "user_profile": {},
+                    "user_conditions": {},
+                    "past_steps": [],
+                },
                 config={"configurable": {"thread_id": "ps-2"}},
             )
             self.assertNotIn("__interrupt__", result)
@@ -104,12 +123,22 @@ class ProductSearchWorkerTest(unittest.IsolatedAsyncioTestCase):
             patch.object(workers, "product_search_agent", fake_product_search_agent),
             patch.object(workers, "_parse_products", AsyncMock(return_value=[])),
         ):
-            graph = _build_worker_graph("product_search_worker_node", workers.product_search_worker_node)
+            graph = _build_worker_graph(
+                "product_search_worker_node", workers.product_search_worker_node
+            )
             await graph.ainvoke(
                 {
-                    "messages": [HumanMessage(content="저 중에서 10만원대이고 공격수에게 적합한 시리즈는 뭐야")],
+                    "messages": [
+                        HumanMessage(
+                            content="저 중에서 10만원대이고 공격수에게 적합한 시리즈는 뭐야"
+                        )
+                    ],
                     "user_profile": {},
-                    "user_conditions": {"brand": "나이키", "budget": "10만원대", "surface": "TF"},
+                    "user_conditions": {
+                        "brand": "나이키",
+                        "budget": "10만원대",
+                        "surface": "TF",
+                    },
                     "past_steps": [],
                 },
                 config={"configurable": {"thread_id": "ps-narrow"}},
@@ -130,12 +159,18 @@ class ProductSearchWorkerTest(unittest.IsolatedAsyncioTestCase):
             patch.object(workers, "product_search_agent", fake_product_search_agent),
             patch.object(workers, "_parse_products", AsyncMock(return_value=[])),
         ):
-            graph = _build_worker_graph("product_search_worker_node", workers.product_search_worker_node)
+            graph = _build_worker_graph(
+                "product_search_worker_node", workers.product_search_worker_node
+            )
             await graph.ainvoke(
                 {
                     "messages": [HumanMessage(content="저 중에서 다른 거 없어?")],
                     "user_profile": {},
-                    "user_conditions": {"brand": "나이키", "budget": "10만원대", "surface": "TF"},
+                    "user_conditions": {
+                        "brand": "나이키",
+                        "budget": "10만원대",
+                        "surface": "TF",
+                    },
                     "past_steps": [],
                 },
                 config={"configurable": {"thread_id": "ps-widen"}},
@@ -147,65 +182,109 @@ class ProductSearchWorkerTest(unittest.IsolatedAsyncioTestCase):
         """회귀: "머큐리얼 수퍼플라이로 할게 이걸 판매하는 곳은 어디야"처럼 선택과 새 요청이 한
         메시지에 섞여 있으면, 선택 확정과 함께 그 새 요청(seller_search)이 requested_capabilities에
         큐잉되어야 한다(기존엔 select 분기가 이걸 감지하지 않아 그냥 사라졌음)."""
+
         async def fake_product_search_agent(query, user_profile=None, config=None):
             return "1. 나이키 머큐리얼 수퍼플라이\n2. 아디다스 프레데터"
 
         with (
             patch.object(workers, "product_search_agent", fake_product_search_agent),
             patch.object(
-                workers, "_parse_products",
-                AsyncMock(return_value=[{"name": "나이키 머큐리얼 수퍼플라이"}, {"name": "아디다스 프레데터"}]),
+                workers,
+                "_parse_products",
+                AsyncMock(
+                    return_value=[
+                        {"name": "나이키 머큐리얼 수퍼플라이"},
+                        {"name": "아디다스 프레데터"},
+                    ]
+                ),
             ),
             patch.object(
-                workers, "_resolve_resume",
-                AsyncMock(return_value=workers.PendingResolution(
-                    action="select", selected_indices=[0], followup_capabilities=["seller_search"],
-                )),
+                workers,
+                "_resolve_resume",
+                AsyncMock(
+                    return_value=workers.PendingResolution(
+                        action="select",
+                        selected_indices=[0],
+                        followup_capabilities=["seller_search"],
+                    )
+                ),
             ),
         ):
-            graph = _build_worker_graph("product_search_worker_node", workers.product_search_worker_node)
+            graph = _build_worker_graph(
+                "product_search_worker_node", workers.product_search_worker_node
+            )
             config = {"configurable": {"thread_id": "ps-followup"}}
             await graph.ainvoke(
                 {
-                    "messages": [], "user_profile": {}, "user_conditions": {},
-                    "requested_capabilities": ["product_search"], "past_steps": [],
+                    "messages": [],
+                    "user_profile": {},
+                    "user_conditions": {},
+                    "requested_capabilities": ["product_search"],
+                    "past_steps": [],
                 },
                 config=config,
             )
             second = await graph.ainvoke(
-                Command(resume="머큐리얼 수퍼플라이로 할게 이걸 판매하는 곳은 어디야"), config=config
+                Command(resume="머큐리얼 수퍼플라이로 할게 이걸 판매하는 곳은 어디야"),
+                config=config,
             )
 
-            self.assertEqual(second["requested_capabilities"], ["product_search", "seller_search"])
+            self.assertEqual(
+                second["requested_capabilities"], ["product_search", "seller_search"]
+            )
 
     async def test_ungrounded_question_answer_is_replaced_with_fallback(self):
         """회귀: 카드에 없는 정보(판매처 등)를 묻는 질문에 분류기가 지어낸 답(grounded=False)을
         그대로 내보내지 않고, 정해진 안내 문구로 대체해야 한다(할루시네이션 방지)."""
+
         async def fake_product_search_agent(query, user_profile=None, config=None):
             return "1. 나이키 머큐리얼 수퍼플라이\n2. 아디다스 프레데터"
 
         with (
             patch.object(workers, "product_search_agent", fake_product_search_agent),
             patch.object(
-                workers, "_parse_products",
-                AsyncMock(return_value=[{"name": "나이키 머큐리얼 수퍼플라이"}, {"name": "아디다스 프레데터"}]),
+                workers,
+                "_parse_products",
+                AsyncMock(
+                    return_value=[
+                        {"name": "나이키 머큐리얼 수퍼플라이"},
+                        {"name": "아디다스 프레데터"},
+                    ]
+                ),
             ),
             patch.object(
-                workers, "_resolve_resume",
-                AsyncMock(return_value=workers.PendingResolution(
-                    action="question", message="머큐리얼 수퍼플라이를 판매하는 곳은 '머큐리얼 수퍼플라이'입니다.",
-                    grounded=False,
-                )),
+                workers,
+                "_resolve_resume",
+                AsyncMock(
+                    return_value=workers.PendingResolution(
+                        action="question",
+                        message="머큐리얼 수퍼플라이를 판매하는 곳은 '머큐리얼 수퍼플라이'입니다.",
+                        grounded=False,
+                    )
+                ),
             ),
         ):
-            graph = _build_worker_graph("product_search_worker_node", workers.product_search_worker_node)
+            graph = _build_worker_graph(
+                "product_search_worker_node", workers.product_search_worker_node
+            )
             config = {"configurable": {"thread_id": "ps-ungrounded"}}
             await graph.ainvoke(
-                {"messages": [], "user_profile": {}, "user_conditions": {}, "past_steps": []}, config=config
+                {
+                    "messages": [],
+                    "user_profile": {},
+                    "user_conditions": {},
+                    "past_steps": [],
+                },
+                config=config,
             )
-            second = await graph.ainvoke(Command(resume="이걸 판매하는 곳은 어디야"), config=config)
+            second = await graph.ainvoke(
+                Command(resume="이걸 판매하는 곳은 어디야"), config=config
+            )
 
-            self.assertEqual(second["__interrupt__"][0].value["answer"], workers._UNGROUNDED_QUESTION_FALLBACK)
+            self.assertEqual(
+                second["__interrupt__"][0].value["answer"],
+                workers._UNGROUNDED_QUESTION_FALLBACK,
+            )
 
     async def test_reset_clears_state_and_forwards_message_to_supervisor(self):
         async def fake_product_search_agent(query, user_profile=None, config=None):
@@ -213,17 +292,33 @@ class ProductSearchWorkerTest(unittest.IsolatedAsyncioTestCase):
 
         with (
             patch.object(workers, "product_search_agent", fake_product_search_agent),
-            patch.object(workers, "_parse_products", AsyncMock(return_value=[{"name": "나이키 머큐리얼"}])),
             patch.object(
-                workers, "_resolve_resume", AsyncMock(return_value=workers.PendingResolution(action="reset"))
+                workers,
+                "_parse_products",
+                AsyncMock(return_value=[{"name": "나이키 머큐리얼"}]),
+            ),
+            patch.object(
+                workers,
+                "_resolve_resume",
+                AsyncMock(return_value=workers.PendingResolution(action="reset")),
             ),
         ):
-            graph = _build_worker_graph("product_search_worker_node", workers.product_search_worker_node)
+            graph = _build_worker_graph(
+                "product_search_worker_node", workers.product_search_worker_node
+            )
             config = {"configurable": {"thread_id": "ps-3"}}
             await graph.ainvoke(
-                {"messages": [], "user_profile": {}, "user_conditions": {}, "past_steps": []}, config=config
+                {
+                    "messages": [],
+                    "user_profile": {},
+                    "user_conditions": {},
+                    "past_steps": [],
+                },
+                config=config,
             )
-            result = await graph.ainvoke(Command(resume="아 됐고 판매처 검색해줘"), config=config)
+            result = await graph.ainvoke(
+                Command(resume="아 됐고 판매처 검색해줘"), config=config
+            )
 
             self.assertEqual(result["past_steps"], [])
             self.assertIsNone(result["selected_series"])
@@ -243,12 +338,18 @@ class SellerSearchWorkerTest(unittest.IsolatedAsyncioTestCase):
             patch.object(workers, "seller_search_agent", fake_seller_search_agent),
             patch.object(workers, "_parse_sellers", AsyncMock(return_value=None)),
         ):
-            graph = _build_worker_graph("seller_search_worker_node", workers.seller_search_worker_node)
+            graph = _build_worker_graph(
+                "seller_search_worker_node", workers.seller_search_worker_node
+            )
             await graph.ainvoke(
                 {
                     "messages": [],
                     "user_profile": {},
-                    "user_conditions": {"product_name": "머큐리얼", "budget": "10만원대", "surface": "TF"},
+                    "user_conditions": {
+                        "product_name": "머큐리얼",
+                        "budget": "10만원대",
+                        "surface": "TF",
+                    },
                     "past_steps": [],
                 },
                 config={"configurable": {"thread_id": "ss-budget-1"}},
@@ -269,10 +370,18 @@ class SellerSearchWorkerTest(unittest.IsolatedAsyncioTestCase):
                 AsyncMock(return_value=[{"name": "크레이지11"}, {"name": "사커붐"}]),
             ),
         ):
-            graph = _build_worker_graph("seller_search_worker_node", workers.seller_search_worker_node)
+            graph = _build_worker_graph(
+                "seller_search_worker_node", workers.seller_search_worker_node
+            )
             config = {"configurable": {"thread_id": "ss-1"}}
             first = await graph.ainvoke(
-                {"messages": [], "user_profile": {}, "user_conditions": {}, "past_steps": []}, config=config
+                {
+                    "messages": [],
+                    "user_profile": {},
+                    "user_conditions": {},
+                    "past_steps": [],
+                },
+                config=config,
             )
             self.assertEqual(first["__interrupt__"][0].value["type"], "ss_review")
 
@@ -294,7 +403,9 @@ class SellerSearchWorkerTest(unittest.IsolatedAsyncioTestCase):
                 AsyncMock(return_value=[{"name": "크레이지11"}, {"name": "사커붐"}]),
             ),
         ):
-            graph = _build_worker_graph("seller_search_worker_node", workers.seller_search_worker_node)
+            graph = _build_worker_graph(
+                "seller_search_worker_node", workers.seller_search_worker_node
+            )
             result = await graph.ainvoke(
                 {
                     "messages": [HumanMessage(content="모든 판매처에서 비교해줘")],
@@ -311,6 +422,7 @@ class SellerSearchWorkerTest(unittest.IsolatedAsyncioTestCase):
         """회귀(버그 A): 리뷰 카드 응답 중 "4개 모든 판매처에서 비교해줘"가 condition_update로
         분류돼도(_RESOLUTION_SYSTEM few-shot이 그렇게 유도함) 무한히 같은 카드를 재표시하지 않고
         바로 확정되어야 한다."""
+
         async def fake_seller_search_agent(query, user_profile=None, config=None):
             return "seller answer"
 
@@ -322,30 +434,47 @@ class SellerSearchWorkerTest(unittest.IsolatedAsyncioTestCase):
                 AsyncMock(return_value=[{"name": "크레이지11"}, {"name": "사커붐"}]),
             ),
             patch.object(
-                workers, "_resolve_resume",
-                AsyncMock(return_value=workers.PendingResolution(action="condition_update")),
+                workers,
+                "_resolve_resume",
+                AsyncMock(
+                    return_value=workers.PendingResolution(action="condition_update")
+                ),
             ),
             patch.object(
-                workers, "_apply_condition_update",
+                workers,
+                "_apply_condition_update",
                 AsyncMock(return_value={"product_name": "머큐리얼 베이퍼"}),
             ),
         ):
-            graph = _build_worker_graph("seller_search_worker_node", workers.seller_search_worker_node)
+            graph = _build_worker_graph(
+                "seller_search_worker_node", workers.seller_search_worker_node
+            )
             config = {"configurable": {"thread_id": "ss-condupdate-all"}}
             first = await graph.ainvoke(
-                {"messages": [], "user_profile": {}, "user_conditions": {}, "past_steps": []}, config=config
+                {
+                    "messages": [],
+                    "user_profile": {},
+                    "user_conditions": {},
+                    "past_steps": [],
+                },
+                config=config,
             )
             self.assertEqual(first["__interrupt__"][0].value["type"], "ss_review")
 
-            second = await graph.ainvoke(Command(resume="4개 모든 판매처에서 비교해줘"), config=config)
+            second = await graph.ainvoke(
+                Command(resume="4개 모든 판매처에서 비교해줘"), config=config
+            )
 
             self.assertNotIn("__interrupt__", second)
             self.assertEqual(second["status"], "done")
             self.assertEqual(second["past_steps"], ["seller_search"])
 
-    async def test_selecting_seller_appends_product_analysis_to_requested_capabilities(self):
+    async def test_selecting_seller_appends_product_analysis_to_requested_capabilities(
+        self,
+    ):
         """회귀(버그 B): 판매처 선택이 끝나면 supervisor가 이어서 product_analysis를 판단할 수
         있도록 requested_capabilities에 product_analysis가 추가되어야 한다(기존 값 유지, 중복 없이)."""
+
         async def fake_seller_search_agent(query, user_profile=None, config=None):
             return "seller answer"
 
@@ -357,35 +486,57 @@ class SellerSearchWorkerTest(unittest.IsolatedAsyncioTestCase):
                 AsyncMock(return_value=[{"name": "크레이지11"}, {"name": "사커붐"}]),
             ),
         ):
-            graph = _build_worker_graph("seller_search_worker_node", workers.seller_search_worker_node)
+            graph = _build_worker_graph(
+                "seller_search_worker_node", workers.seller_search_worker_node
+            )
             config = {"configurable": {"thread_id": "ss-append-pa"}}
             await graph.ainvoke(
                 {
-                    "messages": [], "user_profile": {}, "user_conditions": {},
-                    "requested_capabilities": ["seller_search"], "past_steps": [],
+                    "messages": [],
+                    "user_profile": {},
+                    "user_conditions": {},
+                    "requested_capabilities": ["seller_search"],
+                    "past_steps": [],
                 },
                 config=config,
             )
             second = await graph.ainvoke(Command(resume="1"), config=config)
 
-            self.assertEqual(second["requested_capabilities"], ["seller_search", "product_analysis"])
+            self.assertEqual(
+                second["requested_capabilities"], ["seller_search", "product_analysis"]
+            )
 
 
 class ProductAnalysisWorkerTest(unittest.IsolatedAsyncioTestCase):
     async def test_select_routes_to_purchase_prepare(self):
-        doc_card = {"name": "머큐리얼 상품", "seller": "사커붐", "url": "https://example.test/item"}
+        doc_card = {
+            "name": "머큐리얼 상품",
+            "seller": "사커붐",
+            "url": "https://example.test/item",
+        }
 
         async def fake_product_analysis_agent(query, **kwargs):
             return ProductAnalysisResult(answer="analysis answer", docs=["fake-doc"])
 
         with (
-            patch.object(workers, "product_analysis_agent", fake_product_analysis_agent),
-            patch.object(workers, "build_analysis_cards_from_docs", return_value=[doc_card]),
+            patch.object(
+                workers, "product_analysis_agent", fake_product_analysis_agent
+            ),
+            patch.object(
+                workers, "build_analysis_cards_from_docs", return_value=[doc_card]
+            ),
         ):
-            graph = _build_worker_graph("product_analysis_worker_node", workers.product_analysis_worker_node)
+            graph = _build_worker_graph(
+                "product_analysis_worker_node", workers.product_analysis_worker_node
+            )
             config = {"configurable": {"thread_id": "pa-1"}}
             first = await graph.ainvoke(
-                {"messages": [], "user_profile": {}, "user_conditions": {"budget": "10만원대"}, "past_steps": []},
+                {
+                    "messages": [],
+                    "user_profile": {},
+                    "user_conditions": {"budget": "10만원대"},
+                    "past_steps": [],
+                },
                 config=config,
             )
             self.assertEqual(first["__interrupt__"][0].value["type"], "pa_review")
@@ -411,13 +562,21 @@ class ProductAnalysisWorkerTest(unittest.IsolatedAsyncioTestCase):
         async def fake_product_analysis_agent(query, **kwargs):
             return ProductAnalysisResult(answer="analysis answer", docs=[doc])
 
-        with patch.object(workers, "product_analysis_agent", fake_product_analysis_agent):
-            graph = _build_worker_graph("product_analysis_worker_node", workers.product_analysis_worker_node)
+        with patch.object(
+            workers, "product_analysis_agent", fake_product_analysis_agent
+        ):
+            graph = _build_worker_graph(
+                "product_analysis_worker_node", workers.product_analysis_worker_node
+            )
             result = await graph.ainvoke(
                 {
                     "messages": [],
                     "user_profile": {},
-                    "user_conditions": {"seller": "crazy11", "product_name": "머큐리얼", "budget": "10만원대"},
+                    "user_conditions": {
+                        "seller": "crazy11",
+                        "product_name": "머큐리얼",
+                        "budget": "10만원대",
+                    },
                     "past_steps": [],
                 },
                 config={"configurable": {"thread_id": "pa-3"}},
@@ -431,22 +590,35 @@ class ProductAnalysisWorkerTest(unittest.IsolatedAsyncioTestCase):
             return ProductAnalysisResult(answer="4곳 비교 결과", docs=["fake-doc"])
 
         with (
-            patch.object(workers, "product_analysis_agent", fake_product_analysis_agent),
+            patch.object(
+                workers, "product_analysis_agent", fake_product_analysis_agent
+            ),
             patch.object(
                 workers,
                 "build_analysis_cards_from_docs",
                 return_value=[
-                    {"name": "나이키 머큐리얼 수퍼플라이 10 TF", "seller": "크레이지11"},
+                    {
+                        "name": "나이키 머큐리얼 수퍼플라이 10 TF",
+                        "seller": "크레이지11",
+                    },
                     {"name": "나이키 머큐리얼 수퍼플라이 10 TF", "seller": "사커붐"},
                 ],
             ),
         ):
-            graph = _build_worker_graph("product_analysis_worker_node", workers.product_analysis_worker_node)
+            graph = _build_worker_graph(
+                "product_analysis_worker_node", workers.product_analysis_worker_node
+            )
             result = await graph.ainvoke(
                 {
-                    "messages": [HumanMessage(content="그럼 판매자 4곳 모두에서 비교해줘 저 제품을")],
+                    "messages": [
+                        HumanMessage(
+                            content="그럼 판매자 4곳 모두에서 비교해줘 저 제품을"
+                        )
+                    ],
                     "user_profile": {},
-                    "user_conditions": {"product_name": "나이키 머큐리얼 수퍼플라이 10 TF"},
+                    "user_conditions": {
+                        "product_name": "나이키 머큐리얼 수퍼플라이 10 TF"
+                    },
                     "past_steps": [],
                 },
                 config={"configurable": {"thread_id": "pa-2"}},
@@ -466,23 +638,39 @@ class ProductAnalysisWorkerTest(unittest.IsolatedAsyncioTestCase):
             return ProductAnalysisResult(answer="분석 결과", docs=["fake-doc"])
 
         with (
-            patch.object(workers, "product_analysis_agent", fake_product_analysis_agent),
             patch.object(
-                workers, "build_analysis_cards_from_docs",
+                workers, "product_analysis_agent", fake_product_analysis_agent
+            ),
+            patch.object(
+                workers,
+                "build_analysis_cards_from_docs",
                 return_value=[{"name": "머큐리얼 베이퍼", "seller": "크레이지11"}],
             ),
             patch.object(
-                workers, "_resolve_resume",
-                AsyncMock(return_value=workers.PendingResolution(action="condition_update")),
+                workers,
+                "_resolve_resume",
+                AsyncMock(
+                    return_value=workers.PendingResolution(action="condition_update")
+                ),
             ),
-            patch.object(workers, "_apply_condition_update", AsyncMock(return_value={"size": "265"})),
+            patch.object(
+                workers,
+                "_apply_condition_update",
+                AsyncMock(return_value={"size": "265"}),
+            ),
         ):
-            graph = _build_worker_graph("product_analysis_worker_node", workers.product_analysis_worker_node)
+            graph = _build_worker_graph(
+                "product_analysis_worker_node", workers.product_analysis_worker_node
+            )
             config = {"configurable": {"thread_id": "pa-seller-preserve"}}
             await graph.ainvoke(
                 {
-                    "messages": [HumanMessage(content="크레이지11에서 머큐리얼 베이퍼 비교해줘")],
-                    "user_profile": {}, "user_conditions": {}, "past_steps": [],
+                    "messages": [
+                        HumanMessage(content="크레이지11에서 머큐리얼 베이퍼 비교해줘")
+                    ],
+                    "user_profile": {},
+                    "user_conditions": {},
+                    "past_steps": [],
                 },
                 config=config,
             )
@@ -501,7 +689,9 @@ class ProductAnalysisWorkerTest(unittest.IsolatedAsyncioTestCase):
             return ProductAnalysisResult(answer="4곳 비교 결과", docs=["fake-doc"])
 
         with (
-            patch.object(workers, "product_analysis_agent", fake_product_analysis_agent),
+            patch.object(
+                workers, "product_analysis_agent", fake_product_analysis_agent
+            ),
             patch.object(
                 workers,
                 "build_analysis_cards_from_docs",
@@ -511,13 +701,18 @@ class ProductAnalysisWorkerTest(unittest.IsolatedAsyncioTestCase):
                 ],
             ),
         ):
-            graph = _build_worker_graph("product_analysis_worker_node", workers.product_analysis_worker_node)
+            graph = _build_worker_graph(
+                "product_analysis_worker_node", workers.product_analysis_worker_node
+            )
             await graph.ainvoke(
                 {
                     "messages": [HumanMessage(content="4곳 판매처 모두에서 비교해줘")],
                     "user_profile": {},
                     "user_conditions": {"product_name": "나이키 머큐리얼 베이퍼"},
-                    "selected_seller": {"display_name": "크레이지11", "crawler_code": "crazy11"},
+                    "selected_seller": {
+                        "display_name": "크레이지11",
+                        "crawler_code": "crazy11",
+                    },
                     "past_steps": [],
                 },
                 config={"configurable": {"thread_id": "pa-all-comparison"}},
@@ -528,8 +723,13 @@ class ProductAnalysisWorkerTest(unittest.IsolatedAsyncioTestCase):
 
 class SellerExclusionTest(unittest.TestCase):
     def test_extract_excluded_sellers_finds_named_seller(self):
-        self.assertEqual(workers._extract_excluded_sellers("크레이지11 말고 나머지 판매처에서"), ["crazy11"])
-        self.assertEqual(workers._extract_excluded_sellers("사커붐 빼고"), ["soccerboom"])
+        self.assertEqual(
+            workers._extract_excluded_sellers("크레이지11 말고 나머지 판매처에서"),
+            ["crazy11"],
+        )
+        self.assertEqual(
+            workers._extract_excluded_sellers("사커붐 빼고"), ["soccerboom"]
+        )
         self.assertEqual(workers._extract_excluded_sellers("그냥 다 보여줘"), [])
 
     def test_analysis_conditions_excludes_named_seller_on_fresh_entry(self):
@@ -538,7 +738,9 @@ class SellerExclusionTest(unittest.TestCase):
         의해 포함 조건으로 오인되지 않고 여집합으로 처리되는지 확인."""
         state = {
             "user_conditions": {"seller": "crazy11", "product_name": "머큐리얼 베이퍼"},
-            "messages": [HumanMessage(content="크레이지11 말고 나머지 판매처에서 비교해줘")],
+            "messages": [
+                HumanMessage(content="크레이지11 말고 나머지 판매처에서 비교해줘")
+            ],
         }
         conditions = workers._analysis_conditions(state)
         sellers = {s.strip() for s in conditions["seller"].split(",")}
@@ -565,7 +767,12 @@ class ApplyConditionUpdateSellerExclusionTest(unittest.IsolatedAsyncioTestCase):
 
         with patch.object(buyer_graph, "llm", FakeLlm()):
             updated = await workers._apply_condition_update(
-                {"user_conditions": {"seller": "crazy11", "product_name": "머큐리얼 베이퍼"}},
+                {
+                    "user_conditions": {
+                        "seller": "crazy11",
+                        "product_name": "머큐리얼 베이퍼",
+                    }
+                },
                 "크레이지11 말고 나머지 판매처에서 비교해줘",
             )
 
@@ -578,14 +785,30 @@ class ParseProductsNoResultGuardTest(unittest.IsolatedAsyncioTestCase):
         # 회귀: 성공 응답도 실패 응답과 같은 접두어("지원 판매처 4곳의 Tavily 검색 결과에서")로
         # 시작하므로, 짧은 공통 substring만 보면 성공 응답까지 "결과 없음"으로 오판된다.
         text = format_product_search_results(
-            [{"series_name": "머큐리얼 베이퍼", "brand": "나이키", "surface": "FG", "sale_price": 125800, "seller": "크레이지11"}],
+            [
+                {
+                    "series_name": "머큐리얼 베이퍼",
+                    "brand": "나이키",
+                    "surface": "FG",
+                    "sale_price": 125800,
+                    "seller": "크레이지11",
+                }
+            ],
             "나이키 10만원대 FG 축구화 추천",
         )
         self.assertFalse(is_no_result_answer(text))
 
     async def test_parse_products_extracts_cards_from_a_real_success_table(self):
         text = format_product_search_results(
-            [{"series_name": "머큐리얼 베이퍼", "brand": "나이키", "surface": "FG", "sale_price": 125800, "seller": "크레이지11"}],
+            [
+                {
+                    "series_name": "머큐리얼 베이퍼",
+                    "brand": "나이키",
+                    "surface": "FG",
+                    "sale_price": 125800,
+                    "seller": "크레이지11",
+                }
+            ],
             "나이키 10만원대 FG 축구화 추천",
         )
         cards = await workers._parse_products(text)
@@ -593,24 +816,34 @@ class ParseProductsNoResultGuardTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(cards[0]["name"], "머큐리얼 베이퍼")
 
     async def test_parse_products_returns_empty_for_fallback_guidance_text(self):
-        text = build_product_search_fallback_answer("나이키 10만원대 축구화 추천", {"price_mismatch": 3})
+        text = build_product_search_fallback_answer(
+            "나이키 10만원대 축구화 추천", {"price_mismatch": 3}
+        )
         self.assertEqual(await workers._parse_products(text), [])
 
     async def test_parse_products_returns_empty_for_no_candidates_message(self):
         text = format_product_search_results([], "나이키 10만원대 축구화 추천")
         self.assertEqual(await workers._parse_products(text), [])
 
-    async def test_product_search_worker_does_not_create_cards_from_fallback_guidance(self):
+    async def test_product_search_worker_does_not_create_cards_from_fallback_guidance(
+        self,
+    ):
         async def fake_product_search_agent(query, user_profile=None, config=None):
             return build_product_search_fallback_answer(query, {"brand_mismatch": 2})
 
         with patch.object(workers, "product_search_agent", fake_product_search_agent):
-            graph = _build_worker_graph("product_search_worker_node", workers.product_search_worker_node)
+            graph = _build_worker_graph(
+                "product_search_worker_node", workers.product_search_worker_node
+            )
             result = await graph.ainvoke(
                 {
                     "messages": [],
                     "user_profile": {},
-                    "user_conditions": {"brand": "나이키", "budget": "10만원대", "product_name": "머큐리얼"},
+                    "user_conditions": {
+                        "brand": "나이키",
+                        "budget": "10만원대",
+                        "product_name": "머큐리얼",
+                    },
                     "past_steps": [],
                 },
                 config={"configurable": {"thread_id": "ps-guard-1"}},
@@ -662,15 +895,26 @@ class SearchMuteConfigTest(unittest.IsolatedAsyncioTestCase):
         with (
             patch.object(workers, "product_search_agent", fake_product_search_agent),
             patch.object(
-                workers, "_parse_products",
-                AsyncMock(return_value=[{"name": "나이키 머큐리얼"}, {"name": "아디다스 프레데터"}]),
+                workers,
+                "_parse_products",
+                AsyncMock(
+                    return_value=[
+                        {"name": "나이키 머큐리얼"},
+                        {"name": "아디다스 프레데터"},
+                    ]
+                ),
             ),
         ):
-            graph = _build_worker_graph("product_search_worker_node", workers.product_search_worker_node)
+            graph = _build_worker_graph(
+                "product_search_worker_node", workers.product_search_worker_node
+            )
             await graph.ainvoke(
                 {
-                    "messages": [], "user_profile": {}, "user_conditions": {"brand": "나이키"},
-                    "requested_capabilities": ["product_search"], "past_steps": [],
+                    "messages": [],
+                    "user_profile": {},
+                    "user_conditions": {"brand": "나이키"},
+                    "requested_capabilities": ["product_search"],
+                    "past_steps": [],
                 },
                 config={"configurable": {"thread_id": "ps-mute-1"}},
             )
@@ -682,13 +926,26 @@ class ReferenceResolutionHelperTest(unittest.TestCase):
     def test_resolve_product_reference_by_ordinal(self):
         state = {
             "messages": [HumanMessage(content="첫 번째 제품 판매하는 곳 알려줘")],
-            "last_products": [{"name": "나이키 머큐리얼 베이퍼"}, {"name": "아디다스 프레데터"}],
+            "last_products": [
+                {"name": "나이키 머큐리얼 베이퍼"},
+                {"name": "아디다스 프레데터"},
+            ],
         }
-        self.assertEqual(workers._resolve_product_reference(state)["name"], "나이키 머큐리얼 베이퍼")
+        self.assertEqual(
+            workers._resolve_product_reference(state)["name"], "나이키 머큐리얼 베이퍼"
+        )
 
     def test_normalize_product_cards_fills_blank_fields_and_link(self):
         cards = workers._normalize_product_cards(
-            [{"name": "나이키 머큐리얼 베이퍼", "features": None, "recommendation": None, "price": None, "url": None}]
+            [
+                {
+                    "name": "나이키 머큐리얼 베이퍼",
+                    "features": None,
+                    "recommendation": None,
+                    "price": None,
+                    "url": None,
+                }
+            ]
         )
         card = cards[0]
         self.assertEqual(card["features"], "")
@@ -698,7 +955,14 @@ class ReferenceResolutionHelperTest(unittest.TestCase):
         # 회귀: 사이즈 질문("265 사이즈 있어?")을 판단하는 리뷰 응답 분류기가 카드에 실제로
         # 있는 사이즈 정보를 요약에서 보지 못해 항상 "근거 없음"으로 오판하던 버그.
         summary = workers._cards_summary(
-            [{"name": "베이퍼", "seller": "크레이지11", "price": "109,000원", "size": "245, 265, 270"}]
+            [
+                {
+                    "name": "베이퍼",
+                    "seller": "크레이지11",
+                    "price": "109,000원",
+                    "size": "245, 265, 270",
+                }
+            ]
         )
         self.assertIn("265", summary)
 

@@ -5,11 +5,13 @@ LLM을 호출하므로 비용이 들어 수동 실행 전용이다.
 
 사용법: python Test/eval_intent_extraction.py
 """
+
 from __future__ import annotations
 
 import asyncio
 import os
 import sys
+from typing import cast
 
 BACKEND_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if BACKEND_DIR not in sys.path:
@@ -22,31 +24,40 @@ if not _api_key or _api_key == "test-key":
         "실제 키로 환경변수를 설정한 뒤 다시 실행하세요."
     )
 
-from langchain_core.messages import AIMessage, HumanMessage  # noqa: E402
-
 import Agent.LangGraph_buyeragent_with_personalization as buyer_graph  # noqa: E402
+from langchain_core.messages import AIMessage, HumanMessage  # noqa: E402
 from Test.fixtures.intent_extraction_cases import INTENT_EXTRACTION_CASES  # noqa: E402
 
 
 def _build_messages(history: list[tuple[str, str]], message: str) -> list:
     messages = []
     for role, content in history:
-        messages.append(HumanMessage(content=content) if role == "user" else AIMessage(content=content))
+        messages.append(
+            HumanMessage(content=content)
+            if role == "user"
+            else AIMessage(content=content)
+        )
     messages.append(HumanMessage(content=message))
     return messages
 
 
 async def _run_case(case: dict) -> tuple[bool, str]:
-    state = {
-        "messages": _build_messages(case["history"], case["message"]),
-        "intent": "",
-        "user_conditions": {},
-        "user_profile": {},
-    }
+    # 조건 추출 노드가 읽는 값만 채운다
+    state = cast(
+        buyer_graph.BuyerAgentStateV2,
+        {
+            "messages": _build_messages(case["history"], case["message"]),
+            "intent": "",
+            "user_conditions": {},
+            "user_profile": {},
+        },
+    )
     result = await buyer_graph.extract_conditions_and_intent(state)
 
     intent_ok = result.get("intent") == case["expected_intent"]
-    capabilities_ok = set(result.get("requested_capabilities") or []) == set(case["expected_capabilities"])
+    capabilities_ok = set(result.get("requested_capabilities") or []) == set(
+        case["expected_capabilities"]
+    )
     passed = intent_ok and capabilities_ok
 
     detail = (

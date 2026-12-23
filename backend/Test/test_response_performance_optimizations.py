@@ -6,7 +6,6 @@ from unittest.mock import MagicMock, patch
 
 from langchain_core.documents import Document
 
-
 BACKEND_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if BACKEND_DIR not in sys.path:
     sys.path.insert(0, BACKEND_DIR)
@@ -15,9 +14,9 @@ os.environ.setdefault("OPENAI_API_KEY", "test-key")
 os.environ.setdefault("LANGCHAIN_TRACING_V2", "false")
 os.environ.setdefault("LANGSMITH_TRACING", "false")
 
-import Agent.LangGraph_buyeragent_with_personalization as buyer_graph
-from FastAPI.main import _extract_stream_chunk
-from Tools import crawl_and_index
+import Agent.LangGraph_buyeragent_with_personalization as buyer_graph  # noqa: E402
+from FastAPI.main import _extract_stream_chunk  # noqa: E402
+from Tools import crawl_and_index  # noqa: E402
 
 
 class ResponsePerformanceOptimizationTest(unittest.IsolatedAsyncioTestCase):
@@ -98,10 +97,16 @@ class ResponsePerformanceOptimizationTest(unittest.IsolatedAsyncioTestCase):
             return MagicMock()
 
         with (
-            patch.object(buyer_graph, "save_user_memory", side_effect=fake_save_user_memory),
-            patch.object(buyer_graph.asyncio, "create_task", side_effect=fake_create_task),
+            patch.object(
+                buyer_graph, "save_user_memory", side_effect=fake_save_user_memory
+            ),
+            patch.object(
+                buyer_graph.asyncio, "create_task", side_effect=fake_create_task
+            ),
         ):
-            result = await buyer_graph.queue_user_memory_save({"messages": []}, object())
+            result = await buyer_graph.queue_user_memory_save(
+                {"messages": []}, object()
+            )
 
         self.assertEqual(result, {})
         self.assertEqual(len(scheduled), 1)

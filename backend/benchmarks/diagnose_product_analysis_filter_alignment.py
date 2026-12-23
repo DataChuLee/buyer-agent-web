@@ -26,13 +26,21 @@ if str(BACKEND_DIR) not in sys.path:
 def _case_from_report(path: Path) -> dict[str, str]:
     report = json.loads(path.read_text(encoding="utf-8"))
     case = report.get("scope", {}).get("request_case")
-    if not isinstance(case, dict) or not case.get("seller") or not case.get("product_name"):
-        raise SystemExit("--case-report must contain scope.request_case.seller and product_name.")
+    if (
+        not isinstance(case, dict)
+        or not case.get("seller")
+        or not case.get("product_name")
+    ):
+        raise SystemExit(
+            "--case-report must contain scope.request_case.seller and product_name."
+        )
     return {"seller": str(case["seller"]), "product_name": str(case["product_name"])}
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Diagnose Product Analysis RAG filter alignment.")
+    parser = argparse.ArgumentParser(
+        description="Diagnose Product Analysis RAG filter alignment."
+    )
     parser.add_argument("--case-report", type=Path, required=True)
     parser.add_argument("--output", type=Path)
     return parser.parse_args()
@@ -53,7 +61,9 @@ def document_summary(doc: Any) -> dict[str, Any]:
 def main(args: argparse.Namespace) -> int:
     load_dotenv(BACKEND_DIR / ".env")
     if not os.getenv("OPENAI_API_KEY"):
-        raise SystemExit("OPENAI_API_KEY is required because Chroma query embeddings are live.")
+        raise SystemExit(
+            "OPENAI_API_KEY is required because Chroma query embeddings are live."
+        )
 
     import Agent.product_analysis_agent as analysis_agent
     from Tools.rag_search import RagRetrievalError, retrieve_analysis_documents_filtered
@@ -84,7 +94,10 @@ def main(args: argparse.Namespace) -> int:
             strict_error = None
         except RagRetrievalError as exc:
             strict_docs = []
-            strict_error = {"type": type(exc.__cause__).__name__, "message": str(exc.__cause__)}
+            strict_error = {
+                "type": type(exc.__cause__).__name__,
+                "message": str(exc.__cause__),
+            }
         try:
             without_optional_docs = retrieve_analysis_documents_filtered(
                 seller_display=seller_display,
@@ -95,16 +108,23 @@ def main(args: argparse.Namespace) -> int:
             without_optional_error = None
         except RagRetrievalError as exc:
             without_optional_docs = []
-            without_optional_error = {"type": type(exc.__cause__).__name__, "message": str(exc.__cause__)}
+            without_optional_error = {
+                "type": type(exc.__cause__).__name__,
+                "message": str(exc.__cause__),
+            }
         seller_results.append(
             {
                 "crawler_seller": seller,
                 "seller_display_filter": seller_display,
                 "strict_filter_document_count": len(strict_docs),
-                "strict_filter_documents": [document_summary(doc) for doc in strict_docs],
+                "strict_filter_documents": [
+                    document_summary(doc) for doc in strict_docs
+                ],
                 "strict_filter_error": strict_error,
                 "without_ground_or_size_document_count": len(without_optional_docs),
-                "without_ground_or_size_documents": [document_summary(doc) for doc in without_optional_docs],
+                "without_ground_or_size_documents": [
+                    document_summary(doc) for doc in without_optional_docs
+                ],
                 "without_ground_or_size_error": without_optional_error,
             }
         )
@@ -131,7 +151,9 @@ def main(args: argparse.Namespace) -> int:
         / f"product_analysis_filter_alignment_{datetime.now().strftime('%Y%m%dT%H%M%SZ')}.json"
     )
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    output.write_text(
+        json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
     print(f"Filter-alignment diagnostic completed: {output}")
     return 0
 

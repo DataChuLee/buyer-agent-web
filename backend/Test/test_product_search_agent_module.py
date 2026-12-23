@@ -4,23 +4,25 @@ import sys
 import unittest
 from unittest.mock import patch
 
-
 BACKEND_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if BACKEND_DIR not in sys.path:
     sys.path.insert(0, BACKEND_DIR)
 
 
-from Agent.product_search_agent import (
+from Agent.product_search_agent import (  # noqa: E402
     BRAND_RULES,
-    PRODUCT_SEARCH_DOMAINS,
     PRODUCT_SEARCH_DOMAIN_LABELS,
+    PRODUCT_SEARCH_DOMAINS,
     SERIES_BRAND,
     SERIES_DESCRIPTIONS,
     SERIES_PATTERNS,
-    build_product_search_pipeline_result,
+    _raw_cache_search_items,
+    _raw_cache_search_keyword,
+    _raw_cache_search_keywords,
     build_product_search_fallback_answer,
-    build_tavily_product_search_query,
+    build_product_search_pipeline_result,
     build_recommendation_reason,
+    build_tavily_product_search_query,
     collect_product_filter_diagnostics,
     dedupe_extracted_series,
     extract_product_items,
@@ -30,9 +32,6 @@ from Agent.product_search_agent import (
     is_no_result_answer,
     parse_product_markdown_table,
     run_product_search_pipeline,
-    _raw_cache_search_items,
-    _raw_cache_search_keyword,
-    _raw_cache_search_keywords,
 )
 
 
@@ -49,7 +48,6 @@ class ProductSearchAgentModuleTest(unittest.TestCase):
         )
         self.assertEqual(PRODUCT_SEARCH_DOMAIN_LABELS["capostore.co.kr"], "카포스토어")
         self.assertNotIn("cafostore.co.kr", PRODUCT_SEARCH_DOMAINS)
-
 
     def test_tavily_query_does_not_force_price_when_budget_missing(self):
         query = build_tavily_product_search_query("발볼 넓은 나이키 축구화 추천")
@@ -131,7 +129,9 @@ class ProductSearchAgentModuleTest(unittest.TestCase):
         self.assertEqual(len(items), 2)
         self.assertEqual(items[0]["raw_name"], "나이키 ACG 타월(FJ2366-012)")
         self.assertEqual(items[0]["sale_price"], 54900)
-        self.assertEqual(items[1]["raw_name"], "줌 머큐리얼 베이퍼 16 엘리트 AG-PRO(IU3519-850)")
+        self.assertEqual(
+            items[1]["raw_name"], "줌 머큐리얼 베이퍼 16 엘리트 AG-PRO(IU3519-850)"
+        )
         self.assertEqual(items[1]["consumer_price"], 339000)
         self.assertEqual(items[1]["sale_price"], 186000)
 
@@ -223,7 +223,9 @@ class ProductSearchAgentModuleTest(unittest.TestCase):
 
         self.assertEqual(filtered, [])
 
-    def test_price_filter_falls_back_to_consumer_price_only_when_sale_price_is_missing(self):
+    def test_price_filter_falls_back_to_consumer_price_only_when_sale_price_is_missing(
+        self,
+    ):
         items = [
             {
                 "raw_name": "나이키 팬텀 6 로우 아카데미 FG/MG(HQ2032-800)",
@@ -241,7 +243,9 @@ class ProductSearchAgentModuleTest(unittest.TestCase):
         self.assertEqual(filtered[0]["price_match_source"], "consumer_price")
         self.assertEqual(filtered[0]["price_match_value"], 109000)
 
-    def test_pipeline_returns_rejection_diagnostics_when_strict_filters_remove_all_items(self):
+    def test_pipeline_returns_rejection_diagnostics_when_strict_filters_remove_all_items(
+        self,
+    ):
         parallel_result = {
             "soccerboom": {
                 "seller": "사커붐",
@@ -269,7 +273,9 @@ class ProductSearchAgentModuleTest(unittest.TestCase):
 
         self.assertEqual(result["deduped_series"], [])
         self.assertEqual(result["rejection_summary"]["price_mismatch"], 1)
-        self.assertEqual(result["rejected_products"][0]["reject_reason"], "price_mismatch")
+        self.assertEqual(
+            result["rejected_products"][0]["reject_reason"], "price_mismatch"
+        )
 
     def test_pipeline_result_builds_parseable_series_table(self):
         parallel_result = {
@@ -366,9 +372,27 @@ class ProductSearchAgentModuleTest(unittest.TestCase):
         """회귀: 같은 시리즈+지면이 가격/판매처만 다르게 여러 행으로 쪼개져 보이던 버그.
         "시리즈 추천"은 SKU 단위가 아니라 시리즈 단위여야 하므로 최저가 1개만 남아야 한다."""
         rows = [
-            {"brand": "나이키", "series_name": "머큐리얼 베이퍼", "surface": "TF", "sale_price": 149000, "seller": "크레이지11"},
-            {"brand": "나이키", "series_name": "머큐리얼 베이퍼", "surface": "TF", "sale_price": 109000, "seller": "크레이지11"},
-            {"brand": "나이키", "series_name": "머큐리얼 베이퍼", "surface": "TF", "sale_price": 139000, "seller": "사커붐"},
+            {
+                "brand": "나이키",
+                "series_name": "머큐리얼 베이퍼",
+                "surface": "TF",
+                "sale_price": 149000,
+                "seller": "크레이지11",
+            },
+            {
+                "brand": "나이키",
+                "series_name": "머큐리얼 베이퍼",
+                "surface": "TF",
+                "sale_price": 109000,
+                "seller": "크레이지11",
+            },
+            {
+                "brand": "나이키",
+                "series_name": "머큐리얼 베이퍼",
+                "surface": "TF",
+                "sale_price": 139000,
+                "seller": "사커붐",
+            },
         ]
 
         deduped = dedupe_extracted_series(rows)
@@ -377,16 +401,26 @@ class ProductSearchAgentModuleTest(unittest.TestCase):
         self.assertEqual(deduped[0]["sale_price"], 109000)
 
     def test_extract_series_name_drops_generation_number(self):
-        self.assertEqual(extract_series_name("나이키 줌 머큐리얼 베이퍼 16 프로 TF"), "머큐리얼 베이퍼")
-        self.assertEqual(extract_series_name("나이키 줌 머큐리얼 수퍼플라이 10 아카데미"), "머큐리얼 수퍼플라이")
+        self.assertEqual(
+            extract_series_name("나이키 줌 머큐리얼 베이퍼 16 프로 TF"),
+            "머큐리얼 베이퍼",
+        )
+        self.assertEqual(
+            extract_series_name("나이키 줌 머큐리얼 수퍼플라이 10 아카데미"),
+            "머큐리얼 수퍼플라이",
+        )
 
     def test_recommendation_reason_includes_curated_series_description(self):
         reason = build_recommendation_reason(
-            {"brand": "나이키", "series_name": "머큐리얼 베이퍼", "surface": "TF", "sale_price": 109000},
+            {
+                "brand": "나이키",
+                "series_name": "머큐리얼 베이퍼",
+                "surface": "TF",
+                "sale_price": 109000,
+            },
             "나이키 10만원대 TF 축구화 추천",
         )
         self.assertIn(SERIES_DESCRIPTIONS["머큐리얼 베이퍼"], reason)
-
 
     def test_series_filter_rejects_sibling_series_when_series_requested(self):
         items = [
@@ -399,7 +433,9 @@ class ProductSearchAgentModuleTest(unittest.TestCase):
             }
         ]
 
-        filtered = filter_normalized_products(items, "나이키 머큐리얼 10만원대 FG 축구화 추천")
+        filtered = filter_normalized_products(
+            items, "나이키 머큐리얼 10만원대 FG 축구화 추천"
+        )
 
         self.assertEqual(filtered, [])
 
@@ -429,7 +465,9 @@ class ProductSearchAgentModuleTest(unittest.TestCase):
             }
         ]
 
-        filtered = filter_normalized_products(items, "나이키 머큐리얼 10만원대 TF 축구화 추천")
+        filtered = filter_normalized_products(
+            items, "나이키 머큐리얼 10만원대 TF 축구화 추천"
+        )
 
         self.assertEqual(len(filtered), 1)
 
@@ -441,7 +479,9 @@ class ProductSearchAgentModuleTest(unittest.TestCase):
         self.assertIsNone(_raw_cache_search_keyword("나이키 10만원대 축구화 추천"))
 
     @patch("Agent.product_search_agent.load_raw_items_cache")
-    def test_raw_cache_search_items_maps_cache_items_to_internal_schema(self, mock_load_cache):
+    def test_raw_cache_search_items_maps_cache_items_to_internal_schema(
+        self, mock_load_cache
+    ):
         mock_load_cache.return_value = [
             {
                 "seller": "crazy11",
@@ -481,7 +521,9 @@ class ProductSearchAgentModuleTest(unittest.TestCase):
         self.assertEqual(_raw_cache_search_keywords("10만원대 TF 축구화 추천"), [])
 
     @patch("Agent.product_search_agent.load_raw_items_cache")
-    def test_raw_cache_search_items_merges_hits_across_brand_curated_series(self, mock_load_cache):
+    def test_raw_cache_search_items_merges_hits_across_brand_curated_series(
+        self, mock_load_cache
+    ):
         def fake_load_cache(keyword, min_price, max_price):
             if keyword == "머큐리얼 베이퍼":
                 return [
@@ -507,7 +549,10 @@ class ProductSearchAgentModuleTest(unittest.TestCase):
 
         items = _raw_cache_search_items("나이키 10만원대 TF 축구화 추천")
 
-        self.assertEqual({item["raw_name"] for item in items}, {"나이키 머큐리얼 베이퍼 16 TF", "나이키 팬텀 GX TF"})
+        self.assertEqual(
+            {item["raw_name"] for item in items},
+            {"나이키 머큐리얼 베이퍼 16 TF", "나이키 팬텀 GX TF"},
+        )
         self.assertGreater(mock_load_cache.call_count, 1)
 
     @patch("Agent.product_search_agent.run_parallel_tavily_product_search")
@@ -539,7 +584,9 @@ class ProductSearchAgentModuleTest(unittest.TestCase):
 
     @patch("Agent.product_search_agent.run_parallel_tavily_product_search")
     @patch("Agent.product_search_agent.load_raw_items_cache")
-    def test_pipeline_falls_back_to_tavily_when_cache_misses(self, mock_load_cache, mock_tavily):
+    def test_pipeline_falls_back_to_tavily_when_cache_misses(
+        self, mock_load_cache, mock_tavily
+    ):
         mock_load_cache.return_value = None
         mock_tavily.return_value = {}
 
@@ -645,7 +692,9 @@ class ProductSearchAgentModuleTest(unittest.TestCase):
             "나이키 10만원대 TF exclude: 머큐리얼 베이퍼 축구화 추천",
         )
 
-        self.assertEqual([item["series_name"] for item in accepted], ["머큐리얼 수퍼플라이"])
+        self.assertEqual(
+            [item["series_name"] for item in accepted], ["머큐리얼 수퍼플라이"]
+        )
         self.assertEqual(summary.get("excluded_series"), 1)
 
     @patch("Agent.product_search_agent.run_parallel_tavily_product_search")
@@ -664,7 +713,9 @@ class ProductSearchAgentModuleTest(unittest.TestCase):
         self.assertEqual(result["source"], "web_search")
         self.assertEqual(result["deduped_series"], [])
         self.assertIn("외부 검색 서비스를 사용할 수 없어", result["answer"])
-        self.assertIn("검증되지 않은 상품이나 가격은 대신 생성하지 않았습니다", result["answer"])
+        self.assertIn(
+            "검증되지 않은 상품이나 가격은 대신 생성하지 않았습니다", result["answer"]
+        )
         self.assertTrue(is_no_result_answer(result["answer"]))
         self.assertEqual(parse_product_markdown_table(result["answer"]), [])
 
@@ -721,7 +772,9 @@ class ProductSearchAgentModuleTest(unittest.TestCase):
 
         self.assertEqual(result["search_status"], "no_results")
         self.assertEqual(result["deduped_series"], [])
-        self.assertIn("요청 조건에 맞는 실제 판매 상품을 찾지 못했습니다", result["answer"])
+        self.assertIn(
+            "요청 조건에 맞는 실제 판매 상품을 찾지 못했습니다", result["answer"]
+        )
         self.assertNotIn("외부 검색 서비스를 사용할 수 없어", result["answer"])
 
     def test_pipeline_result_merges_extra_cache_items_through_existing_filters(self):
