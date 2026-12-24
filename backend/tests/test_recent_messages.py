@@ -107,6 +107,21 @@ class RecentMessagesTest(unittest.IsolatedAsyncioTestCase):
                 self.assertIn("[사용자 프로필] 예산: 10만원대; 포지션: 공격수", system)
                 self.assertIn("[이번 대화의 조건] 예산: 20만원대; 사이즈: 265", system)
 
+    async def test_condition_equal_to_profile_is_sent_once(self):
+        store = await _store_with({"position": "공격수"})
+        system, _ = await self._sent(
+            graph.chitchat_node, store, user_conditions={"position": "공격수"}
+        )
+        self.assertEqual(system.count("공격수"), 1)
+
+    async def test_profile_extraction_is_told_to_skip_values_from_questions(self):
+        await graph.save_user_memory(
+            {"user_id": "u", "messages": _messages(1)}, InMemoryStore()
+        )
+        system = self.extractor.ainvoke.await_args.args[0][0].content
+        self.assertIn("질문이나 비교에만 나온 브랜드·지면", system)
+        self.assertIn("찾아 달라고 한 조건", system)
+
     async def test_seller_condition_is_sent_as_display_name(self):
         for seller in ("crazy11, soccerboom", "crazy11/soccerboom"):
             system, _ = await self._sent(

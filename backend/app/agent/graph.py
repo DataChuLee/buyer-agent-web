@@ -199,7 +199,10 @@ _PROFILE_EXTRACT_SYSTEM = (
     "이름(name), 선호 브랜드(brand), 예산(budget), 선호 지면(surface), 포지션(position), "
     "연령대(age_group), 관심 상품(product_name), 선호 판매처(seller), "
     "플레이 스타일(play_style), 신체 특징(physical_traits). "
-    "대화에서 명시적으로 드러난 항목만 채우고, 알 수 없는 항목은 비워 두세요(추측 금지)."
+    "대화에서 명시적으로 드러난 항목만 채우고, 알 수 없는 항목은 비워 두세요(추측 금지). "
+    "사용자가 자신의 정보나 선호로 말한 값, 찾아 달라고 한 조건(예: '나이키 10만원대 찾아줘'), "
+    "챗봇의 질문에 답한 값은 채우세요. 차이나 특징을 묻는 질문이나 비교에만 나온 브랜드·지면은 "
+    "선호가 아니므로 채우지 마세요(예: 'FG랑 AG 차이가 뭐야?')."
 )
 
 
@@ -815,6 +818,8 @@ def _known_info_text(profile: dict, conditions: dict) -> str:
             "이름이나 선호를 물으면 이 정보를 활용해 답하세요.\n"
             f"[사용자 프로필] {profile_text}"
         )
+    # 프로필과 값이 같은 조건은 두 번 보내지 않는다
+    conditions = {k: v for k, v in conditions.items() if v != profile.get(k)}
     if condition_text := _labeled_text(conditions, _CONDITION_LABELS):
         text += (
             "\n\n아래는 이번 대화에서 사용자가 언급한 조건입니다. "
