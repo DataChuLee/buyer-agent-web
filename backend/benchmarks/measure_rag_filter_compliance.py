@@ -168,8 +168,8 @@ def main() -> int:
     if not os.getenv("OPENAI_API_KEY"):
         raise SystemExit("OPENAI_API_KEY is required; no measurement was run.")
 
-    from Tools.rag_search import retrieve_analysis_documents_filtered
-    from Tools.vectorstore_singleton import CHROMA_PERSIST_DIR, vectorstore
+    from app.rag.rag_search import retrieve_analysis_documents_filtered
+    from app.rag.vectorstore import CHROMA_PERSIST_DIR, vectorstore
 
     raw = vectorstore._collection.get(
         include=["metadatas"], limit=vectorstore._collection.count()

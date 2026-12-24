@@ -84,10 +84,10 @@ async def async_main(args: argparse.Namespace) -> int:
     if not os.getenv("OPENAI_API_KEY"):
         raise SystemExit("OPENAI_API_KEY is required; no measurement was run.")
 
-    import Agent.product_analysis_agent as analysis_agent
-    from Tools.rag_search import retrieve_analysis_documents_filtered
-    from Tools.seller_normalization import normalize_seller_display
-    from Tools.vectorstore_singleton import CHROMA_PERSIST_DIR, vectorstore
+    import app.agent.product_analysis_agent as analysis_agent
+    from app.domain.seller_normalization import normalize_seller_display
+    from app.rag.rag_search import retrieve_analysis_documents_filtered
+    from app.rag.vectorstore import CHROMA_PERSIST_DIR, vectorstore
 
     metadata_rows = vectorstore._collection.get(
         include=["metadatas"], limit=vectorstore._collection.count()

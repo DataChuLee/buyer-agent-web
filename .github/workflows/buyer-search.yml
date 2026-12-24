@@ -4,20 +4,17 @@ on:
   pull_request:
     paths:
       - ".github/workflows/buyer-search.yml"
-      - "backend/Agent/product_search_agent.py"
-      - "backend/Agent/seller_search_agent.py"
-      - "backend/Crawling/**"
-      - "backend/Tools/crawl_and_index.py"
-      - "backend/Tools/crawl_registry.py"
-      - "backend/Tools/seller_normalization.py"
-      - "backend/Tools/seller_selection.py"
-      - "backend/Test/test_cache_primitives.py"
-      - "backend/Test/test_crawler_normalization.py"
-      - "backend/Test/test_product_search_agent_module.py"
-      - "backend/Test/test_raw_items_cache.py"
-      - "backend/Test/test_redsoccer_size_extraction.py"
-      - "backend/Test/test_seller_search_agent_module.py"
-      - "backend/Test/test_seller_selection.py"
+      - "backend/app/agent/product_search_agent.py"
+      - "backend/app/agent/seller_search_agent.py"
+      - "backend/app/crawling/**"
+      - "backend/app/domain/**"
+      - "backend/tests/test_cache_primitives.py"
+      - "backend/tests/test_crawler_normalization.py"
+      - "backend/tests/test_product_search_agent_module.py"
+      - "backend/tests/test_raw_items_cache.py"
+      - "backend/tests/test_redsoccer_size_extraction.py"
+      - "backend/tests/test_seller_search_agent_module.py"
+      - "backend/tests/test_seller_selection.py"
   workflow_dispatch:
 
 permissions:
@@ -54,10 +51,10 @@ jobs:
       - name: Run mock-only buyer search tests
         run: >-
           python -m pytest -p no:cacheprovider
-          Test/test_crawler_normalization.py
-          Test/test_redsoccer_size_extraction.py
-          Test/test_cache_primitives.py
-          Test/test_raw_items_cache.py
-          Test/test_product_search_agent_module.py
-          Test/test_seller_search_agent_module.py
-          Test/test_seller_selection.py
+          tests/test_crawler_normalization.py
+          tests/test_redsoccer_size_extraction.py
+          tests/test_cache_primitives.py
+          tests/test_raw_items_cache.py
+          tests/test_product_search_agent_module.py
+          tests/test_seller_search_agent_module.py
+          tests/test_seller_selection.py

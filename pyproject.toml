@@ -3,6 +3,7 @@
 line-length = 88
 target-version = "py311"
 extend-exclude = ["backend/venv", "frontend"]
+src = [".", "backend"]  # `app`·`automation_worker`를 외부 패키지와 구분해 import를 정렬
 
 [tool.ruff.lint]
 select = ["E", "F", "I"]
@@ -17,7 +18,7 @@ markers = [
 ]
 
 [tool.mypy]
-# 각 폴더를 import 기준으로 삼는다. backend 파일은 `Crawling.x`처럼 불리므로, 기준이 없으면
+# 각 폴더를 import 기준으로 삼는다. backend 파일은 `app.rag.x`처럼 불리므로, 기준이 없으면
 # 서로 import하는 파일을 함께 검사할 때 같은 파일을 두 모듈로 보고 멈춘다
 mypy_path = [".claude/hooks", ".github/scripts", "backend"]
 explicit_package_bases = true

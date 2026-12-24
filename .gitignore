@@ -36,7 +36,7 @@ backend/benchmarks/results/
 backend/.playwright-mcp/
 
 # Local diagnostics and generated review artifacts
-backend/Test/_diff_reuse.txt
+backend/tests/_diff_reuse.txt
 backend/dashboard-*.png
 backend/*.ipynb
 

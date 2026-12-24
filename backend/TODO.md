@@ -1,21 +1,26 @@
 # TODO
 
+- [x] (이슈 #36) 2단계: 파일을 `app/{api,agent,rag,crawling,checkout,domain}`·`automation_worker/`·`tests/`로 이동(대응표는 SPEC). 로직은 그대로이고 import·경로·실행 명령만 바꿈. `Test/test.py`·`crawler_result.csv` 삭제, 게이트·CI·Docker 경로 갱신, `backend/CLAUDE.md`·`AGENTS.md`의 구조 그림·LLM·LangMem 설명을 실제 코드에 맞춤(`AGENTS.md`는 소유자 결정으로 유지, CODEOWNERS에 추가). 경로를 고친 실험 스크립트 9개는 검사 대상이 되어 포맷·린트·타입도 함께 정리(동작 변경 없음). 폴더가 나뉘어 동작할 수 없게 된 예비 import(`except ImportError`)는 3단계보다 먼저 제거. 옛 구조로 실제 Postgres에 저장한 대화가 새 구조에서 재개되는 것을 확인함(로컬 PostgreSQL 16, LLM은 가짜). 리뷰 기록 2026-12-23: 🔴 없음, 🟡 import 순서가 바뀌어 저장 경로를 환경 파일에만 적은 단독 스크립트가 다른 크롤 기록을 읽음(→ `crawl_registry.py`가 직접 환경 파일을 읽게 하고 회귀 테스트 추가)·안내 문서의 없는 클래스(→ 삭제) — 반영
+- [ ] (하네스, 낮은 우선순위) Linux에서 `CLAUDE_PROJECT_DIR` 없이 `gate.py check`를 실행하면 상대 경로 때문에 `backend/venv`를 찾지 못함 → 루트를 절대 경로로
+- [ ] (버그, 낮은 우선순위) 조건 추출이 지면이 아닌 단어("머큐리얼")를 `surface`에 채워 지면 질문을 건너뛸 수 있음 → "못 찾으면 비워 두라"는 지침 검토
+- [ ] (버그) 라우팅: 요청하지 않은 seller_search를 붙이는 LLM 추출 오류('미즈노 20만원 이하 HG 축구화 보여줘' 3/3 재현, 상품 탐색 단독 요청)
+- [ ] 상품 탐색 카드의 `url`이 실제 상품 주소가 아니라 네이버 검색 링크임(`format_product_search_results()`가 주소를 넣지 않음)
+- [ ] 뉴발란스처럼 `SERIES_BRAND`에 시리즈가 없는 브랜드는 시리즈 목록에 안 걸리는 실제 상품이 조용히 걸러짐
+- [ ] DB 데이터 품질: 비축구화가 `product_category=축구화`로 들어오고(예: 'WE 베이스 티'), 상품명 '쥬니어'인데 `age_group=성인용`인 문서가 있음 → 크롤 단계 분류가 근본 해결
+- [ ] 실패 캐시가 프로세스 메모리 기준이라 워커가 여러 개면 워커마다 한 번씩 타임아웃을 겪음 → 필요하면 파일로 이동
 - [x] (이슈 #36) 폴더별 안내 문서 이름을 `CLAUDE.md`로 통일, 구조 정리 SPEC(`docs/specs/backend-structure.md`) 승인
 - [x] (이슈 #36) backend 구조 정리 0단계(테스트 기준선은 SPEC에 기록함): 멈춘 대화 재개 테스트 `Test/test_graph_resume.py` 추가 — 전체 그래프를 단계마다 새로 만들어 상품·판매처·분석 리뷰를 재개, 저장 데이터에 backend 모듈 경로가 없음, 노드·`@task` 이름 고정. 리뷰 기록 2026-12-23: 🔴 없음, 🟡 실제 조건 추출 노드·마지막 재개 이후·backend 전체 모듈까지 검사 → 반영. 미반영 💡: 짧은 최상위 모듈 이름(`test` 등)이 import되면 `example.test` URL과 겹쳐 오탐 가능. 한계: `MemorySaver` 기준이라 실제 Postgres 저장은 검사하지 않음
 - [x] (이슈 #36) 1단계 PR 1: `State`·`Tools`·`Crawling`·`AutomationWorker` 포맷·린트·타입 정리. mypy가 backend 파일을 두 모듈로 보고 멈추던 문제를 `pyproject.toml`의 import 기준 폴더로 해결 — import가 풀리면서 backend 전체 오류가 35개에서 50개로 드러남. 이중 import는 3단계에서 없애므로 `type: ignore[no-redef]`로 표시. 동작 변경은 한 곳: 판매처 태스크 자체가 취소되면 전체가 `TypeError`로 끝나는 대신 그 판매처만 `errors`에 기록. 리뷰 기록 2026-12-23: 🔴·🟡 없음(이 기록 보완만 반영)
-- [ ] (버그, 낮은 우선순위) `Crawling/seller_total_test.py`의 `_run_async_in_new_loop`가 `except Exception`만 잡아, 크롤러 안에서 `CancelledError`가 나면 원인이 `NoneType` 오류로 가려짐
+- [ ] (버그, 낮은 우선순위) `app/crawling/runner.py`의 `_run_async_in_new_loop`가 `except Exception`만 잡아, 크롤러 안에서 `CancelledError`가 나면 원인이 `NoneType` 오류로 가려짐
 - [x] (이슈 #36) 1단계 PR 2: `Agent`·`Test`·`benchmarks` 포맷·린트·타입 정리로 backend 전체 `ruff`·`mypy` 위반 0개. 동작 변경 없음. 소유자 결정(2026-12-23)으로 나누지 않고 한 PR에 담아 500줄 상한을 넘김. 취소된 판매처만 `errors`에 기록되는지 보는 테스트 추가(PR #40 리뷰 후속). mypy는 backend 패키지가 설치된 환경에서도 확인해야 CI와 같은 결과가 나옴
-- [ ] (이슈 #36) 2단계 전: 실제 Postgres 체크포인터(`AsyncPostgresSaver`)에 저장된 대화도 재개되는지 확인
-- [ ] (테스트) `Test/test_graph_resume.py` 다음 수정 때: 짧은 모듈 이름 오탐 방지, `_stored_bytes`가 모르는 타입이면 실패, 이름 고정 실패 메시지에 이유 추가
+- [ ] (테스트) `tests/test_graph_resume.py` 다음 수정 때: `_stored_bytes`가 모르는 타입이면 실패, 이름 고정 실패 메시지에 이유 추가
 - [ ] (테스트) 셸에 `LANGSMITH_TRACING=true`가 있으면 테스트가 추적 서버로 연결을 시도함(`setdefault`를 쓰는 테스트 파일 11개) → 공통 `conftest.py`에서 강제로 끄기
 - [x] (이슈 #36) `backend/CLAUDE.md`·`AGENTS.md`의 작업 기록 위치를 게이트와 같은 `backend/TODO.md`로 통일
-- [ ] (이슈 #36) `backend/CLAUDE.md`·`AGENTS.md` 내용 정리: 구조 그림(노드 이름, supervisor 누락)과 LangMem 설명이 실제 코드와 다름 (2단계 문서 정리 때)
-- [ ] (이슈 #36) `backend/AGENTS.md`는 `backend/CLAUDE.md`와 거의 같은 사본 — 유지할지 합칠지 소유자 확인. CODEOWNERS에도 빠져 있음
 - [x] (하네스, 이슈 #14) claude-review가 하위 폴더 지시 파일(`backend/Claude.md`·`AGENTS.md`·하위 `.claude/`)도 기본 브랜치 판으로 덮게. Ruleset에 Code Owners 리뷰·관리자 PR 우회 설정(사용자 실행)
 - [x] (보안, PR 2/2) 채팅 API에 로그인 검증 연결: `/chat`·`/chat/stream`은 유효한 로그인이 없으면 401, 본문 `user_id` 대신 토큰의 `sub`를 쓴다. Next.js 라우트는 `Authorization`을 전달. 500·SSE error·502 응답에서 예외 원문과 백엔드 주소 제거, `AUTH_DISABLED`만 켜져 있으면 서버 시작 거부(로컬은 `AUTH_DISABLED_LOCAL_ONLY` 함께 필요). 배포 시 백엔드에 `SUPABASE_URL` 필요, 프론트·백엔드 동시 배포. 리뷰 기록 2026-12-23: 🔴 없음, 💡 미반영: `/chat/stream`의 상태 조회 실패 응답 형식, `AutomationWorker`의 `str(exc)` 응답.
 - [ ] (보안) 사용자별 호출 횟수 제한 없음 — 로그인한 사용자의 과다 호출(LLM 비용)을 막으려면 필요.
 - [x] (보안, PR 1/2) Supabase 로그인 검증 모듈 `FastAPI/auth.py`(JWKS + 레거시 HS256). 가짜 kid로 공개키 재조회를 남용하지 못하게 최소 간격 10초, 조회 실패해도 기존 키 유지, 조회 장애는 503. 리뷰 기록 2026-12-23: 🔴 없음, 🟡 반영 완료. 채팅 API 연결은 PR 2/2.
-- [ ] (보안, 낮은 우선순위) `FastAPI/auth.py` 공개키 조회가 10초 넘게 걸리면 모르는 kid 요청이 차례로 재조회함 → 간격을 조회 완료 시각부터 재고 대기 상한 두기. 조회가 계속 실패하면 기존 키를 기한 없이 씀 → 최대 유지 시간 검토. 익명 로그인을 켜면 `is_anonymous` 거부 검토.
+- [ ] (보안, 낮은 우선순위) `app/api/auth.py` 공개키 조회가 10초 넘게 걸리면 모르는 kid 요청이 차례로 재조회함 → 간격을 조회 완료 시각부터 재고 대기 상한 두기. 조회가 계속 실패하면 기존 키를 기한 없이 씀 → 최대 유지 시간 검토. 익명 로그인을 켜면 `is_anonymous` 거부 검토.
 - [x] (frontend, 이슈 #16 PR 1) 랜딩·로그인 디자인 정리 1·2단계: Pretendard·`lang="ko"`·오로라 제거·테마 깜빡임 제거·브랜드/표면/라운드 토큰·파랑 계열 제거·lint 오류 2개 수정. 리뷰 기록 2026-12-04: 🔴 없음, 🟡 Hero 높이가 CSS 순서에 기댐(→ `fullHeight` prop)·구매 카드 보조 버튼 알약 모양·"선택 완료" hover 대비 — 모두 반영, 💡 완료 아이콘 색 반영. 미반영 💡: 인라인 script 개발 모드 콘솔 확인, 테마 아이콘 첫 프레임, README 폰트 라이선스 한 줄, 쓰이지 않는 `fillValue` prop 정리
 - [x] (frontend, 이슈 #16 PR 2) 3단계 문구: 축구화 도메인 랜딩 카피·실험 수치 출처·로그인 한국어·대시보드 고지·마이크 버튼 삭제 (`agent/16-landing-copy`). 리뷰 기록 2026-12-04: 🔴 기능 카드 "사이즈·연령대를 먼저 물어봄"이 실제 필수 조건(브랜드·예산·지면)과 다름 → 수정, 🟡 Features 부제 지시어·Results 제목 범위·히어로 되묻기 표현 → 수정, 💡 로그인 오류 고정 한국어 문구·히어로 "사이즈" 표현 → 반영
 - [x] (frontend, 이슈 #19 PR 1) 대화창 정리: 모바일 전송 버튼 잘림(입력칸 `min-w-0`), 영어 문구 한국어로, 원인별 오류 문구(`lib/chat-display.ts`, 내부 주소 비노출), 내부 에이전트 이름 숨김, 완료 단계 취소선 제거, 사이드바 미리보기 마크다운 제거·대기 문구, 작은 제목 대문자·자간 제거. #16 후속(영어 alt, `fillValue` 제거, README Pretendard 라이선스) 함께 처리. 리뷰 기록 2026-12-04: 🔴 없음, 🟡 자동 주문 오류에 영어 원문 노출(→ 고정 한국어 문구)·stripMarkdown이 한글 옆 밑줄을 강조로 오인(→ `*`/`_` 규칙 분리, 회귀 테스트) — 모두 반영, 💡 done 이후 스트림 오류가 답변을 덮어씀 → 반영. 미반영 💡: HTTP 오류 본문 읽는 중 중지, localStorage에 남은 예전 영어 제목·오류 문구(알려진 제한)
@@ -71,11 +76,10 @@
   `FastAPI.main:app`으로 교체하고 미사용 MCP npm 설치 제거. `.dockerignore`가 `State/`를 빼서 현재 그래프 import가 실패하던 문제 수정.
   `requirements.txt`에 `DATABASE_URL` 경로가 쓰는 `langgraph-checkpoint-postgres`/`psycopg`/`psycopg-binary`/`psycopg-pool` 추가(venv 버전 고정).
 - [ ] Docker 이미지 빌드 실제 검증(Docker Desktop 미실행으로 미확인). `.dockerignore`에 `.chroma_store/`, `benchmarks/results/` 제외 여부 검토.
-- [ ] `Test/test.py`는 MCP `sequential_thinking`을 쓰는 구버전 수동 스크립트(unittest 수집 대상 아님) — 제거 검토.
 - [x] 서비스 코드 최소화(2026-10-28): 저장소 어디서도(또는 테스트에서만) 쓰이지 않던 함수·상수·import 제거 —
   진단 포맷터/진단 실행기, 중복 `build_product_search_query`(워커와 같은 로직), `web_search_cache.py` 모듈 전체,
   `is_no_seller_result_answer`, `replace_seller_aliases_in_query`, `select_cheapest_seller_from_markdown`, 미사용 상수들.
   관련 테스트 6개와 CI 경로 정리. 프런트엔드는 미사용 컴포넌트 2개(`components/ui/`), 백엔드에 없는 엔드포인트를 부르던
   `/api/buyer-agent/test` 라우트, 미사용 import/변수 제거. 백엔드 테스트 163개 통과, `next build` 통과.
-- [ ] `Tools/seller_selection.select_cheapest_seller`(결정론적 최저가 선택)는 서비스 경로에 연결돼 있지 않고 테스트에서만 쓰임 — 연결 또는 제거 결정 필요.
+- [ ] `app/domain/seller_selection.select_cheapest_seller`(결정론적 최저가 선택)는 서비스 경로에 연결돼 있지 않고 테스트에서만 쓰임 — 연결 또는 제거 결정 필요.
 - [x] (frontend, 이슈 #32) 비교표 썸네일 정리: `components/product-thumbnail.tsx`(이미지 없거나 불러오기 실패 시 같은 크기 "이미지 없음" 상자), 결과에 이미지가 하나라도 있을 때만 모든 줄에 썸네일 칸, 넓은 표 64px(상품명 왼쪽)·좁은 표 48px(둘째 줄 판매처·사이즈 왼쪽). 화면 인수조건 13/13 + 기존 비교표 검사 16/16(Playwright, 가짜 로그인·예시 대화, 이미지 주소는 가로채서 응답·404). 리뷰 기록 2026-12-07: 🔴 없음, 🟡 실패 상태가 주소가 바뀌어도 남음(→ 실패한 주소를 기억), 🟡 줄마다 넓은 표용·좁은 표용 썸네일을 둘 다 렌더링하는 이유 주석 → 반영. 미반영 💡: 표시 방식을 부모가 정하도록 통일, 화면 검사 스크립트를 저장소에 두기(별도 이슈 검토)

@@ -85,24 +85,24 @@ backend/
 - 실행 명령은 `uvicorn app.api.main:app`, 이벤트 루프 옵션은 `app.api.loop_factory:selector_loop_factory`로 바뀐다. 옛 경로용 호환 파일은 두지 않는다.
 - 그래프 노드 이름과 `@task` 이름은 저장된 대화의 재개에 쓰이므로 바꾸지 않는다.
 - 폴더별 `CLAUDE.md`를 새 폴더에 맞춰 옮기고, 실제 코드와 다른 설명을 고친다. 폴더별 `TODO.md`는 결정 4대로 모으고 보관한다.
-- `experiments/`는 경로만 고친다. 결과 파일과, 과거 커밋을 가리키는 `git show ...:backend/Agent/...` 표기는 그대로 둔다.
+- `experiments/`는 경로만 고치고, 그 때문에 검사 대상이 된 파일은 포맷·린트·타입도 맞춘다. 결과 파일과, 과거 커밋을 가리키는 `git show ...:backend/Agent/...` 표기는 그대로 둔다.
 
 ### 3단계. 리팩토링
 - 상품 파싱·브랜드·가격 규칙을 `product_search_agent.py`에서 `app/domain/`으로 옮긴다. 다른 파일이 쓰는 함수는 공개 이름으로 바꾼다.
 - 조건 추출을 `graph.py`에서 `app/agent/condition_extraction.py`로 나눠 순환 import를 없앤다.
 - 판매처 도메인·표시 이름·별칭 표를 `app/domain/` 한 곳으로 모은다. 값이 서로 다르면 임의로 합치지 않고 기록한 뒤 확인받는다.
-- `sys.path` 수정과 `try/except ImportError` 이중 import를 서비스 코드에서 없앤다.
+- `sys.path` 수정을 서비스 코드에서 없앤다. `try/except ImportError` 이중 import는 파일이 여러 폴더로 나뉘면 동작할 수 없어 2단계에서 먼저 없앴다.
 - 의존 방향 검사 테스트를 추가한다. 지연 import도 검사한다.
 
 ## PR 나누기
-각 PR은 500줄 상한을 지키고, 단독으로 머지해도 서비스가 동작해야 한다. 개수는 예상이며 실제 변경량에 따라 달라진다. 예외: 1단계의 `Agent`·`Test`·`benchmarks`는 소유자 결정(2026-12-23)으로 상한을 넘겨 한 PR에 담는다.
+각 PR은 500줄 상한을 지키고, 단독으로 머지해도 서비스가 동작해야 한다. 개수는 예상이며 실제 변경량에 따라 달라진다. 예외: 1단계의 `Agent`·`Test`·`benchmarks`와 2단계 전체는 소유자 결정(2026-12-23)으로 상한을 넘겨 각각 한 PR에 담는다.
 
 | 단계 | 예상 PR | 나누는 기준 |
 |---|---|---|
 | 문서 이름 | 1개 | 이 SPEC과 `CLAUDE.md` 이름 통일 |
 | 0 | 0~1개 | 재개 테스트를 추가할 때만 |
 | 1 | 7개 이상 | 폴더별. 큰 파일(`workers.py`, `test_orchestration_workers.py`)은 단독 |
-| 2 | 2~3개 | `app/` 이동 → `automation_worker/` → `tests/`와 게이트 |
+| 2 | 1개 | 전체 이동 (소유자 결정) |
 | 3 | 3~5개 | 상품 규칙, 조건 추출, 판매처 표, import 정리와 의존 검사 |
 
 ## 인수조건
@@ -117,15 +117,15 @@ backend/
 - [ ] backend 전체에서 `ruff check`, `ruff format --check`, `mypy` 위반이 0개다
 
 2단계
-- [ ] `backend/`에서 `app.api.main`과 `automation_worker.main`을 import할 수 있다
+- [x] `backend/`에서 `app.api.main`과 `automation_worker.main`을 import할 수 있다
 - [ ] Docker 이미지가 빌드되고 컨테이너의 `/health`가 200을 반환한다
-- [ ] `CHROMA_PERSIST_DIR`가 없을 때 벡터 저장소와 크롤 기록이 모두 `backend/.chroma_store`를 가리킨다
-- [ ] 워밍업 설정과 답변 프롬프트를 새 위치의 코드가 읽는다
-- [ ] 멈춘 대화를 저장한 뒤 그래프를 새로 만들어도 이어서 재개된다
-- [ ] 노드 이름과 `@task` 이름이 이동 전과 같다
-- [ ] `backend/tests` 변경에 게이트가 backend 테스트를 실행하고, 테스트만 바뀌면 `TODO.md` 갱신을 요구하지 않는다
-- [ ] 코드·설정·현재 안내 문서에 옛 경로가 남아 있지 않다 (작업 기록, 기존 SPEC, 실험 결과, 과거 커밋 표기는 제외)
-- [ ] 폴더별 `TODO.md`가 없고, 남은 항목은 `backend/TODO.md`에, 완료 기록은 `docs/archive/`에 있다
+- [x] `CHROMA_PERSIST_DIR`가 없을 때 벡터 저장소와 크롤 기록이 모두 `backend/.chroma_store`를 가리킨다
+- [x] 워밍업 설정과 답변 프롬프트를 새 위치의 코드가 읽는다
+- [x] 멈춘 대화를 저장한 뒤 그래프를 새로 만들어도 이어서 재개된다
+- [x] 노드 이름과 `@task` 이름이 이동 전과 같다
+- [x] `backend/tests` 변경에 게이트가 backend 테스트를 실행하고, 테스트만 바뀌면 `TODO.md` 갱신을 요구하지 않는다
+- [x] 코드·설정·현재 안내 문서에 옛 경로가 남아 있지 않다 (작업 기록, 기존 SPEC, 실험 결과, 과거 커밋 표기는 제외)
+- [x] 폴더별 `TODO.md`가 없고, 남은 항목은 `backend/TODO.md`에, 완료 기록은 `docs/archive/`에 있다
 
 3단계
 - [ ] 허용하지 않은 방향의 import가 있으면 의존 방향 테스트가 실패한다
@@ -154,3 +154,4 @@ LLM의 입력과 프롬프트를 바꾸지 않으므로 별도 평가 기준은 
 2. `Test/test.py`와 `crawler_result.csv`는 2단계에서 삭제한다.
 3. 저장소 밖에 `FastAPI.main:app`이나 `AutomationWorker.main:app`을 직접 적은 곳이 있는지는 2단계 PR 머지 전에 소유자가 확인한다. **아직 확인되지 않았다.**
 4. 폴더별 `CLAUDE.md`는 새 폴더에 맞춰 옮기고 나눈다. 폴더별 `TODO.md`의 남은 항목은 `backend/TODO.md`로 모으고, 완료 기록은 `docs/archive/`에 보관한다.
+5. `backend/AGENTS.md`는 `backend/CLAUDE.md`와 함께 유지한다 (소유자 결정). 두 파일의 구조 설명은 같이 고친다.

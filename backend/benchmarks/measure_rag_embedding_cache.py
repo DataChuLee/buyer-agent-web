@@ -171,7 +171,7 @@ def main() -> int:
     except json.JSONDecodeError as exc:
         raise SystemExit(f"--filter-json must be valid JSON: {exc}") from exc
 
-    from Tools.vectorstore_singleton import CHROMA_PERSIST_DIR, _embedding, vectorstore
+    from app.rag.vectorstore import CHROMA_PERSIST_DIR, _embedding, vectorstore
 
     document_count = vectorstore._collection.count()
     if document_count == 0:

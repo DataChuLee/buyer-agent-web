@@ -7,6 +7,7 @@
    비지원 브랜드 → product_search 또는 none, 판매처 평판 → none).
 - gold 형식: 허용 답을 '|'로 나열, 한 답 안의 기능 여러 개는 '+'(순서 무관).
 """
+
 import csv
 import re
 from pathlib import Path
@@ -14,9 +15,20 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 
-APPROVED = {"E13": "ask", "E14": "ask", "E15": "product_analysis|none", "E20": "ask",
-            "E21": "product_analysis|none", "E22": "ask|none", "E23": "product_search|none", "E24": "none"}
-REWORDED = {"E01": "TF 풋살화로 나이키 거 10만원대에서 골라줘", "E13": "나이키 걸로 하나 골라주고 판매처도 같이 알려줘"}
+APPROVED = {
+    "E13": "ask",
+    "E14": "ask",
+    "E15": "product_analysis|none",
+    "E20": "ask",
+    "E21": "product_analysis|none",
+    "E22": "ask|none",
+    "E23": "product_search|none",
+    "E24": "none",
+}
+REWORDED = {
+    "E01": "TF 풋살화로 나이키 거 10만원대에서 골라줘",
+    "E13": "나이키 걸로 하나 골라주고 판매처도 같이 알려줘",
+}
 NEW = [
     # clear
     ("E31", "clear", "아디다스 15만원 이하 TF 풋살화 찾아줘", "product_search"),
@@ -27,11 +39,36 @@ NEW = [
     ("E36", "clear", "레드사커에 있는 티엠포 레전드 10 분석 좀", "product_analysis"),
     ("E37", "clear", "퓨처 8 플레이 사이즈랑 가격 비교해줘", "product_analysis"),
     # multi
-    ("E38", "multi", "미즈노 15만원 이하 HG 추천해주고 파는 곳도 알려줘", "product_search+seller_search"),
-    ("E39", "multi", "코파 퓨어 3 판매처 찾아서 분석까지 해줘", "seller_search+product_analysis"),
-    ("E40", "multi", "나이키 20만원 이하 TF로 추천하고 판매처 비교에 상세 분석까지", "product_search+seller_search+product_analysis"),
-    ("E41", "multi", "아디다스 10만원대 FG 골라주고 그중에 하나 자세히 분석해줘", "product_search+product_analysis"),
-    ("E42", "multi", "팬텀 6 엘리트 파는 데 알려주고 비교 분석도 부탁", "seller_search+product_analysis"),
+    (
+        "E38",
+        "multi",
+        "미즈노 15만원 이하 HG 추천해주고 파는 곳도 알려줘",
+        "product_search+seller_search",
+    ),
+    (
+        "E39",
+        "multi",
+        "코파 퓨어 3 판매처 찾아서 분석까지 해줘",
+        "seller_search+product_analysis",
+    ),
+    (
+        "E40",
+        "multi",
+        "나이키 20만원 이하 TF로 추천하고 판매처 비교에 상세 분석까지",
+        "product_search+seller_search+product_analysis",
+    ),
+    (
+        "E41",
+        "multi",
+        "아디다스 10만원대 FG 골라주고 그중에 하나 자세히 분석해줘",
+        "product_search+product_analysis",
+    ),
+    (
+        "E42",
+        "multi",
+        "팬텀 6 엘리트 파는 데 알려주고 비교 분석도 부탁",
+        "seller_search+product_analysis",
+    ),
     ("E43", "multi", "푸마 축구화 추천하고 판매처도 알려줘", "ask"),
     # ambiguous
     ("E44", "ambiguous", "아디다스 축구화 괜찮은 거 있어?", "ask"),
@@ -58,7 +95,7 @@ MAX_SIM = 0.45
 
 def bigrams(s):
     s = re.sub(r"\s", "", s)
-    return {s[i:i + 2] for i in range(len(s) - 1)}
+    return {s[i : i + 2] for i in range(len(s) - 1)}
 
 
 def sim(a, b):
@@ -68,16 +105,32 @@ def sim(a, b):
 
 def reference_sentences():
     """서비스 프롬프트 예시와 기존 의도 분류 테스트 문장(S2를 다듬을 때 쓰였을 수 있는 문장)."""
-    src = (ROOT / "backend/Agent/LangGraph_buyeragent_with_personalization.py").read_text(encoding="utf-8") + \
-        (ROOT / "backend/Test/fixtures/intent_extraction_cases.py").read_text(encoding="utf-8")
-    found = set(re.findall(r"'([^'\n]*[가-힣][^'\n]*)'", src)) | set(re.findall(r'"([^"\n]*[가-힣][^"\n]*)"', src))
+    src = (ROOT / "backend/app/agent/graph.py").read_text(encoding="utf-8") + (
+        ROOT / "backend/tests/fixtures/intent_extraction_cases.py"
+    ).read_text(encoding="utf-8")
+    found = set(re.findall(r"'([^'\n]*[가-힣][^'\n]*)'", src)) | set(
+        re.findall(r'"([^"\n]*[가-힣][^"\n]*)"', src)
+    )
     return {s for s in found if len(s) >= 6}
 
 
 def main():
-    draft = [r for r in csv.DictReader((HERE.parent / "questions_draft.csv").open(encoding="utf-8-sig")) if r["split"] == "eval"]
-    rows = [{"id": r["id"], "category": r["category"], "question": REWORDED.get(r["id"], r["question"]),
-             "gold": APPROVED.get(r["id"], r["gold_candidate"])} for r in draft]
+    draft = [
+        r
+        for r in csv.DictReader(
+            (HERE.parent / "questions_draft.csv").open(encoding="utf-8-sig")
+        )
+        if r["split"] == "eval"
+    ]
+    rows = [
+        {
+            "id": r["id"],
+            "category": r["category"],
+            "question": REWORDED.get(r["id"], r["question"]),
+            "gold": APPROVED.get(r["id"], r["gold_candidate"]),
+        }
+        for r in draft
+    ]
     rows += [{"id": i, "category": c, "question": q, "gold": g} for i, c, q, g in NEW]
     refs = reference_sentences()
     for r in rows:
@@ -87,12 +140,15 @@ def main():
     assert len(rows) == 60 and len({r["id"] for r in rows}) == 60
     assert len({r["question"] for r in rows}) == 60
     valid = {"product_search", "seller_search", "product_analysis", "ask", "none"}
-    assert all(set(part.split("+")) <= valid for r in rows for part in r["gold"].split("|"))
+    assert all(
+        set(part.split("+")) <= valid for r in rows for part in r["gold"].split("|")
+    )
     with (HERE / "questions60.csv").open("w", encoding="utf-8-sig", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0]))
         w.writeheader()
         w.writerows(rows)
     from collections import Counter
+
     print("wrote questions60.csv", Counter(r["category"] for r in rows))
 
 

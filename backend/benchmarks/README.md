@@ -21,7 +21,7 @@ Interpret the result carefully:
 - It excludes crawling, agent orchestration, LLM grading/generation, and UI
   streaming; do not describe it as end-to-end chat latency.
 - The benchmark wrapper is deliberately isolated from production. Promote a
-  cache into `Tools/vectorstore_singleton.py` only after reviewing cache size,
+  cache into `app/rag/vectorstore.py` only after reviewing cache size,
   eviction, TTL, and multi-worker behaviour.
 
 ## Condition compliance
@@ -87,7 +87,7 @@ $env:WARMUP_DISABLED = "1"
 # Local benchmark only: skip login checks. The server refuses to start with the first one alone.
 $env:AUTH_DISABLED = "1"
 $env:AUTH_DISABLED_LOCAL_ONLY = "1"
-venv\Scripts\python.exe -m uvicorn FastAPI.main:app --port 8000
+venv\Scripts\python.exe -m uvicorn app.api.main:app --port 8000
 
 venv\Scripts\python.exe benchmarks\measure_chat_stream_e2e.py `
   --message "크레이지11에서 머큐리얼 베이퍼 TF 20만원 이하를 비교해줘" --runs 10
@@ -104,8 +104,8 @@ On Windows, Psycopg requires a selector event loop. Use the included loop
 factory when starting uvicorn manually:
 
 ```powershell
-venv\Scripts\python.exe -m uvicorn FastAPI.main:app --port 8000 `
-  --loop FastAPI.loop_factory:selector_loop_factory
+venv\Scripts\python.exe -m uvicorn app.api.main:app --port 8000 `
+  --loop app.api.loop_factory:selector_loop_factory
 ```
 
 Alternatively, the benchmark can create and tear down the local server itself:

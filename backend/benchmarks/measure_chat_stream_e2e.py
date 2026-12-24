@@ -132,13 +132,13 @@ def start_local_server(url: str, use_in_memory_state: bool) -> subprocess.Popen[
         sys.executable,
         "-m",
         "uvicorn",
-        "FastAPI.main:app",
+        "app.api.main:app",
         "--host",
         "127.0.0.1",
         "--port",
         port,
         "--loop",
-        "FastAPI.loop_factory:selector_loop_factory",
+        "app.api.loop_factory:selector_loop_factory",
     ]
     return subprocess.Popen(
         command,

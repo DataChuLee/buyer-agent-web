@@ -11,12 +11,12 @@ argument-hint: "[기능명]"
 
 ## 순서
 1. `docs/specs/<기능>.md`의 **평가 기준**(지표·합격선)을 확인. 없으면 `spec` 스킬로 먼저 정한다
-2. **평가셋 먼저** — `backend/Test/eval/<기능>.jsonl`: 한 줄에 `{"question", "expected", "source"}` (최소 10문항, 쉬운 것·어려운 것·답이 없는 것 포함)
-3. **채점기** — `backend/Test/eval/test_<기능>_eval.py`, 테스트에 `@pytest.mark.eval`
+2. **평가셋 먼저** — `backend/tests/eval/<기능>.jsonl`: 한 줄에 `{"question", "expected", "source"}` (최소 10문항, 쉬운 것·어려운 것·답이 없는 것 포함)
+3. **채점기** — `backend/tests/eval/test_<기능>_eval.py`, 테스트에 `@pytest.mark.eval`
    - 결정적 채점 우선: 정답 키워드 포함, 근거 문서 인용 여부, 형식
    - 필요할 때만 LLM 채점(LLM-as-judge), 채점 기준을 프롬프트에 명시
    - 전체 점수를 출력하고 합격선 미만이면 실패
-4. 실행 (CI에는 venv가 없으니 `venv/Scripts/python` 대신 `python`): `cd backend && venv/Scripts/python -m pytest Test/eval -m eval -q` (API 키 `OPENAI_API_KEY`는 사용자가 환경변수로 등록. 없으면 건너뛰고 알린다)
+4. 실행 (CI에는 venv가 없으니 `venv/Scripts/python` 대신 `python`): `cd backend && venv/Scripts/python -m pytest tests/eval -m eval -q` (API 키 `OPENAI_API_KEY`는 사용자가 환경변수로 등록. 없으면 건너뛰고 알린다)
 5. 결과(점수, 실패 문항)를 `backend/TODO.md` 리뷰 기록에 남긴다. 변경 전후 점수를 비교한다
 
 ## 주의

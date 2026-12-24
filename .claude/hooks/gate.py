@@ -23,9 +23,9 @@ PY = sys.executable
 # 모든 검사를 합친 제한. Stop 훅 timeout(600초)보다 짧아야 훅이 강제 종료되기 전에 실패로 셀 수 있다
 # (측정: 하네스 테스트 140~220초 + backend 82초 + mypy 9초 — 원본의 270초로는 동시 변경 시 초과)
 DEADLINE_SECONDS = 570
-# buyer-agent-saas 구조: Python 코드는 backend/, 테스트는 backend/Test, 의존성은 backend/venv
+# buyer-agent-saas 구조: Python 코드는 backend/, 테스트는 backend/tests, 의존성은 backend/venv
 BACKEND = "backend"
-BACKEND_TESTS = "backend/Test"
+BACKEND_TESTS = "backend/tests"
 BACKEND_TODO = "backend/TODO.md"
 BACKEND_REQUIREMENTS = "backend/requirements.txt"
 # 전역 python으로 테스트·mypy를 돌리는 폴더 (하네스 + QA 캡처 도구)
@@ -150,7 +150,7 @@ def run_checks(root: Path, files: list[str]) -> list[tuple[str, str]]:
         and (root / BACKEND_TESTS).is_dir()
     ):
         # backend 테스트는 backend/에서 import 경로가 잡힌다
-        tests = ["Test", "-m", "not eval and not browser"]
+        tests = ["tests", "-m", "not eval and not browser"]
         checks.append(
             (
                 "pytest backend",
