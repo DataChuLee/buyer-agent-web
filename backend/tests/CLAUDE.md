@@ -18,7 +18,7 @@ backend 자동화 테스트. `backend/`에서 `python -m pytest tests -q`로 실
 - `test_product_search_followup_routing.py` → `extract_conditions_and_intent`의 조건 병합/멀티라벨 capability 추출 회귀 테스트 (orchestration_plan 필드는 삭제되어 더 이상 검증하지 않음; 실행 순서는 supervisor_node 책임)
 - `eval_intent_extraction.py` / `fixtures/intent_extraction_cases.py` → 실제 LLM 호출로 intent/capability 분류 정확도를 재는 opt-in 스크립트(pytest 미포함, `OPENAI_API_KEY` 필요)
 - `test_recent_messages.py` → 일반 대화·구매 가이드·프로필 저장이 LLM에 보내는 메시지 수와 프로필·검색 조건
-- `eval/` → 실제 LLM 평가(`-m eval`로만 실행, `OPENAI_API_KEY` 필요). 오래전에 말한 정보를 기억하는지 10문항
+- `eval/` → 실제 LLM 평가(`-m eval`로만 실행, `OPENAI_API_KEY` 필요). 오래전에 말한 정보를 기억하는지 12문항
 - `test_product_search_notebook.py` → Product_Search 노트북 LCEL 병렬 Tavily, 후보 필터, product item JSON 추출, rule-based 상품 정규화/필터, Agent 모듈 파이프라인 테스트 셀 reload/구조/컴파일 테스트
 - `test_product_search_agent_module.py` → `app/agent/product_search_agent.py`와 `app/domain/product_{rules,parsing}.py`의 4개 판매처 도메인, Tavily 후보 필터, product item 파싱, 브랜드/가격대(판매가 우선, 없으면 소비자가)/지면/시리즈 필터, 탈락 사유 진단, dedupe, raw cache hit·miss, null 입력, 정상 0건과 외부 검색 실패 상태, markdown 파싱 회귀 테스트
 - `test_redsoccer_size_extraction.py` → `app/crawling/sellers/redsoccer.py`의 `_looks_like_size`/`_extract_sizes_from_text_blob`가 무관한 3자리 숫자(상품코드 조각, 리뷰 수 등)를 신발 사이즈로 오인식하지 않는지 검증하는 회귀 테스트

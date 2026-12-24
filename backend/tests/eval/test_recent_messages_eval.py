@@ -25,15 +25,16 @@ CASES = [
     .read_text(encoding="utf-8")
     .splitlines()
 ]
-PASS_LINE = 9
+PASS_LINE = 11
 # 잊은 채 여러 값을 나열한 답을 거르려고, 답변에 처음 나온 값만 정답과 비교한다
 FIRST_VALUE = {
     "포지션": r"공격수|윙어|미드필더|수비수|골키퍼",
+    "브랜드": r"나이키|아디다스|푸마|미즈노",
     "예산": r"\d[\d,]*\s*만|\d[\d,]{3,}",
     "지면": r"FG|AG|TF|HG|IC|SG|MG|천연\s*잔디|인조\s*잔디|맨땅|풋살",
 }
 # 정보를 말한 뒤 나누는 다른 대화. 질문과 답변을 합쳐 14개라 최근 메시지 10개 밖으로 밀려난다.
-# 포지션·예산·지면을 말하지 않아 앞에서 말한 정보를 덮어쓰지 않는다.
+# 포지션·예산·지면을 말하지 않는다. 다른 값을 언급하는 질문은 문항의 extra로 넣는다.
 FILLERS = [
     "안녕, 오늘 날씨 좋다",
     "축구화 끈은 어떻게 묶는 게 좋아?",
@@ -57,7 +58,8 @@ async def _ask_after_long_chat(case: dict) -> str:
         app = buyer_graph._build_graph(MemorySaver(), InMemoryStore())
     config = {"configurable": {"thread_id": "eval"}}
     result: dict = {}
-    for message in [case["fact"], *FILLERS, case["question"]]:
+    extra = [case["extra"]] if "extra" in case else []
+    for message in [case["fact"], *extra, *FILLERS, case["question"]]:
         result = await app.ainvoke(
             {"user_id": "eval", "messages": [HumanMessage(content=message)]}, config
         )

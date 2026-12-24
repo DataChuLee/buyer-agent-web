@@ -1,5 +1,6 @@
 """docs/specs/recent-messages.md의 인수조건 (LLM·외부 접속 없음)."""
 
+import asyncio
 import os
 import sys
 import unittest
@@ -96,17 +97,15 @@ class RecentMessagesTest(unittest.IsolatedAsyncioTestCase):
                 system, _ = await self._sent(node, store, user_profile={})
                 self.assertIn("포지션: 공격수", system)
 
-    async def test_current_conditions_win_over_profile(self):
+    async def test_profile_and_different_conditions_are_both_sent(self):
         store = await _store_with({"budget": "10만원대", "position": "공격수"})
         for node in NODES:
             with self.subTest(node=node.__name__):
                 system, _ = await self._sent(
                     node, store, user_conditions={"budget": "20만원대", "size": "265"}
                 )
-                self.assertIn("20만원대", system)
-                self.assertIn("265", system)
-                self.assertNotIn("10만원대", system)
-                self.assertIn("공격수", system)
+                self.assertIn("[사용자 프로필] 예산: 10만원대; 포지션: 공격수", system)
+                self.assertIn("[이번 대화의 조건] 예산: 20만원대; 사이즈: 265", system)
 
     async def test_seller_condition_is_sent_as_display_name(self):
         for seller in ("crazy11, soccerboom", "crazy11/soccerboom"):
@@ -140,6 +139,23 @@ class RecentMessagesTest(unittest.IsolatedAsyncioTestCase):
                     node, store, user_profile={"position": "수비수"}
                 )
                 self.assertIn("수비수", system)
+
+    async def test_slow_profile_store_does_not_block_the_answer(self):
+        async def hang(*_args):
+            await asyncio.sleep(60)
+
+        store = MagicMock(aget=hang)
+        with (
+            patch.object(graph, "_PROFILE_LOAD_TIMEOUT_SECONDS", 0.01),
+            self.assertLogs(graph.logger),
+        ):
+            system, _ = await asyncio.wait_for(
+                self._sent(
+                    graph.chitchat_node, store, user_profile={"position": "수비수"}
+                ),
+                timeout=5,
+            )
+        self.assertIn("수비수", system)
 
     async def test_system_prompt_is_unchanged_without_known_info(self):
         for node, expected in zip(NODES, (CHITCHAT_SYSTEM, GUIDE_SYSTEM)):
@@ -200,11 +216,10 @@ class RecentMessagesTest(unittest.IsolatedAsyncioTestCase):
             await app.ainvoke(turn, config)
         second = self.llm.ainvoke.await_args.args[0][0].content
         # 말하지 않은 포지션은 이번 대화의 조건이 아니라 프로필로 전달한다
-        self.assertIn("[사용자 프로필] 포지션: 수비수", first)
-        self.assertIn("[검색 조건] 브랜드: 푸마", first)
+        self.assertIn("[사용자 프로필] 선호 브랜드: 나이키; 포지션: 수비수", first)
+        self.assertTrue(first.endswith("[이번 대화의 조건] 브랜드: 푸마"))
         self.assertIn("포지션: 공격수", second)
         self.assertNotIn("수비수", second)
-        self.assertNotIn("나이키", second)
 
 
 if __name__ == "__main__":

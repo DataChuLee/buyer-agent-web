@@ -59,6 +59,7 @@ llm = ChatOpenAI(model="gpt-4o-mini", temperature=0)
 # 프로필 저장은 조건 질문·구매 단계로 끝난 턴에서 실행되지 않으므로 더 많이 읽는다.
 _ANSWER_MESSAGE_LIMIT = 10
 _PROFILE_MESSAGE_LIMIT = 20
+_PROFILE_LOAD_TIMEOUT_SECONDS = 3
 
 _CHITCHAT_SYSTEM = "당신은 축구화 구매를 돕는 한국어 챗봇입니다."
 _PRODUCT_GUIDE_SYSTEM = (
@@ -769,14 +770,18 @@ async def _latest_profile(state: BuyerAgentStateV2, store: BaseStore) -> dict:
     """
     profile = state.get("user_profile") or {}
     try:
-        item = await store.aget(("users", state["user_id"], "profile"), _PROFILE_KEY)
+        item = await asyncio.wait_for(
+            store.aget(("users", state["user_id"], "profile"), _PROFILE_KEY),
+            timeout=_PROFILE_LOAD_TIMEOUT_SECONDS,
+        )
         if item:
             profile = _extract_profile_content(item.value)
-    except Exception:
+    except Exception as exc:
+        # 예외 원문에는 저장된 값이 섞일 수 있어 종류만 남긴다
         logger.warning(
-            "Failed to load the latest profile, using the one from the "
+            "Failed to load the latest profile (%s), using the one from the "
             "conversation start",
-            exc_info=True,
+            type(exc).__name__,
         )
     return normalize_profile(profile)
 
@@ -791,7 +796,9 @@ def _labeled_text(values: dict, labels: dict[str, str]) -> str:
 
 def _known_info_text(profile: dict, conditions: dict) -> str:
     """프로필과 이번 대화의 검색 조건. 오래된 메시지는 LLM에 보내지 않으므로 여기서 전달한다.
-    같은 항목이 있으면 이번 대화의 조건만 남긴다."""
+
+    "FG랑 AG 차이가 뭐야?"처럼 질문에 나온 값도 조건으로 저장되므로, 조건으로 프로필을
+    덮어쓰지 않고 둘을 구분해 보낸다."""
     conditions = sanitize_condition_map(conditions)
     if conditions.get("seller"):
         # 판매처 조건은 "crazy11, soccerboom" 같은 내부 코드일 수 있다
@@ -800,7 +807,6 @@ def _known_info_text(profile: dict, conditions: dict) -> str:
             for code in re.split(r"[,/]", conditions["seller"])
             if code.strip()
         )
-    profile = {key: value for key, value in profile.items() if not conditions.get(key)}
 
     text = ""
     if profile_text := _labeled_text(profile, _PROFILE_LABELS):
@@ -811,9 +817,9 @@ def _known_info_text(profile: dict, conditions: dict) -> str:
         )
     if condition_text := _labeled_text(conditions, _CONDITION_LABELS):
         text += (
-            "\n\n아래는 이번 대화에서 사용자가 찾고 있는 조건입니다. "
-            "답변에 필요하면 활용하세요.\n"
-            f"[검색 조건] {condition_text}"
+            "\n\n아래는 이번 대화에서 사용자가 언급한 조건입니다. "
+            "지금 찾는 상품은 이 조건을, 평소 선호는 사용자 프로필을 따르세요.\n"
+            f"[이번 대화의 조건] {condition_text}"
         )
     return text
 
