@@ -17,6 +17,8 @@ from langgraph.types import Command
 from pydantic import BaseModel, Field
 
 from app.api.auth import check_auth_disabled, get_verified_user_id
+from app.api.rate_limit import chat_rate_limiter
+from app.api.tracing import hide_trace_content
 
 logger = logging.getLogger(__name__)
 
@@ -39,19 +41,27 @@ async def lifespan(app: FastAPI):
     # 추적된다. .env의 LANGCHAIN_API_KEY/LANGCHAIN_PROJECT를 사용. 서버 기동 시(lifespan)에만
     # 실행되므로 유닛 테스트가 미리 꺼둔 LANGSMITH_TRACING=false를 덮어쓰지 않는다.
     langsmith_logging.langsmith("buyer-agent_0706")
+    hide_trace_content()
 
     from app.agent.graph import build_graph
+    from app.agent.shipping_retention import run_shipping_retention
 
     graph = await build_graph()
 
-    # 인기 키워드 사전 크롤 워밍업 — 비차단 백그라운드 태스크.
+    # 참조를 잡아 두지 않으면 실행 중인 태스크가 GC로 사라질 수 있다
+    background = [asyncio.create_task(run_shipping_retention(graph))]
+
+    # 인기 키워드 사전 크롤 워밍업 — 비차단 백그라운드 태스크. 시작 때와 이후 1시간마다 만료분만 크롤.
     # WARMUP_DISABLED=1 으로 끄거나 yaml 미존재 시 자동 스킵됨.
     if os.getenv("WARMUP_DISABLED", "").lower() not in {"1", "true", "yes"}:
-        from app.crawling.warmup_crawler import warmup
+        from app.crawling.warmup_crawler import run_periodic_warmup
 
-        asyncio.create_task(warmup())
+        background.append(asyncio.create_task(run_periodic_warmup()))
 
     yield
+
+    for task in background:
+        task.cancel()
 
 
 app = FastAPI(
@@ -202,6 +212,7 @@ def _authenticated_payload(
 ) -> ChatRequest:
     if user_id is None:
         return payload
+    chat_rate_limiter.check(user_id)
     return payload.model_copy(update={"user_id": user_id})
 
 

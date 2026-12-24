@@ -87,6 +87,8 @@ $env:WARMUP_DISABLED = "1"
 # Local benchmark only: skip login checks. The server refuses to start with the first one alone.
 $env:AUTH_DISABLED = "1"
 $env:AUTH_DISABLED_LOCAL_ONLY = "1"
+# Without DATABASE_URL the server also refuses to start unless this is set.
+$env:ALLOW_IN_MEMORY_STATE = "1"
 venv\Scripts\python.exe -m uvicorn app.api.main:app --port 8000
 
 venv\Scripts\python.exe benchmarks\measure_chat_stream_e2e.py `

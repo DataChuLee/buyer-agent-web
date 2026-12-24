@@ -17,6 +17,7 @@ from app.domain.product_rules import (
     BRAND_RULES,
     requested_series_name,
 )
+from app.domain.seller_normalization import find_seller_crawlers_in_query
 
 load_dotenv()
 
@@ -150,6 +151,19 @@ def merge_product_conditions(
     return sanitize_condition_map({**base_conditions, **new_conditions})
 
 
+_SELLER_REQUEST_RE = re.compile(
+    r"판매|파는|(?:구매|구입)\s*(?:가능|링크)|사는\s*(?:곳|데|법)|팔[아고]|구매처|구입처|매장|쇼핑몰|사이트|스토어|어디|어느|재고"
+    r"|최저가|(?:제일|가장)\s*(?:싼|싸|저렴)|(?:사|살|구매할|구입할)\s*(?:수|곳|데)"
+)
+
+
+def _asks_for_seller(message: str) -> bool:
+    """판매처를 묻는 말이 있는지. LLM이 상품 추천 요청에 판매처 검색을 덧붙이는 오류를 거르는 데 쓴다."""
+    return bool(
+        _SELLER_REQUEST_RE.search(message) or find_seller_crawlers_in_query(message)
+    )
+
+
 async def extract_condition_values(message: str) -> dict:
     """의도는 다시 분류하지 않고, 답변에 담긴 조건 값만 LLM으로 뽑는다."""
     extractor = llm.with_structured_output(ExtractionResult)
@@ -270,16 +284,20 @@ async def extract_conditions_and_intent(state: BuyerAgentStateV2) -> dict:
         latest,
     )
 
+    capabilities = list(result.requested_capabilities)
+    if {"product_search", "seller_search"} <= set(capabilities) and not any(
+        _asks_for_seller(str(message.content))
+        for message in history
+        if isinstance(message, HumanMessage)
+    ):
+        capabilities.remove("seller_search")
+
     intent: str
     if result.intent == "shopping":
         # 조건 수집 게이트(check_conditions)가 어떤 capability의 필수 조건을 먼저 물을지 결정하는
         # 우선순위. 실제 실행 순서는 supervisor_node가 매 턴 다시 판단하므로, 여기서는 게이트용
         # 우선순위 하나만 고정한다.
-        ordered = [
-            step
-            for step in _CAPABILITY_PRIORITY
-            if step in result.requested_capabilities
-        ]
+        ordered = [step for step in _CAPABILITY_PRIORITY if step in capabilities]
         intent = ordered[0] if ordered else "chitchat"
     else:
         intent = result.intent
@@ -288,7 +306,7 @@ async def extract_conditions_and_intent(state: BuyerAgentStateV2) -> dict:
         "intent": intent,
         "user_profile": user_profile,
         "user_conditions": updated_conditions,
-        "requested_capabilities": result.requested_capabilities,
+        "requested_capabilities": capabilities,
         "past_steps": [],
         "status": "checking",
     }

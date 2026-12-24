@@ -199,7 +199,8 @@ async def _crawl_and_search_seller(
         }
     )
     seller_display = normalize_seller_display(seller)
-    return retrieve_analysis_documents_filtered(
+    return await asyncio.to_thread(
+        retrieve_analysis_documents_filtered,
         seller_display=seller_display,
         product_keyword=product_keyword,
         min_price=min_price,

@@ -22,6 +22,7 @@ from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 from langchain_openai import ChatOpenAI
 
 # crawl_and_index 도구가 upsert하고 graph가 검색하는 공용 Chroma 인스턴스
+from app.domain.product_rules import NON_SHOE_NAME_KEYWORDS, is_non_shoe_name
 from app.rag.vectorstore import vectorstore
 
 load_dotenv()
@@ -111,7 +112,7 @@ def retrieve_analysis_documents_filtered(
             k=max(candidate_count * 5, 20),
             filter=where,
             where_document={
-                "$and": [{"$not_contains": k} for k in _NON_SHOE_NAME_KEYWORDS]
+                "$and": [{"$not_contains": k} for k in NON_SHOE_NAME_KEYWORDS]
             },
         )
     except Exception as exc:
@@ -229,7 +230,7 @@ def _build_default_features(metadata: dict[str, Any]) -> list[str]:
 
     age_group = str(metadata.get("age_group") or "").strip()
     if age_group:
-        features.append(f"{age_group}용 모델")
+        features.append(f"{age_group} 모델")
 
     product_category = str(metadata.get("product_category") or "").strip()
     if product_category:
@@ -297,41 +298,6 @@ def format_docs(docs: list[Document]) -> str:
 # ── 생성 전/후 결정적 검사 (product_analysis_agent 전용) ──────
 # 예전 LLM 채점(CRAG grade_docs_relevance / Self-RAG grade_answer_groundedness)은 같은 질문 30개 x 2회
 # ablation에서 근거 없는 주장 수를 줄이지 못하고(p=1.0) 정상 문서를 과잉 제거해 대체했다.
-# DB에 product_category=축구화로 잘못 들어온 비축구화 상품(크롤 단계 분류 전까지의 방어선).
-# '양말/주걱/인솔/쌕'은 축구화 사은품 표기("전용쌕/주걱/양말")로 상품명에 흔해 넣지 않는다.
-_NON_SHOE_NAME_KEYWORDS = (
-    "장갑",
-    "글러브",
-    "축구공",
-    "풋살공",
-    "볼백",
-    "신가드",
-    "보호대",
-    "스타킹",
-    "유니폼",
-    "저지",
-    "쇼츠",
-    "반바지",
-    "트레이닝복",
-    "자켓",
-    "재킷",
-    "바람막이",
-    "셔츠",
-    "타이즈",
-    "워머",
-    "백팩",
-    "가방",
-    "토트백",
-    "더플백",
-    "슬리퍼",
-    "매트",
-)
-
-
-def is_non_shoe_name(name: Any) -> bool:
-    return any(k in str(name or "") for k in _NON_SHOE_NAME_KEYWORDS)
-
-
 _ANSWER_URL_RE = re.compile(r"\]\((https?://[^)\s]+)\)")
 _ANSWER_PRICE_RE = re.compile(r"₩\s?([\d,]+)|([\d,]{5,})\s*원")
 

@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import asyncio
 import json
+import logging
 import os
 import re
 import shutil
@@ -14,6 +16,8 @@ from typing import Any
 from uuid import uuid4
 
 from automation_worker.models import AutomationRun, CheckoutSessionPayload
+
+logger = logging.getLogger(__name__)
 
 
 class AutomationServiceError(Exception):
@@ -156,6 +160,19 @@ class Crazy11AgentBrowserDriver(CheckoutAutomationDriver):
         checkout_session: CheckoutSessionPayload,
         run_id: str,
     ) -> PreparationResult:
+        # 브라우저 명령은 몇 초씩 걸리는 동기 호출이라 스레드에서 실행한다
+        return await asyncio.to_thread(self._prepare, checkout_session, run_id)
+
+    async def finalize_purchase(
+        self,
+        checkout_session: CheckoutSessionPayload,
+        run_id: str,
+    ) -> FinalizationResult:
+        return await asyncio.to_thread(self._finalize, checkout_session, run_id)
+
+    def _prepare(
+        self, checkout_session: CheckoutSessionPayload, run_id: str
+    ) -> PreparationResult:
         self.runner.run(run_id, ["open", checkout_session.product.product_url])
         self.runner.run(run_id, ["wait", "--load", "networkidle"])
 
@@ -201,13 +218,16 @@ class Crazy11AgentBrowserDriver(CheckoutAutomationDriver):
             detected_total=detected_total,
         )
 
-    async def finalize_purchase(
-        self,
-        checkout_session: CheckoutSessionPayload,
-        run_id: str,
+    def _finalize(
+        self, checkout_session: CheckoutSessionPayload, run_id: str
     ) -> FinalizationResult:
-        self._click_by_text(run_id, self.FINAL_APPROVAL_BUTTONS)
-        self.runner.run(run_id, ["wait", "1500"])
+        self._click_by_text(
+            run_id, self.FINAL_APPROVAL_BUTTONS, stop_on_unknown_result=True
+        )
+        try:
+            self.runner.run(run_id, ["wait", "1500"])
+        except Exception as exc:
+            raise SubmitResultUnknown from exc
         return FinalizationResult(
             confirmation_message=f"{checkout_session.product.name} 주문 제출을 시도했습니다.",
         )
@@ -275,18 +295,31 @@ class Crazy11AgentBrowserDriver(CheckoutAutomationDriver):
             run_id, attempts, f"{labels[0]} 입력에 실패했습니다."
         )
 
-    def _click_by_text(self, run_id: str, names: tuple[str, ...]) -> None:
+    def _click_by_text(
+        self,
+        run_id: str,
+        names: tuple[str, ...],
+        *,
+        stop_on_unknown_result: bool = False,
+    ) -> None:
         attempts = []
         for name in names:
             attempts.append(["find", "role", "button", "click", "--name", name])
             attempts.append(["find", "text", name, "click"])
-        self._run_first_successful(run_id, attempts, f"{names[0]} 동작에 실패했습니다.")
+        self._run_first_successful(
+            run_id,
+            attempts,
+            f"{names[0]} 동작에 실패했습니다.",
+            stop_on_unknown_result=stop_on_unknown_result,
+        )
 
     def _run_first_successful(
         self,
         run_id: str,
         attempts: list[list[str]],
         error_message: str,
+        *,
+        stop_on_unknown_result: bool = False,
     ) -> None:
         last_error: Exception | None = None
         for command in attempts:
@@ -294,6 +327,11 @@ class Crazy11AgentBrowserDriver(CheckoutAutomationDriver):
                 self.runner.run(run_id, command)
                 return
             except Exception as exc:  # pragma: no cover - command-specific fallback
+                # 시간 초과 등은 이미 눌렸을 수 있다. 최종 제출에서 다음 버튼까지 누르면 중복 주문이 된다
+                if stop_on_unknown_result and not isinstance(
+                    exc, AutomationServiceError
+                ):
+                    raise SubmitResultUnknown from exc
                 last_error = exc
         if last_error:
             raise ManualInterventionRequired(f"{error_message} {last_error}")
@@ -302,6 +340,10 @@ class Crazy11AgentBrowserDriver(CheckoutAutomationDriver):
     def _extract_total(self, snapshot: str) -> str | None:
         matches = re.findall(r"([0-9][0-9,]{2,}\s*원)", snapshot)
         return matches[-1] if matches else None
+
+
+class SubmitResultUnknown(Exception):
+    """주문 버튼을 눌렀을 수 있지만 결과를 확인하지 못함."""
 
 
 class LocalAutomationService:
@@ -328,6 +370,7 @@ class LocalAutomationService:
         )
         self.runs: dict[str, AutomationRun] = {}
         self.checkout_sessions: dict[str, CheckoutSessionPayload] = {}
+        self._submitting: set[str] = set()
 
     def _build_default_registry(
         self,
@@ -389,17 +432,24 @@ class LocalAutomationService:
 
         try:
             prepared = await driver.prepare_until_approval(checkout_session, run.id)
-        except ManualInterventionRequired as exc:
-            return self._set_run(
-                run.id,
-                status="needs_manual_intervention",
-                error_code=exc.error_code,
-                error_message=exc.message,
-            )
-        except AutomationServiceError as exc:
-            return self._fail_run(run.id, exc.error_code, exc.message)
-        except Exception as exc:  # pragma: no cover - defensive guard
+        except Exception as exc:
+            # 준비 중에 취소하면 닫힌 브라우저가 오류를 낸다. 취소 상태를 실패로 덮지 않는다
+            if self.get_run(run.id).status == "cancelled":
+                return self.get_run(run.id)
+            if isinstance(exc, ManualInterventionRequired):
+                return self._set_run(
+                    run.id,
+                    status="needs_manual_intervention",
+                    error_code=exc.error_code,
+                    error_message=exc.message,
+                )
+            if isinstance(exc, AutomationServiceError):
+                return self._fail_run(run.id, exc.error_code, exc.message)
             return self._fail_run(run.id, "unexpected_error", str(exc))
+
+        if self.get_run(run.id).status == "cancelled":
+            await self._close(run.id)
+            return self.get_run(run.id)
 
         screenshot_url = None
         if prepared.screenshot_path:
@@ -432,6 +482,9 @@ class LocalAutomationService:
                 f"{run.seller_code} 판매처는 아직 지원하지 않습니다.",
             )
 
+        # 제출하는 동안 다시 승인하거나 취소하지 못하게 먼저 상태를 바꾼다
+        self._set_run(run.id, status="running")
+        self._submitting.add(run.id)
         try:
             finalized = await driver.finalize_purchase(checkout_session, run.id)
         except ManualInterventionRequired as exc:
@@ -443,8 +496,18 @@ class LocalAutomationService:
             )
         except AutomationServiceError as exc:
             return self._fail_run(run.id, exc.error_code, exc.message)
+        except Exception as exc:
+            # 시간 초과 등: 주문이 들어갔을 수도 있어 다시 승인할 수 없게 하고 확인을 요청한다
+            return self._set_run(
+                run.id,
+                status="needs_manual_intervention",
+                error_code="submit_result_unknown",
+                error_message="주문이 제출됐는지 확인하지 못했습니다. 판매처 주문 내역을 확인하세요. "
+                f"({type(exc).__name__})",
+            )
         finally:
-            self.runner.close(run.id)
+            await self._close(run.id)
+            self._submitting.discard(run.id)
 
         return self._set_run(
             run.id,
@@ -454,10 +517,23 @@ class LocalAutomationService:
 
     async def cancel_run(self, run_id: str) -> AutomationRun:
         run = self.get_run(run_id)
-        if run.status in {"submitted", "cancelled", "failed"}:
+        if (
+            run.status in {"submitted", "cancelled", "failed"}
+            or run_id in self._submitting
+            # 주문이 들어갔을 수 있으므로 "주문 여부 확인 필요" 안내를 유지한다
+            or run.error_code == "submit_result_unknown"
+        ):
             return run
-        self.runner.close(run.id)
-        return self._set_run(run.id, status="cancelled")
+        cancelled = self._set_run(run.id, status="cancelled")
+        await self._close(run.id)
+        return cancelled
+
+    async def _close(self, run_id: str) -> None:
+        """브라우저를 닫는다. 닫기에 실패해도 주문 결과는 그대로 알려야 하므로 로그만 남긴다."""
+        try:
+            await asyncio.to_thread(self.runner.close, run_id)
+        except Exception:
+            logger.exception("failed to close browser session")
 
     def _fail_run(
         self, run_id: str, error_code: str, error_message: str

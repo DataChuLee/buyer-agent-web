@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
 from app.domain.seller_normalization import (
     normalize_seller_crawler,
@@ -15,6 +16,12 @@ class CheckoutFlowDefinition:
     supported: bool
     flow: list[str]
     stop_before_payment: bool = True
+
+
+def _size_list(value: Any) -> list[str] | None:
+    """분석 카드의 "255, 260" 문자열을 결제 워커가 받는 목록으로 바꾼다."""
+    parts = value.split(",") if isinstance(value, str) else (value or [])
+    return [text for part in parts if (text := str(part).strip())] or None
 
 
 class CheckoutAdapter:
@@ -50,7 +57,7 @@ class CheckoutAdapter:
                 "product_url": selected_product.get("product_url"),
                 "price": selected_product.get("price"),
                 "size": selected_product.get("selected_size"),
-                "available_size": selected_product.get("available_size"),
+                "available_size": _size_list(selected_product.get("available_size")),
                 "quantity": selected_product.get("quantity", 1),
                 "image": selected_product.get("image"),
             },

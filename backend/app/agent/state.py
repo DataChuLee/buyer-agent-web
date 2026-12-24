@@ -92,6 +92,8 @@ class BuyerAgentStateV2(TypedDict):
     purchase_missing_fields: list[str]
     shipping_info: dict | None
     checkout_session: dict | None
+    # 배송 정보가 담긴 메시지 id와 마지막 구매 대화 시각 (shipping_retention.py가 기한 후 삭제에 쓴다)
+    purchase_trace: dict | None
 
     requested_capabilities: list[str]
     past_steps: list[str]

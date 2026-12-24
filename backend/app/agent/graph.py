@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import os
 import re
 import sys
@@ -25,6 +26,10 @@ from app.agent.orchestration import (
     seller_search_worker_node,
     supervisor_node,
 )
+from app.agent.shipping_retention import (
+    contains_shipping_keyword,
+    next_purchase_trace,
+)
 from app.agent.state import BuyerAgentStateV2, UserProfile, last_user_message
 from app.checkout.checkout_adapter import (
     SUPPORTED_CHECKOUT_SELLERS,
@@ -36,9 +41,14 @@ from app.domain.condition_sanitization import (
     sanitize_condition_map,
     sanitize_optional_text,
 )
-from app.domain.seller_normalization import normalize_seller_display
+from app.domain.seller_normalization import (
+    find_seller_displays_in_query,
+    normalize_seller_display,
+)
 
 load_dotenv()
+
+logger = logging.getLogger(__name__)
 
 if sys.platform == "win32":
     asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
@@ -243,21 +253,10 @@ async def load_user_memory(state: BuyerAgentStateV2, store: BaseStore) -> dict:
     return {"user_profile": profile, "user_conditions": merged_conditions}
 
 
-def _message_contains_purchase_pii(text: str) -> bool:
-    normalized = str(text or "")
-    return bool(
-        re.search(r"\d{2,4}-?\d{3,4}-?\d{4}", normalized)
-        or any(
-            keyword in normalized
-            for keyword in ["주소", "상세주소", "배송지", "받는", "수령인"]
-        )
-    )
-
-
 def _sanitize_messages_for_memory(messages: list) -> list:
     sanitized = []
     for message in messages:
-        if isinstance(message, HumanMessage) and _message_contains_purchase_pii(
+        if isinstance(message, HumanMessage) and contains_shipping_keyword(
             str(message.content)
         ):
             sanitized.append(HumanMessage(content="[purchase pii omitted]"))
@@ -445,29 +444,108 @@ async def _extract_purchase_fields(
     )
 
 
+def _mentioned_sellers(message: str) -> list[str]:
+    return [normalize_seller_display(s) for s in find_seller_displays_in_query(message)]
+
+
+def _requested_product(
+    items: list[dict], extracted: PurchaseExtractionResult, message: str
+) -> dict | None:
+    if extracted.product_url:
+        for item in items:
+            if (item.get("product_url") or item.get("url")) == extracted.product_url:
+                return item
+    if extracted.product_name:
+        target = _normalize_analysis_key(extracted.product_name)
+        same_name = [
+            item
+            for item in items
+            if _normalize_analysis_key(item.get("name")) == target
+        ]
+        # 같은 상품을 여러 판매처가 팔면, 메시지에서 말한 판매처의 상품을 고른다
+        sellers = _mentioned_sellers(message)
+        for item in same_name:
+            if normalize_seller_display(item.get("seller") or "") in sellers:
+                return item
+        if same_name:
+            return same_name[0]
+    if extracted.product_index and 1 <= extracted.product_index <= len(items):
+        return items[extracted.product_index - 1]
+    return None
+
+
+_ORDINAL_RE = re.compile(r"\d+\s*번(?!지|길)|(?:첫|두|세|네|다섯)\s*번째")
+_SWITCH_RE = re.compile(
+    r"바꿔|바꾸|바꿀|변경|말고|대신|다른|구매|구입|살게|살래|주문|할게|할래|하자|갈게"
+)
+
+
+def _mentions_product(message: str, requested: dict, current: dict) -> bool:
+    """LLM이 배송지 답변에서 상품을 잘못 뽑기도 해서, 메시지에 그 상품을 가리키는 말이 있는지 본다."""
+    seller = normalize_seller_display(requested.get("seller") or "")
+    if _ORDINAL_RE.search(message) or (
+        seller != normalize_seller_display(current.get("seller") or "")
+        and seller in _mentioned_sellers(message)
+    ):
+        return True
+    # 띄어쓰기가 달라도 찾도록 공백·기호를 빼고 비교한다
+    text = _normalize_analysis_key(message)
+    words = [_normalize_analysis_key(w) for w in str(requested.get("name")).split()]
+    current_words = {
+        _normalize_analysis_key(w) for w in str(current.get("name")).split()
+    }
+    for previous, word in zip(["", *words], words):
+        if word in current_words:
+            continue
+        # 숫자나 한 글자는 사이즈·주소와 구분되지 않아 앞 단어와 붙여서 찾는다("베이퍼15")
+        clue = previous + word if word.isdigit() or len(word) < 2 else word
+        if len(clue) >= 2 and not clue.isdigit() and clue in text:
+            return True
+    return False
+
+
 def _resolve_selected_product(
     analysis: list[dict] | None,
     existing: dict | None,
     extracted: PurchaseExtractionResult,
+    new_message: str,
 ) -> dict | None:
-    normalized_existing = _normalize_purchase_product(existing)
-    if normalized_existing:
-        return normalized_existing
+    """구매할 상품. None이면 어느 상품인지 되묻는다."""
     items = analysis or []
-    if extracted.product_url:
-        for item in items:
-            if (item.get("product_url") or item.get("url")) == extracted.product_url:
-                return _normalize_purchase_product(item)
-    if extracted.product_name:
-        target = _normalize_analysis_key(extracted.product_name)
-        for item in items:
-            if _normalize_analysis_key(item.get("name")) == target:
-                return _normalize_purchase_product(item)
-    if extracted.product_index and 1 <= extracted.product_index <= len(items):
-        return _normalize_purchase_product(items[extracted.product_index - 1])
-    if len(items) == 1:
-        return _normalize_purchase_product(items[0])
-    return None
+    current = _normalize_purchase_product(existing)
+    requested = _normalize_purchase_product(
+        _requested_product(items, extracted, new_message)
+    )
+    if current is None:
+        if requested is None and len(items) == 1:
+            return _normalize_purchase_product(items[0])
+        return requested
+    if not new_message:
+        return current
+    if requested and requested["url"] != current["url"]:
+        if _mentions_product(new_message, requested, current):
+            return requested
+        differs, other_seller = True, False
+    else:
+        # 보여준 목록에 없는 상품이나 다른 판매처를 말한 경우
+        name = _normalize_analysis_key(extracted.product_name)
+        seller = normalize_seller_display(current.get("seller") or "")
+        other_seller = bool(set(_mentioned_sellers(new_message)) - {seller})
+        differs = other_seller or (
+            requested is None
+            and bool(
+                extracted.product_index
+                or name
+                and name not in _normalize_analysis_key(current.get("name"))
+            )
+        )
+    # 다른 상품을 원하는 것 같은데 확실하지 않으면, 이전 상품으로 결제를 준비하지 않고 되묻는다.
+    # 사이즈·배송 답변에서 LLM이 상품까지 잘못 뽑은 경우만 이전 상품을 유지한다
+    is_other_answer = any(
+        sanitize_optional_text(getattr(extracted, key))
+        for key in ("size", "recipient_name", "phone", "address", "detail_address")
+    ) and not (_SWITCH_RE.search(new_message) or _ORDINAL_RE.search(new_message))
+    return None if differs and (other_seller or not is_other_answer) else current
 
 
 def _merge_shipping_info(
@@ -497,7 +575,9 @@ def _compute_purchase_missing_fields(
 
 
 def _purchase_followup_question(
-    missing_fields: list[str], analysis: list[dict] | None
+    missing_fields: list[str],
+    analysis: list[dict] | None,
+    selected_product: dict | None = None,
 ) -> str:
     first = missing_fields[0]
     if first == "selected_product":
@@ -511,7 +591,8 @@ def _purchase_followup_question(
             else f"구매할 상품을 먼저 확정할게요. 몇 번째 상품으로 진행할지 알려주세요.\n\n{options}"
         )
     prompts = {
-        "size": "주문할 사이즈를 알려주세요.",
+        "size": f"'{(selected_product or {}).get('name') or '선택한 상품'}' 주문을 준비할게요. "
+        "주문할 사이즈를 알려주세요.",
         "recipient_name": "받는 분 성함을 알려주세요.",
         "phone": "연락처를 알려주세요.",
         "address": "배송지 주소를 알려주세요.",
@@ -521,11 +602,23 @@ def _purchase_followup_question(
 
 
 async def purchase_prepare_node(state: BuyerAgentStateV2) -> dict:
+    return {
+        **await _prepare_purchase(state),
+        "purchase_trace": next_purchase_trace(state),
+    }
+
+
+async def _prepare_purchase(state: BuyerAgentStateV2) -> dict:
     latest_message = last_user_message(state)
-    analysis = state.get("analysis") or []
+    # analysis는 새 메시지마다 비워지므로, 보여준 카드를 보관한 last_analysis에서 번호·이름을 찾는다
+    analysis = state.get("analysis") or state.get("last_analysis") or []
     extracted = await _extract_purchase_fields(latest_message, analysis)
     selected_product = _resolve_selected_product(
-        analysis, state.get("selected_product"), extracted
+        analysis,
+        state.get("selected_product"),
+        extracted,
+        # 분석 카드에서 막 골라서 온 경우 마지막 사용자 메시지는 고르기 전의 것이라 쓰지 않는다
+        latest_message if isinstance(state["messages"][-1], HumanMessage) else "",
     )
     shipping_info = _merge_shipping_info(state.get("shipping_info"), extracted)
 
@@ -542,9 +635,10 @@ async def purchase_prepare_node(state: BuyerAgentStateV2) -> dict:
                 )
             ],
             "active_agent": "purchase_prepare",
-            "status": "waiting_input",
-            "purchase_status": "awaiting_product_selection",
-            "purchase_missing_fields": ["selected_product"],
+            "status": "done",
+            # 고를 카드가 없으므로 구매 단계를 끝낸다. 그래야 다음 메시지로 분석을 받을 수 있다
+            "purchase_status": None,
+            "purchase_missing_fields": [],
             "selected_product": None,
             "shipping_info": shipping_info or None,
             "checkout_session": None,
@@ -590,7 +684,11 @@ async def purchase_prepare_node(state: BuyerAgentStateV2) -> dict:
     if missing_fields:
         return {
             "messages": [
-                AIMessage(content=_purchase_followup_question(missing_fields, analysis))
+                AIMessage(
+                    content=_purchase_followup_question(
+                        missing_fields, analysis, selected_product
+                    )
+                )
             ],
             "active_agent": "purchase_prepare",
             "status": "waiting_input",
@@ -735,9 +833,18 @@ _checkpointer_pool = None
 _store_pool = None
 
 
+def _is_on(name: str) -> bool:
+    return os.getenv(name, "").strip().lower() in {"1", "true", "yes"}
+
+
 async def build_graph():
     global _checkpointer_pool, _store_pool
     db_url = os.environ.get("DATABASE_URL")
+    if not db_url and not _is_on("ALLOW_IN_MEMORY_STATE"):
+        raise RuntimeError(
+            "DATABASE_URL is not set, refusing to start: conversations would be lost on "
+            "restart. Set it, or set ALLOW_IN_MEMORY_STATE=1 on a local machine."
+        )
     if db_url:
         from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
         from langgraph.store.postgres.aio import AsyncPostgresStore
@@ -764,6 +871,7 @@ async def build_graph():
         store = AsyncPostgresStore(_store_pool)
         await store.setup()
     else:
+        logger.warning("DATABASE_URL is not set: conversations live in memory only")
         checkpointer = MemorySaver()
         store = InMemoryStore()
 

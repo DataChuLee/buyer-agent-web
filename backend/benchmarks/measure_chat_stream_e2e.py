@@ -128,6 +128,7 @@ def start_local_server(url: str, use_in_memory_state: bool) -> subprocess.Popen[
         # load_dotenv() does not overwrite existing environment variables, so
         # this prevents backend/.env from enabling the Supabase pools.
         child_env["DATABASE_URL"] = ""
+        child_env["ALLOW_IN_MEMORY_STATE"] = "1"
     command = [
         sys.executable,
         "-m",

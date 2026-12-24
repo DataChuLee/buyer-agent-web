@@ -4,7 +4,7 @@ import asyncio
 import re
 import time
 from typing import Any
-from urllib.parse import urlparse
+from urllib.parse import quote, urlparse
 
 from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
 from langchain_core.tools import tool
@@ -264,6 +264,9 @@ def build_product_search_fallback_answer(
     return "\n".join(lines)
 
 
+_URL_SAFE = "%:/?#[]@!$&'*+,;=~"
+
+
 def format_product_search_results(
     rows: list[dict[str, Any]],
     query: str,
@@ -293,7 +296,12 @@ def format_product_search_results(
         # 줄 끝 공백 2칸은 CommonMark hard line break — 채팅 UI가 markdown으로 렌더링할 때
         # 한 문단으로 뭉치지 않고 항목별로 줄바꿈되게 한다.
         lines.append(f"{idx}. {series}  ")
-        lines.append(f"추천 이유: {reason}")
+        if url := row.get("product_url"):
+            lines.append(f"추천 이유: {reason}  ")
+            # 괄호·공백이 있으면 markdown 링크가 중간에 끊긴다
+            lines.append(f"[판매처에서 보기]({quote(url, safe=_URL_SAFE)})")
+        else:
+            lines.append(f"추천 이유: {reason}")
         lines.append("")
     return "\n".join(lines).rstrip()
 
@@ -389,6 +397,7 @@ def build_product_search_pipeline_result(
 # 그대로 되짚는 파서. 표가 아니라 프로즈 스트리밍 텍스트로 바뀌어도 카드 데이터(품명/가격/
 # 추천 이유/링크)는 여전히 결정적으로(=LLM 호출 없이) 추출한다.
 _PRODUCT_HEADER_RE = re.compile(r"^\s*\d+\.\s*(?P<name>.+?)\s*$")
+_PRODUCT_LINK_RE = re.compile(r"^\s*\[판매처에서 보기\]\((\S+)\)\s*$")
 _PRODUCT_REASON_RE = re.compile(r"^\s*추천 이유\s*:\s*(.*)$")
 
 
@@ -399,6 +408,10 @@ def parse_product_markdown_table(text: str) -> list[dict[str, Any]]:
         if reason_match := _PRODUCT_REASON_RE.match(line):
             if current is not None:
                 current["recommendation"] = reason_match.group(1).strip()
+            continue
+        if link_match := _PRODUCT_LINK_RE.match(line):
+            if current is not None:
+                current["url"] = link_match.group(1)
             continue
         if header_match := _PRODUCT_HEADER_RE.match(line):
             name = header_match.group("name").strip()
@@ -576,7 +589,7 @@ async def run_product_search_pipeline(query: str) -> dict[str, Any]:
     # 그걸로 결정적으로 답을 만들고, 없을 때만 실시간 Tavily 검색으로 폴백한다. 예전엔 캐시 유무와
     # 무관하게 매번 Tavily를 먼저 돌리고 캐시는 그저 덧붙이기만 해서, 매 턴 라이브 검색 결과 편차에
     # 그대로 노출돼 같은 조건인데도 "됐다가 안됐다가"하는 문제가 있었다.
-    cache_items = _raw_cache_search_items(query)
+    cache_items = await asyncio.to_thread(_raw_cache_search_items, query)
     if cache_items:
         result = build_product_search_pipeline_result(
             query, {}, extra_items=cache_items
