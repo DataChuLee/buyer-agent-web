@@ -30,3 +30,22 @@ def sanitize_condition_map(values: dict[str, Any]) -> dict[str, Any]:
             sanitized[key] = normalized
 
     return sanitized
+
+
+def normalize_profile(profile: dict) -> dict:
+    normalized = dict(profile or {})
+    for key in [
+        "brand",
+        "budget",
+        "surface",
+        "position",
+        "age_group",
+        "product_name",
+        "seller",
+    ]:
+        value = sanitize_optional_text(normalized.get(key))
+        if value is None:
+            normalized.pop(key, None)
+        else:
+            normalized[key] = value
+    return normalized

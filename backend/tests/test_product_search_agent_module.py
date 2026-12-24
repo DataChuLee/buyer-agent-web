@@ -10,12 +10,8 @@ if BACKEND_DIR not in sys.path:
 
 
 from app.agent.product_search_agent import (  # noqa: E402
-    BRAND_RULES,
-    PRODUCT_SEARCH_DOMAIN_LABELS,
-    PRODUCT_SEARCH_DOMAINS,
-    SERIES_BRAND,
+    SELLER_DOMAIN_BY_KEY,
     SERIES_DESCRIPTIONS,
-    SERIES_PATTERNS,
     _raw_cache_search_items,
     _raw_cache_search_keyword,
     _raw_cache_search_keywords,
@@ -23,22 +19,30 @@ from app.agent.product_search_agent import (  # noqa: E402
     build_product_search_pipeline_result,
     build_recommendation_reason,
     build_tavily_product_search_query,
-    collect_product_filter_diagnostics,
-    dedupe_extracted_series,
-    extract_product_items,
-    extract_series_name,
-    filter_normalized_products,
     filter_tavily_candidates,
     is_no_result_answer,
     parse_product_markdown_table,
     run_product_search_pipeline,
 )
+from app.domain.product_parsing import (  # noqa: E402
+    collect_product_filter_diagnostics,
+    dedupe_extracted_series,
+    extract_product_items,
+    filter_normalized_products,
+)
+from app.domain.product_rules import (  # noqa: E402
+    BRAND_RULES,
+    SERIES_BRAND,
+    SERIES_PATTERNS,
+    extract_series_name,
+)
+from app.domain.seller_selection import DOMAIN_TO_SELLER  # noqa: E402
 
 
 class ProductSearchAgentModuleTest(unittest.TestCase):
     def test_supported_sellers_use_capostore_domain(self):
         self.assertEqual(
-            PRODUCT_SEARCH_DOMAINS,
+            list(DOMAIN_TO_SELLER),
             [
                 "crazy11.co.kr",
                 "soccerboom.co.kr",
@@ -46,8 +50,12 @@ class ProductSearchAgentModuleTest(unittest.TestCase):
                 "capostore.co.kr",
             ],
         )
-        self.assertEqual(PRODUCT_SEARCH_DOMAIN_LABELS["capostore.co.kr"], "카포스토어")
-        self.assertNotIn("cafostore.co.kr", PRODUCT_SEARCH_DOMAINS)
+        self.assertEqual(DOMAIN_TO_SELLER["capostore.co.kr"], "카포스토어")
+        self.assertNotIn("cafostore.co.kr", DOMAIN_TO_SELLER)
+        self.assertEqual(
+            list(SELLER_DOMAIN_BY_KEY),
+            ["crazy11", "soccerboom", "redsoccer", "capostore"],
+        )
 
     def test_tavily_query_does_not_force_price_when_budget_missing(self):
         query = build_tavily_product_search_query("발볼 넓은 나이키 축구화 추천")
@@ -181,7 +189,7 @@ class ProductSearchAgentModuleTest(unittest.TestCase):
 
     def test_retry_exclude_clause_filters_out_rejected_series_but_keeps_others(self):
         # 회귀: workers.py가 retry("다른 거 없어?") 시 쿼리에 붙이는 "exclude: A, B" 절이 그대로
-        # classify_product_item()의 _requested_series_name()에 흘러가면, 제외 대상 시리즈명이
+        # classify_product_item()의 requested_series_name()에 흘러가면, 제외 대상 시리즈명이
         # 오히려 "요청된 시리즈"로 오인식돼 그 시리즈만 통과시키고 다른 시리즈는 전부 걸러버렸다
         # (실사용 재현: "다른 거 없어?"가 방금 거절한 것과 같은/유사한 시리즈만 다시 보여줌).
         items = [

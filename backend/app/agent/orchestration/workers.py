@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Sequence
-from typing import Any, Literal, cast
+from typing import Any, Literal
 
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 from langchain_core.runnables import RunnableConfig
@@ -11,20 +11,35 @@ from langgraph.func import task
 from langgraph.types import Command, interrupt
 from pydantic import BaseModel, Field
 
+from app.agent.condition_extraction import (
+    extract_condition_values,
+    extract_explicit_product_conditions,
+    merge_product_conditions,
+)
 from app.agent.orchestration.supervisor import wants_all_comparison
 from app.agent.product_analysis_agent import (
     ProductAnalysisResult,
     product_analysis_agent,
 )
 from app.agent.product_search_agent import (
-    _extract_requested_price_range,
-    _query_requests_surface,
+    is_no_result_answer,
     parse_product_markdown_table,
     product_search_agent,
 )
 from app.agent.seller_search_agent import (
     parse_seller_markdown_table,
     seller_search_agent,
+)
+from app.agent.state import last_user_message
+from app.domain.product_rules import (
+    extract_requested_price_range,
+    query_requests_surface,
+)
+from app.domain.seller_normalization import (
+    SELLER_CANONICALS,
+    find_seller_crawlers_in_query,
+    normalize_seller_crawler,
+    normalize_seller_display,
 )
 from app.rag.rag_search import build_analysis_cards_from_docs
 
@@ -49,18 +64,6 @@ async def _run_search(task_fn, *args):
 
 _MAX_RETRIES_PER_PENDING_STEP = 2
 
-_SELLER_ALIASES = {
-    "crazy11": ("크레이지11", "crazy11", "crazy 11"),
-    "soccerboom": ("사커붐", "soccerboom", "soccer boom"),
-    "redsoccer": ("레드사커", "redsoccer", "red soccer"),
-    "cafostore": ("카포스토어", "cafostore", "cafo store"),
-}
-_SELLER_DISPLAY = {
-    "crazy11": "크레이지11",
-    "soccerboom": "사커붐",
-    "redsoccer": "레드사커",
-    "cafostore": "카포스토어",
-}
 
 _ORDINAL_WORDS = {
     "첫": 1,
@@ -109,13 +112,6 @@ def _normalize_text(value: str | None) -> str:
     return re.sub(r"\s+", " ", str(value or "").strip()).lower()
 
 
-def _last_user_message(state: dict[str, Any]) -> str:
-    for message in reversed(state.get("messages", []) or []):
-        if isinstance(message, HumanMessage):
-            return str(message.content).strip()
-    return ""
-
-
 def _candidate_name(card: dict | None) -> str:
     if not card:
         return ""
@@ -144,7 +140,7 @@ def _resolve_product_reference(state: dict[str, Any]) -> dict | None:
     cards = _last_product_cards(state)
     if not cards:
         return None
-    message = _last_user_message(state)
+    message = last_user_message(state)
     ordinal = _extract_ordinal_index(message)
     if ordinal is not None and 0 <= ordinal < len(cards):
         return cards[ordinal]
@@ -217,26 +213,10 @@ def _enrich_seller_cards(sellers: list[dict], response_text: str) -> list[dict]:
 
 def _seller_payload(card: dict) -> dict:
     seller_name = _candidate_name(card)
-    for code, aliases in _SELLER_ALIASES.items():
-        if any(
-            _normalize_text(alias) == _normalize_text(seller_name) for alias in aliases
-        ):
-            return {"display_name": _SELLER_DISPLAY[code], "crawler_code": code}
-    return {"display_name": seller_name, "crawler_code": seller_name}
-
-
-def _latest_message_seller_crawlers(state: dict[str, Any]) -> list[str]:
-    from app.domain.seller_normalization import (
-        find_seller_displays_in_query,
-        normalize_seller_crawler,
-    )
-
-    crawlers: list[str] = []
-    for display in find_seller_displays_in_query(_last_user_message(state)):
-        crawler = normalize_seller_crawler(display)
-        if crawler and crawler not in crawlers:
-            crawlers.append(crawler)
-    return crawlers
+    return {
+        "display_name": normalize_seller_display(seller_name),
+        "crawler_code": normalize_seller_crawler(seller_name),
+    }
 
 
 def _fallback_numbered_cards(text: str) -> list[dict]:
@@ -258,13 +238,13 @@ def _analysis_conditions(state: dict[str, Any]) -> dict[str, Any]:
     selected_seller = state.get("selected_seller") or {}
     if selected_series:
         conditions["product_name"] = selected_series
-    message = _last_user_message(state)
+    message = last_user_message(state)
     excluded_sellers = _extract_excluded_sellers(message)
     if excluded_sellers:
-        remaining = [code for code in _SELLER_ALIASES if code not in excluded_sellers]
+        remaining = [code for code in SELLER_CANONICALS if code not in excluded_sellers]
         conditions["seller"] = ", ".join(remaining)
         return conditions
-    message_sellers = _latest_message_seller_crawlers(state)
+    message_sellers = find_seller_crawlers_in_query(message)
     if message_sellers:
         conditions["seller"] = ", ".join(message_sellers)
     elif wants_all_comparison(message):
@@ -287,8 +267,6 @@ def _product_key(card: dict) -> str:
 
 
 async def _parse_products(text: str) -> list[dict] | None:
-    from app.agent.product_search_agent import is_no_result_answer
-
     if is_no_result_answer(text):
         return []
     table_products = parse_product_markdown_table(text)
@@ -455,17 +433,12 @@ _SELLER_EXCLUSION_PATTERN = re.compile(r"말고|빼고|제외")
 def _extract_excluded_sellers(message: str) -> list[str]:
     """ "크레이지11 말고 나머지 판매처에서" 같은 제외 표현에서 제외 대상 판매처의 crawler_code를 추출한다.
 
-    `ExtractedConditions.seller`/`_extract_explicit_product_conditions`는 단일 포함 값만 표현할 수 있어
+    `ExtractedConditions.seller`/`extract_explicit_product_conditions`는 단일 포함 값만 표현할 수 있어
     "이거 빼고 나머지" 같은 제외 의미를 담지 못한다 — 이 헬퍼로 여집합(나머지 판매처)을 계산해 보완한다.
     """
     if not _SELLER_EXCLUSION_PATTERN.search(str(message or "")):
         return []
-    normalized = _normalize_text(message)
-    return [
-        code
-        for code, aliases in _SELLER_ALIASES.items()
-        if any(_normalize_text(alias) in normalized for alias in aliases)
-    ]
+    return find_seller_crawlers_in_query(message)
 
 
 def _cards_summary(cards: list[dict]) -> str:
@@ -523,31 +496,11 @@ def _reset_fields() -> dict[str, Any]:
 async def _apply_condition_update(
     state: dict[str, Any], message: str
 ) -> dict[str, Any]:
-    # 순환 import(메인 그래프 모듈이 이 워커 모듈을 import)를 피하기 위한 지연 import.
-    from app.agent.graph import (
-        ExtractionResult,
-        _extract_explicit_product_conditions,
-        _merge_product_conditions,
-        llm,
-    )
-
-    explicit_conditions = _extract_explicit_product_conditions(message)
+    explicit_conditions = extract_explicit_product_conditions(message)
     extracted_conditions = explicit_conditions
     if not explicit_conditions:
-        extractor = llm.with_structured_output(ExtractionResult)
-        cond_result = cast(
-            ExtractionResult,
-            await extractor.ainvoke(
-                [
-                    SystemMessage(
-                        content="Extract only the product condition values from the user's reply. Do not infer intent."
-                    ),
-                    HumanMessage(content=message),
-                ]
-            ),
-        )
-        extracted_conditions = cond_result.conditions.model_dump()
-    updated = _merge_product_conditions(
+        extracted_conditions = await extract_condition_values(message)
+    updated = merge_product_conditions(
         state.get("user_conditions", {}),
         extracted_conditions,
         explicit_conditions,
@@ -556,7 +509,7 @@ async def _apply_condition_update(
 
     excluded = _extract_excluded_sellers(message)
     if excluded:
-        remaining = [code for code in _SELLER_ALIASES if code not in excluded]
+        remaining = [code for code in SELLER_CANONICALS if code not in excluded]
         updated["seller"] = ", ".join(remaining)
     return updated
 
@@ -592,15 +545,15 @@ async def product_search_worker_node(
     state: dict[str, Any], config: RunnableConfig
 ) -> Command:
     conditions = dict(state.get("user_conditions", {}) or {})
-    message = _last_user_message(state)
+    message = last_user_message(state)
     if any(pattern in message for pattern in _MULTI_CANDIDATE_REFERENCE_PATTERNS):
         # "저 중에서"류 표현이라도 이번 메시지가 budget/surface처럼 조건을 실제로 좁히면(예: "저
         # 중에서 10만원대이고 공격수에게 적합한 시리즈는 뭐야") 후보 범위를 넓히려는 게 아니라
         # 좁히려는 요청이므로 brand를 지우지 않는다. 무조건 지우면 시리즈명도 없는 쿼리가 되어
         # 캐시를 못 타고 매번 라이브 Tavily 검색으로 빠져 결과가 턴마다 들쭉날쭉해졌다.
         narrows_conditions = bool(
-            _extract_requested_price_range(message)
-        ) or _query_requests_surface(message)
+            extract_requested_price_range(message)
+        ) or query_requests_surface(message)
         if not narrows_conditions:
             conditions.pop("brand", None)
 
@@ -767,7 +720,7 @@ async def product_search_worker_node(
 async def seller_search_worker_node(
     state: dict[str, Any], config: RunnableConfig
 ) -> Command:
-    message = _last_user_message(state)
+    message = last_user_message(state)
     selected_series = state.get("selected_series")
     conditions = dict(state.get("user_conditions", {}) or {})
     referenced_product = _resolve_product_reference(state)
@@ -973,7 +926,7 @@ async def seller_search_worker_node(
 
 
 async def product_analysis_worker_node(state: dict[str, Any]) -> Command:
-    message = _last_user_message(state)
+    message = last_user_message(state)
     conditions = _analysis_conditions(state)
     referenced_product = _resolve_product_reference(state)
     if referenced_product:
@@ -1012,7 +965,7 @@ async def product_analysis_worker_node(state: dict[str, Any]) -> Command:
                     if token.strip()
                 ]
                 seller_display = ", ".join(
-                    _SELLER_DISPLAY.get(token, token) for token in tokens
+                    normalize_seller_display(token) for token in tokens
                 )
         return f"{seller_display + '에서 ' if seller_display else ''}{selected_series} 상세 분석"
 

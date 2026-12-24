@@ -17,6 +17,7 @@ os.environ.setdefault("OPENAI_API_KEY", "test-key")
 os.environ.setdefault("LANGCHAIN_TRACING_V2", "false")
 os.environ.setdefault("LANGSMITH_TRACING", "false")
 
+import app.agent.condition_extraction as condition_extraction  # noqa: E402
 import app.agent.orchestration.workers as workers  # noqa: E402
 from app.agent.product_analysis_agent import ProductAnalysisResult  # noqa: E402
 from app.agent.product_search_agent import (  # noqa: E402
@@ -751,21 +752,20 @@ class ApplyConditionUpdateSellerExclusionTest(unittest.IsolatedAsyncioTestCase):
     async def test_condition_update_sets_seller_to_complement_when_excluded(self):
         """회귀: "크레이지11 말고 나머지 판매처에서"는 seller 필드가 표현 못하는 '제외' 의미라
         기존에는 무시됐다 — 나머지 3개 판매처로 채워지는지 검증."""
-        import app.agent.graph as buyer_graph
 
         class FakeExtractor:
             async def ainvoke(self, _messages):
-                return buyer_graph.ExtractionResult(
+                return condition_extraction.ExtractionResult(
                     intent="shopping",
                     requested_capabilities=[],
-                    conditions=buyer_graph.ExtractedConditions(),
+                    conditions=condition_extraction.ExtractedConditions(),
                 )
 
         class FakeLlm:
             def with_structured_output(self, _schema):
                 return FakeExtractor()
 
-        with patch.object(buyer_graph, "llm", FakeLlm()):
+        with patch.object(condition_extraction, "llm", FakeLlm()):
             updated = await workers._apply_condition_update(
                 {
                     "user_conditions": {
@@ -778,6 +778,32 @@ class ApplyConditionUpdateSellerExclusionTest(unittest.IsolatedAsyncioTestCase):
 
         sellers = {s.strip() for s in updated["seller"].split(",")}
         self.assertEqual(sellers, {"soccerboom", "redsoccer", "cafostore"})
+
+    async def test_spaced_seller_name_is_excluded_like_unspaced_name(self):
+        """회귀: "크레이지 11"(띄어 쓴 표기)은 별칭 표 한쪽에만 있어서, 제외 요청인데도
+        오히려 크레이지11만 비교했다."""
+        message = "크레이지 11 말고 나머지 판매처에서 비교해줘"
+        rest = {"soccerboom", "redsoccer", "cafostore"}
+
+        conditions = workers._analysis_conditions(
+            {"user_conditions": {}, "messages": [HumanMessage(content=message)]}
+        )
+
+        self.assertEqual(workers._extract_excluded_sellers(message), ["crazy11"])
+        self.assertEqual({s.strip() for s in conditions["seller"].split(",")}, rest)
+        self.assertEqual(
+            workers._seller_payload({"name": "크레이지 11"}),
+            {"display_name": "크레이지11", "crawler_code": "crazy11"},
+        )
+
+    async def test_condition_update_excludes_spaced_seller_name(self):
+        updated = await workers._apply_condition_update(
+            {"user_conditions": {"seller": "soccerboom"}},
+            "나이키 사커 붐 말고 나머지 판매처에서 비교해줘",
+        )
+
+        sellers = {s.strip() for s in updated["seller"].split(",")}
+        self.assertEqual(sellers, {"crazy11", "redsoccer", "cafostore"})
 
 
 class ParseProductsNoResultGuardTest(unittest.IsolatedAsyncioTestCase):

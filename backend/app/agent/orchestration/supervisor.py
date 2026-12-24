@@ -9,6 +9,8 @@ from langgraph.graph import END
 from langgraph.types import Command
 from pydantic import BaseModel, Field
 
+from app.agent.state import last_user_message
+
 _ALL_COMPARISON_PATTERNS = ["모두", "모든", "전부", "전체", "다같이", "각각"]
 
 
@@ -75,13 +77,6 @@ def _get_supervisor_classifier():
     return _supervisor_llm
 
 
-def _last_user_message(state: dict[str, Any]) -> str:
-    for message in reversed(state.get("messages", []) or []):
-        if isinstance(message, HumanMessage):
-            return str(message.content).strip()
-    return ""
-
-
 # 한 턴 안에서 Supervisor 루프가 무한히 돌지 않도록 하는 상한(무료/제품/분석 3단계 이상 반복될 일은 없음).
 _MAX_STEPS_PER_TURN = 3
 
@@ -94,7 +89,7 @@ async def supervisor_node(state: dict[str, Any]) -> Command:
             goto="queue_user_memory_save",
         )
 
-    message = _last_user_message(state)
+    message = last_user_message(state)
     conditions = state.get("user_conditions") or {}
     context = (
         f"사용자 메시지: {message}\n"

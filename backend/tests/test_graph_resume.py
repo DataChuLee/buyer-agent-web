@@ -22,6 +22,7 @@ os.environ.setdefault("OPENAI_API_KEY", "test-key")
 os.environ.setdefault("LANGCHAIN_TRACING_V2", "false")
 os.environ.setdefault("LANGSMITH_TRACING", "false")
 
+import app.agent.condition_extraction as condition_extraction  # noqa: E402
 import app.agent.graph as buyer_graph  # noqa: E402
 import app.agent.orchestration.supervisor as supervisor  # noqa: E402
 import app.agent.orchestration.workers as workers  # noqa: E402
@@ -29,6 +30,7 @@ from app.agent.product_analysis_agent import ProductAnalysisResult  # noqa: E402
 
 CAPABILITIES = ["product_search", "seller_search", "product_analysis"]
 # 저장된 대화가 이 이름으로 재개 위치를 찾는다. 바꾸면 멈춰 있던 대화가 이어지지 않는다.
+RENAME_WARNING = "이름을 바꾸면 이미 저장된 멈춘 대화가 재개되지 않는다"
 NODE_NAMES = {
     "load_user_memory",
     "extract_conditions_and_intent",
@@ -64,7 +66,9 @@ def _stored_bytes(value) -> bytes:
         return b"\n".join(_stored_bytes(v) for v in value.values())
     if isinstance(value, (list, tuple)):
         return b"\n".join(_stored_bytes(v) for v in value)
-    return b""
+    if value is None or isinstance(value, (str, int, float)):
+        return b""
+    raise TypeError(f"저장 데이터에서 모르는 타입: {type(value).__name__}")
 
 
 def _project_modules() -> set[str]:
@@ -102,10 +106,10 @@ class GraphResumeTest(unittest.IsolatedAsyncioTestCase):
         # 조건 추출은 LLM만 바꿔 실제 노드가 저장하는 값을 검사한다
         llm = MagicMock()
         llm.with_structured_output.return_value.ainvoke = AsyncMock(
-            return_value=buyer_graph.ExtractionResult(
+            return_value=condition_extraction.ExtractionResult(
                 intent="shopping",
                 requested_capabilities=CAPABILITIES,
-                conditions=buyer_graph.ExtractedConditions(
+                conditions=condition_extraction.ExtractedConditions(
                     brand="나이키",
                     budget="10만원대",
                     surface="TF",
@@ -114,7 +118,7 @@ class GraphResumeTest(unittest.IsolatedAsyncioTestCase):
             )
         )
         for target, name, value in [
-            (buyer_graph, "llm", llm),
+            (condition_extraction, "llm", llm),
             (buyer_graph, "save_user_memory", AsyncMock(return_value={})),
             (buyer_graph, "_extract_purchase_fields", purchase_fields),
             (supervisor, "_get_supervisor_classifier", lambda: classifier),
@@ -192,7 +196,7 @@ class GraphResumeTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_node_and_task_names_are_stable(self):
         graph = self._new_graph()
-        self.assertEqual(set(graph.nodes) - {"__start__"}, NODE_NAMES)
+        self.assertEqual(set(graph.nodes) - {"__start__"}, NODE_NAMES, RENAME_WARNING)
 
         names = set()
         real_task = workers.task
@@ -205,7 +209,7 @@ class GraphResumeTest(unittest.IsolatedAsyncioTestCase):
             await self._start()
             await self._resume("1")
             await self._resume("1")
-        self.assertEqual(names, SEARCH_TASKS)
+        self.assertEqual(names, SEARCH_TASKS, RENAME_WARNING)
 
 
 if __name__ == "__main__":

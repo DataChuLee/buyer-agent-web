@@ -13,12 +13,15 @@ os.environ.setdefault("OPENAI_API_KEY", "test-key")
 os.environ.setdefault("LANGCHAIN_TRACING_V2", "false")
 os.environ.setdefault("LANGSMITH_TRACING", "false")
 
+import app.agent.condition_extraction as condition_extraction  # noqa: E402
 import app.agent.graph as buyer_graph  # noqa: E402
 
 
 class ProductSearchFollowupRoutingTest(unittest.IsolatedAsyncioTestCase):
     def test_extracts_surface_from_short_followup(self):
-        conditions = buyer_graph._extract_explicit_product_conditions("그럼 TF는?")
+        conditions = condition_extraction.extract_explicit_product_conditions(
+            "그럼 TF는?"
+        )
 
         self.assertEqual(conditions, {"surface": "TF"})
 
@@ -26,13 +29,15 @@ class ProductSearchFollowupRoutingTest(unittest.IsolatedAsyncioTestCase):
         # 회귀: product_analysis 리뷰 카드 응답 중 "사이즈 265 있어?" 같은 후속 질문이 조건으로
         # 안 잡혀서 실제 RAG 재검색 없이 LLM이 카드 텍스트를 눈으로 훑고 답하다 오답하던 문제.
         self.assertEqual(
-            buyer_graph._extract_explicit_product_conditions(
+            condition_extraction.extract_explicit_product_conditions(
                 "사이즈가 265인 제품은 없어?"
             ),
             {"size": "265"},
         )
         self.assertEqual(
-            buyer_graph._extract_explicit_product_conditions("265사이즈로 볼 수 있어?"),
+            condition_extraction.extract_explicit_product_conditions(
+                "265사이즈로 볼 수 있어?"
+            ),
             {"size": "265"},
         )
 
@@ -40,20 +45,20 @@ class ProductSearchFollowupRoutingTest(unittest.IsolatedAsyncioTestCase):
         # 회귀(실험 4): HG가 지면 목록에 없어 새 검색 요청에서 LLM이 잡은 surface까지 지워져 되묻던 문제,
         # "퓨처" 표기가 시리즈로 인식되지 않아 상품명이 지워져 분석 요청을 되묻던 문제.
         self.assertEqual(
-            buyer_graph._extract_explicit_product_conditions(
+            condition_extraction.extract_explicit_product_conditions(
                 "미즈노 20만원 이하 HG 축구화 보여줘"
             )["surface"],
             "HG",
         )
         self.assertEqual(
-            buyer_graph._extract_explicit_product_conditions(
+            condition_extraction.extract_explicit_product_conditions(
                 "퓨처 7 얼티밋 가격이랑 사이즈 비교 분석해줘"
             )["product_name"],
             "퓨쳐",
         )
 
     def test_extracts_brand_budget_and_surface_from_new_request(self):
-        conditions = buyer_graph._extract_explicit_product_conditions(
+        conditions = condition_extraction.extract_explicit_product_conditions(
             "아디다스 10만원대 FG 축구화를 추천해줘"
         )
 
@@ -65,10 +70,10 @@ class ProductSearchFollowupRoutingTest(unittest.IsolatedAsyncioTestCase):
     async def test_fresh_brand_budget_request_drops_stale_surface(self):
         class FakeExtractor:
             async def ainvoke(self, _messages):
-                return buyer_graph.ExtractionResult(
+                return condition_extraction.ExtractionResult(
                     intent="shopping",
                     requested_capabilities=["product_search"],
-                    conditions=buyer_graph.ExtractedConditions(),
+                    conditions=condition_extraction.ExtractedConditions(),
                 )
 
         class FakeLlm:
@@ -86,7 +91,7 @@ class ProductSearchFollowupRoutingTest(unittest.IsolatedAsyncioTestCase):
             "user_profile": {},
         }
 
-        with patch.object(buyer_graph, "llm", FakeLlm()):
+        with patch.object(condition_extraction, "llm", FakeLlm()):
             result = await buyer_graph.extract_conditions_and_intent(state)
 
         self.assertEqual(result["intent"], "product_search")
@@ -101,10 +106,10 @@ class ProductSearchFollowupRoutingTest(unittest.IsolatedAsyncioTestCase):
 
         class FakeExtractor:
             async def ainvoke(self, _messages):
-                return buyer_graph.ExtractionResult(
+                return condition_extraction.ExtractionResult(
                     intent="shopping",
                     requested_capabilities=["seller_search", "product_search"],
-                    conditions=buyer_graph.ExtractedConditions(),
+                    conditions=condition_extraction.ExtractedConditions(),
                 )
 
         class FakeLlm:
@@ -122,7 +127,7 @@ class ProductSearchFollowupRoutingTest(unittest.IsolatedAsyncioTestCase):
             "user_profile": {},
         }
 
-        with patch.object(buyer_graph, "llm", FakeLlm()):
+        with patch.object(condition_extraction, "llm", FakeLlm()):
             result = await buyer_graph.extract_conditions_and_intent(state)
 
         self.assertEqual(result["intent"], "product_search")
@@ -140,10 +145,12 @@ class ProductSearchFollowupRoutingTest(unittest.IsolatedAsyncioTestCase):
 
         class FakeExtractor:
             async def ainvoke(self, _messages):
-                return buyer_graph.ExtractionResult(
+                return condition_extraction.ExtractionResult(
                     intent="shopping",
                     requested_capabilities=["product_search"],
-                    conditions=buyer_graph.ExtractedConditions(position="공격수"),
+                    conditions=condition_extraction.ExtractedConditions(
+                        position="공격수"
+                    ),
                 )
 
         class FakeLlm:
@@ -161,7 +168,7 @@ class ProductSearchFollowupRoutingTest(unittest.IsolatedAsyncioTestCase):
             "user_profile": {},
         }
 
-        with patch.object(buyer_graph, "llm", FakeLlm()):
+        with patch.object(condition_extraction, "llm", FakeLlm()):
             result = await buyer_graph.extract_conditions_and_intent(state)
 
         self.assertEqual(result["intent"], "product_search")
@@ -245,7 +252,7 @@ class ProductSearchFollowupRoutingTest(unittest.IsolatedAsyncioTestCase):
         # 회귀: LLM 조건 추출기가 "TF" 같은 단답을 surface로 못 잡고 product_name="TF"로
         # 잘못 채우면, check_conditions의 시리즈 재질문 분기(product_name 미설정 조건)가
         # 조용히 스킵돼 캐시 없이 라이브 Tavily 검색으로 빠지는 문제가 있었다.
-        merged = buyer_graph._merge_product_conditions(
+        merged = condition_extraction.merge_product_conditions(
             {"brand": "나이키", "budget": "10만원대"},
             {"product_name": "TF"},
             {"surface": "TF"},
@@ -258,7 +265,7 @@ class ProductSearchFollowupRoutingTest(unittest.IsolatedAsyncioTestCase):
         )
 
     def test_merge_keeps_product_name_when_recognized_series(self):
-        merged = buyer_graph._merge_product_conditions(
+        merged = condition_extraction.merge_product_conditions(
             {"brand": "나이키", "budget": "10만원대", "surface": "FG"},
             {"product_name": "머큐리얼 베이퍼"},
             {},
@@ -268,7 +275,7 @@ class ProductSearchFollowupRoutingTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(merged.get("product_name"), "머큐리얼 베이퍼")
 
     def test_extracts_series_name_from_explicit_message(self):
-        conditions = buyer_graph._extract_explicit_product_conditions(
+        conditions = condition_extraction.extract_explicit_product_conditions(
             "나이키 머큐리얼 베이퍼 10만원대 추천해줘"
         )
 
@@ -284,9 +291,9 @@ class ProductSearchFollowupRoutingTest(unittest.IsolatedAsyncioTestCase):
     async def test_product_guide_intent_from_llm_produces_empty_plan(self):
         class FakeExtractor:
             async def ainvoke(self, _messages):
-                return buyer_graph.ExtractionResult(
+                return condition_extraction.ExtractionResult(
                     intent="product_guide",
-                    conditions=buyer_graph.ExtractedConditions(),
+                    conditions=condition_extraction.ExtractedConditions(),
                 )
 
         class FakeLlm:
@@ -302,7 +309,7 @@ class ProductSearchFollowupRoutingTest(unittest.IsolatedAsyncioTestCase):
             "user_profile": {},
         }
 
-        with patch.object(buyer_graph, "llm", FakeLlm()):
+        with patch.object(condition_extraction, "llm", FakeLlm()):
             result = await buyer_graph.extract_conditions_and_intent(state)
 
         self.assertEqual(result["intent"], "product_guide")

@@ -9,34 +9,24 @@ round trips that only decided which two fixed tools to call.
 from __future__ import annotations
 
 import asyncio
-import os
 import re
-import sys
 from dataclasses import dataclass
 from itertools import zip_longest
 from typing import Any
 
-from dotenv import load_dotenv
 from langchain_core.documents import Document
+from langchain_core.messages import HumanMessage
 
-load_dotenv()
-
-AGENT_DIR = os.path.dirname(os.path.abspath(__file__))
-BACKEND_DIR = os.path.abspath(os.path.join(AGENT_DIR, "..", ".."))
-
-if BACKEND_DIR not in sys.path:
-    sys.path.append(BACKEND_DIR)
-
-from langchain_core.messages import HumanMessage  # noqa: E402
-
-from app.agent.product_search_agent import _extract_requested_price_range  # noqa: E402
-from app.crawling.crawl_and_index import crawl_and_index  # noqa: E402
-from app.domain.seller_normalization import (  # noqa: E402
+from app.crawling.crawl_and_index import crawl_and_index
+from app.domain.product_rules import extract_requested_price_range
+from app.domain.seller_normalization import (
+    SELLER_CANONICALS,
     find_seller_displays_in_query,
     normalize_seller_crawler,
     normalize_seller_display,
+    remove_seller_names,
 )
-from app.rag.rag_search import (  # noqa: E402
+from app.rag.rag_search import (
     RagRetrievalError,
     _generate_answer,
     answer_cites_only_docs,
@@ -46,7 +36,7 @@ from app.rag.rag_search import (  # noqa: E402
     rewrite_analysis_query,
 )
 
-SUPPORTED_CRAWLER_SELLERS = ["crazy11", "soccerboom", "redsoccer", "cafostore"]
+SUPPORTED_CRAWLER_SELLERS = list(SELLER_CANONICALS)
 DEFAULT_PRICE_RANGE = (0, 999999)
 
 
@@ -57,10 +47,10 @@ class ProductAnalysisResult:
 
 
 def _extract_price_range(text: str) -> tuple[int, int]:
-    # product_search_agent의 파서를 재사용 — 두 파서가 따로 있으면 "10만원 이상" 같은 같은
+    # 상품 탐색과 같은 파서를 재사용 — 두 파서가 따로 있으면 "10만원 이상" 같은 같은
     # 문구가 product_search/product_analysis에서 서로 다른 상한(999,999 vs 9,999,999)으로
     # 해석되어, 같은 요청인데 한쪽만 결과가 필터링되는 불일치가 생긴다.
-    return _extract_requested_price_range(text) or DEFAULT_PRICE_RANGE
+    return extract_requested_price_range(text) or DEFAULT_PRICE_RANGE
 
 
 def _extract_sellers(query: str, conditions: dict[str, Any] | None = None) -> list[str]:
@@ -93,15 +83,7 @@ def _extract_product_keyword(
         if value:
             return value
 
-    cleaned = str(query or "")
-    # 영문/한글 셀러명 제거
-    cleaned = re.sub(
-        r"\b(crazy11|soccerboom|redsoccer|cafostore)\b",
-        " ",
-        cleaned,
-        flags=re.IGNORECASE,
-    )
-    cleaned = re.sub(r"(크레이지11|사커붐|레드사커|카포스토어)", " ", cleaned)
+    cleaned = remove_seller_names(query)
     cleaned = re.sub(r"\d+\s*만원\s*(?:대|이상|이하)?", " ", cleaned)
     # 2글자 이상 조사/동사만 안전하게 제거 — "이/가/은/는" 같은 1글자는 단어 내부와 충돌(예: "나이키" → "나 키")
     cleaned = re.sub(

@@ -16,16 +16,12 @@ from langchain_teddynote import logging as langsmith_logging
 from langgraph.types import Command
 from pydantic import BaseModel, Field
 
+from app.api.auth import check_auth_disabled, get_verified_user_id
+
 logger = logging.getLogger(__name__)
 
 if sys.platform.startswith("win"):
     asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
-
-BACKEND_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-if BACKEND_DIR not in sys.path:
-    sys.path.insert(0, BACKEND_DIR)
-
-from app.api.auth import check_auth_disabled, get_verified_user_id  # noqa: E402
 
 load_dotenv()
 

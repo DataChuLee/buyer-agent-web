@@ -4,13 +4,12 @@ import re
 from typing import Any
 from urllib.parse import urlparse
 
+from app.domain.seller_normalization import SELLER_CANONICALS
+
 DOMAIN_TO_SELLER = {
-    "crazy11.co.kr": "크레이지11",
-    "soccerboom.co.kr": "사커붐",
-    "redsoccer.co.kr": "레드사커",
-    "capostore.co.kr": "카포스토어",
+    seller["domain"]: seller["display"] for seller in SELLER_CANONICALS.values()
 }
-SELLER_ORDER = ["크레이지11", "사커붐", "레드사커", "카포스토어"]
+SELLER_ORDER = list(DOMAIN_TO_SELLER.values())
 MIN_VALID_SELLER_PRICE = 20_000
 MAX_VALID_SELLER_PRICE = 9_999_999
 

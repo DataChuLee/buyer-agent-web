@@ -1,5 +1,4 @@
 import asyncio
-import os
 import sys
 import threading
 import time
@@ -7,14 +6,10 @@ from typing import Any
 
 import pandas as pd
 
-CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
-BACKEND_DIR = os.path.abspath(os.path.join(CURRENT_DIR, "..", ".."))
-if BACKEND_DIR not in sys.path:
-    sys.path.append(BACKEND_DIR)
-from app.crawling.sellers.cafostore import cafostore_crawl  # noqa: E402
-from app.crawling.sellers.crazy11 import crazy11_crawl  # noqa: E402
-from app.crawling.sellers.redsoccer import redsoccer_crawl  # noqa: E402
-from app.crawling.sellers.soccerboom import soccerboom_crawl  # noqa: E402
+from app.crawling.sellers.cafostore import cafostore_crawl
+from app.crawling.sellers.crazy11 import crazy11_crawl
+from app.crawling.sellers.redsoccer import redsoccer_crawl
+from app.crawling.sellers.soccerboom import soccerboom_crawl
 
 SELLER_CRAWLERS = {
     "crazy11": crazy11_crawl,
