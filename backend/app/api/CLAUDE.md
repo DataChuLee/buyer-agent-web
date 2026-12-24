@@ -25,6 +25,7 @@ REST API 서버 (현재 사용 버전). LangGraph 에이전트를 HTTP로 노출
 
 ## 백그라운드 작업 (lifespan)
 - 배송 정보 보관 기한 확인(`app/agent/shipping_retention.py`)과 워밍업을 1시간마다 실행한다
+- 서버 프로세스 하나를 전제로 한다. 여러 개로 늘리면 호출 제한은 따로 세고, 워밍업은 중복 크롤링하고, 채팅과 배송 정보 정리의 순서(`app/agent/thread_activity.py`)를 맞추지 못하므로 먼저 공유 저장소나 별도 작업으로 옮긴다
 
 ## Request Schema
 ```python

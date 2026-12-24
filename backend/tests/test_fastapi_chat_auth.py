@@ -3,10 +3,12 @@
 토큰 검증 자체는 test_fastapi_auth.py가 다룬다.
 """
 
+import asyncio
 import os
 import sys
 import unittest
 from types import SimpleNamespace
+from typing import Any
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
@@ -19,8 +21,10 @@ if BACKEND_DIR not in sys.path:
 os.environ.setdefault("LANGCHAIN_TRACING_V2", "false")
 os.environ.setdefault("LANGSMITH_TRACING", "false")
 
+from app.agent.thread_activity import purging  # noqa: E402
 from app.api import main  # noqa: E402
 from app.api.auth import get_verified_user_id  # noqa: E402
+from app.api.rate_limit import RateLimiter  # noqa: E402
 
 PATHS = ("/chat", "/chat/stream")
 
@@ -124,6 +128,62 @@ class ChatAuthTest(unittest.TestCase):
                 state, config = self.graph.calls[-1]
                 self.assertEqual(state["user_id"], "verified")
                 self.assertEqual(config["configurable"]["thread_id"], "verified:s1")
+
+    def test_too_many_requests_get_429_before_chat_runs(self):
+        self.log_in("busy")
+        limit = {"CHAT_RATE_LIMIT_PER_MINUTE": "1"}
+        for path in PATHS:
+            with (
+                self.subTest(path=path),
+                patch.dict(os.environ, limit),
+                patch.object(main, "chat_rate_limiter", RateLimiter()),
+            ):
+                self.assertEqual(self.post(path).status_code, 200)
+                finished = len(self.graph.calls)
+                response = self.post(path)
+                self.assertEqual(response.status_code, 429)
+                self.assertIn("Retry-After", response.headers)
+                self.assertEqual(len(self.graph.calls), finished)
+
+    def test_conversation_is_marked_in_use_while_chat_runs(self):
+        self.log_in("verified")
+        acquired = []
+
+        def run(state, _config):
+            with purging("verified:s1") as result:
+                acquired.append(result)
+            return {**state, "messages": [AIMessage(content="네")], "status": "done"}
+
+        with patch.object(self.graph, "_run", run):
+            for path in PATHS:
+                self.assertEqual(self.post(path).status_code, 200)
+        self.assertEqual(acquired, [False, False])
+
+    def test_disconnected_stream_releases_conversation(self):
+        in_use_when_graph_stopped = []
+
+        async def events(*_args, **_kwargs):
+            try:
+                yield {"event": "on_chain_start", "name": "supervisor_node"}
+                yield {}
+            finally:
+                with purging("u:s") as acquired:
+                    in_use_when_graph_stopped.append(not acquired)
+
+        async def disconnect_midway():
+            payload = main.ChatRequest(user_id="u", session_id="s", message="안녕")
+            response = await main.chat_stream(payload)
+            stream: Any = response.body_iterator
+            await anext(stream)
+            with purging("u:s") as during:
+                self.assertFalse(during)
+            await stream.aclose()
+            with purging("u:s") as after:
+                self.assertTrue(after)
+
+        with patch.object(self.graph, "astream_events", events):
+            asyncio.run(disconnect_midway())
+        self.assertEqual(in_use_when_graph_stopped, [True])
 
     def test_disabled_auth_uses_body_user_or_anonymous(self):
         self.log_in(None)

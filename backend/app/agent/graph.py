@@ -5,6 +5,7 @@ import logging
 import os
 import re
 import sys
+from collections import Counter
 from datetime import datetime, timezone
 from typing import cast
 from uuid import uuid4
@@ -474,16 +475,31 @@ def _requested_product(
     return None
 
 
-_ORDINAL_RE = re.compile(r"\d+\s*번(?!지|길)|(?:첫|두|세|네|다섯)\s*번째")
+_ORDINAL_RE = re.compile(r"\d+\s*번째?(?!지|길)|(?:첫|두|세|네|다섯)\s*번째")
 _SWITCH_RE = re.compile(
     r"바꿔|바꾸|바꿀|변경|말고|대신|다른|구매|구입|살게|살래|주문|할게|할래|하자|갈게"
 )
 
 
-def _mentions_product(message: str, requested: dict, current: dict) -> bool:
+def _mentions_ordinal(message: str, extracted: PurchaseExtractionResult) -> bool:
+    """상품 번호를 말했는지. "강남역 3번 출구"처럼 주소로 뽑힌 부분에 있는 번호는 세지 않는다."""
+    in_message, in_address, in_detail = (
+        Counter(re.sub(r"\s", "", match) for match in _ORDINAL_RE.findall(text))
+        for text in (message, extracted.address or "", extracted.detail_address or "")
+    )
+    # 같은 번호가 두 주소 칸에 겹쳐 뽑히기도 해서 더하지 않고 큰 쪽만 뺀다
+    return bool(in_message - (in_address | in_detail))
+
+
+def _mentions_product(
+    message: str,
+    requested: dict,
+    current: dict,
+    extracted: PurchaseExtractionResult,
+) -> bool:
     """LLM이 배송지 답변에서 상품을 잘못 뽑기도 해서, 메시지에 그 상품을 가리키는 말이 있는지 본다."""
     seller = normalize_seller_display(requested.get("seller") or "")
-    if _ORDINAL_RE.search(message) or (
+    if _mentions_ordinal(message, extracted) or (
         seller != normalize_seller_display(current.get("seller") or "")
         and seller in _mentioned_sellers(message)
     ):
@@ -523,7 +539,7 @@ def _resolve_selected_product(
     if not new_message:
         return current
     if requested and requested["url"] != current["url"]:
-        if _mentions_product(new_message, requested, current):
+        if _mentions_product(new_message, requested, current, extracted):
             return requested
         differs, other_seller = True, False
     else:
@@ -544,7 +560,9 @@ def _resolve_selected_product(
     is_other_answer = any(
         sanitize_optional_text(getattr(extracted, key))
         for key in ("size", "recipient_name", "phone", "address", "detail_address")
-    ) and not (_SWITCH_RE.search(new_message) or _ORDINAL_RE.search(new_message))
+    ) and not (
+        _SWITCH_RE.search(new_message) or _mentions_ordinal(new_message, extracted)
+    )
     return None if differs and (other_seller or not is_other_answer) else current
 
 
