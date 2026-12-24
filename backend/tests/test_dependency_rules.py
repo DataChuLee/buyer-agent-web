@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
@@ -239,24 +240,23 @@ class DependencyRulesTest(unittest.TestCase):
                 "LANGSMITH_TRACING": "false",
                 "CHROMA_PERSIST_DIR": directory,
             }
-            # 모듈마다 새 프로세스가 필요해 느리므로 동시에 띄운다.
-            processes = {
-                module: subprocess.Popen(
+
+            def import_module(module: str) -> subprocess.CompletedProcess[str]:
+                return subprocess.run(
                     [sys.executable, "-c", f"import {module}"],
                     cwd=BACKEND_DIR,
                     env={**env, "CHROMA_PERSIST_DIR": os.path.join(directory, module)},
-                    stdout=subprocess.DEVNULL,
-                    stderr=subprocess.PIPE,
+                    capture_output=True,
                     text=True,
+                    timeout=120,
                 )
-                for module in modules
-            }
-            results = {
-                m: (p.communicate()[1], p.returncode) for m, p in processes.items()
-            }
-        for module, (stderr, returncode) in results.items():
+
+            # 모듈마다 새 프로세스가 필요해 느리므로 네 개씩 동시에 띄운다.
+            with ThreadPoolExecutor(max_workers=4) as pool:
+                results = dict(zip(modules, pool.map(import_module, modules)))
+        for module, result in results.items():
             with self.subTest(module=module):
-                self.assertEqual(returncode, 0, stderr[-2000:])
+                self.assertEqual(result.returncode, 0, result.stderr[-2000:])
 
 
 if __name__ == "__main__":

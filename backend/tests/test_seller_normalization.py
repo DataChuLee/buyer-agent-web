@@ -35,6 +35,21 @@ class SellerNormalizationTest(unittest.TestCase):
         )
         self.assertEqual(find_seller_crawlers_in_query(""), [])
 
+    def test_every_korean_seller_name_is_found_with_or_without_space(self):
+        """회귀: "사커 붐 말고"처럼 띄어 쓰면 판매처로 인식하지 못해 제외 요청이 무시됐다."""
+        names = {
+            "크레이지11": "크레이지 11",
+            "사커붐": "사커 붐",
+            "레드사커": "레드 사커",
+            "카포스토어": "카포 스토어",
+        }
+        for display, spaced in names.items():
+            for name in (display, spaced):
+                with self.subTest(name=name):
+                    message = f"{name} 말고 나머지에서 비교해줘"
+                    self.assertEqual(find_seller_displays_in_query(message), [display])
+                    self.assertNotIn(name, remove_seller_names(message))
+
     def test_remove_seller_names_treats_space_variant_as_same_name(self):
         for name in ("크레이지11", "크레이지 11", "CRAZY11", "사커붐"):
             with self.subTest(name=name):

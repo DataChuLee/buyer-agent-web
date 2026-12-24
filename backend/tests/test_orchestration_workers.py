@@ -796,6 +796,15 @@ class ApplyConditionUpdateSellerExclusionTest(unittest.IsolatedAsyncioTestCase):
             {"display_name": "크레이지11", "crawler_code": "crazy11"},
         )
 
+    async def test_condition_update_excludes_spaced_seller_name(self):
+        updated = await workers._apply_condition_update(
+            {"user_conditions": {"seller": "soccerboom"}},
+            "나이키 사커 붐 말고 나머지 판매처에서 비교해줘",
+        )
+
+        sellers = {s.strip() for s in updated["seller"].split(",")}
+        self.assertEqual(sellers, {"crazy11", "redsoccer", "cafostore"})
+
 
 class ParseProductsNoResultGuardTest(unittest.IsolatedAsyncioTestCase):
     def test_is_no_result_answer_is_false_for_a_real_success_table(self):

@@ -1,7 +1,7 @@
 # TODO
 
 - [x] (이슈 #36) 3단계: 상품 규칙을 `app/domain/product_{rules,parsing}.py`로, 조건 추출을 `app/agent/condition_extraction.py`로 나눠 순환 import 제거. 판매처 표를 `seller_normalization.py` 한 곳으로 합침. 서비스 코드의 `sys.path` 수정 제거, `tests/test_dependency_rules.py`로 의존 방향 고정. 동작 변경은 한 곳: "크레이지 11"·"soccer boom"처럼 띄어 쓴 판매처명도 제외·카드·검색어 정리에서 같은 이름으로 인식 ("크레이지 11"은 소유자 확인, 자세한 범위는 SPEC 결정 6). 리뷰 기록 2026-12-24: 🔴 저장 경로 테스트가 패키지를 일부만 까는 `buyer-search` CI에서 실패 → 별도 파일로, 🟡 중복 함수·검사 허점·동작 변경 설명 — 모두 반영
-- [ ] (버그, 낮은 우선순위) "사커 붐 말고 비교해줘"처럼 별칭 표에 없는 띄어쓰기는 문장에서 판매처로 인식하지 못함 (카드 이름에서는 인식) → `find_seller_displays_in_query`가 공백을 무시하게
+- [x] (버그) "사커 붐"·"레드 사커"·"카포 스토어 말고 비교해줘"가 제외로 인식되지 않던 문제: 별칭 표에 띄어 쓴 표기 추가 (소유자 요청)
 - [x] (이슈 #36) 2단계: 파일을 `app/{api,agent,rag,crawling,checkout,domain}`·`automation_worker/`·`tests/`로 이동(대응표는 SPEC). 로직은 그대로이고 import·경로·실행 명령만 바꿈. `Test/test.py`·`crawler_result.csv` 삭제, 게이트·CI·Docker 경로 갱신, `backend/CLAUDE.md`·`AGENTS.md`의 구조 그림·LLM·LangMem 설명을 실제 코드에 맞춤(`AGENTS.md`는 소유자 결정으로 유지, CODEOWNERS에 추가). 경로를 고친 실험 스크립트 9개는 검사 대상이 되어 포맷·린트·타입도 함께 정리(동작 변경 없음). 폴더가 나뉘어 동작할 수 없게 된 예비 import(`except ImportError`)는 3단계보다 먼저 제거. 옛 구조로 실제 Postgres에 저장한 대화가 새 구조에서 재개되는 것을 확인함(로컬 PostgreSQL 16, LLM은 가짜). 리뷰 기록 2026-12-23: 🔴 없음, 🟡 import 순서가 바뀌어 저장 경로를 환경 파일에만 적은 단독 스크립트가 다른 크롤 기록을 읽음(→ `crawl_registry.py`가 직접 환경 파일을 읽게 하고 회귀 테스트 추가)·안내 문서의 없는 클래스(→ 삭제) — 반영
 - [ ] (하네스, 낮은 우선순위) Linux에서 `CLAUDE_PROJECT_DIR` 없이 `gate.py check`를 실행하면 상대 경로 때문에 `backend/venv`를 찾지 못함 → 루트를 절대 경로로
 - [ ] (버그, 낮은 우선순위) 조건 추출이 지면이 아닌 단어("머큐리얼")를 `surface`에 채워 지면 질문을 건너뛸 수 있음 → "못 찾으면 비워 두라"는 지침 검토

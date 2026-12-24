@@ -20,19 +20,19 @@ SELLER_CANONICALS: dict[str, SellerCanonical] = {
         "display": "사커붐",
         "crawler": "soccerboom",
         "domain": "soccerboom.co.kr",
-        "aliases": ("soccerboom", "soccer boom", "사커붐"),
+        "aliases": ("soccerboom", "soccer boom", "사커붐", "사커 붐"),
     },
     "redsoccer": {
         "display": "레드사커",
         "crawler": "redsoccer",
         "domain": "redsoccer.co.kr",
-        "aliases": ("redsoccer", "red soccer", "레드사커"),
+        "aliases": ("redsoccer", "red soccer", "레드사커", "레드 사커"),
     },
     "cafostore": {
         "display": "카포스토어",
         "crawler": "cafostore",
         "domain": "capostore.co.kr",
-        "aliases": ("cafostore", "cafo store", "카포스토어"),
+        "aliases": ("cafostore", "cafo store", "카포스토어", "카포 스토어"),
     },
 }
 
