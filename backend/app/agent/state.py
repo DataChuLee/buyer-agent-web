@@ -1,7 +1,8 @@
 from __future__ import annotations
 
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
+from langchain_core.messages import HumanMessage
 from langgraph.graph.message import add_messages
 from pydantic import BaseModel, Field
 from typing_extensions import TypedDict
@@ -101,3 +102,10 @@ class BuyerAgentStateV2(TypedDict):
     rejected_sellers: list[str]
     rejected_product_keys: list[str]
     orchestration_retry_count: int
+
+
+def last_user_message(state: BuyerAgentStateV2 | dict[str, Any]) -> str:
+    for message in reversed(state.get("messages", []) or []):
+        if isinstance(message, HumanMessage):
+            return str(message.content).strip()
+    return ""

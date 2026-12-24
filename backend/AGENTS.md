@@ -59,11 +59,12 @@ flowchart TD
 `app/agent`, `app/api`, `app/crawling`, `app/domain`, `app/rag`, `tests`에는 상세 `CLAUDE.md`가 있다.
 - `app/` → 채팅 API 서버
   - `api/` → HTTP·SSE, 로그인 검증
-  - `agent/` → 그래프(`graph.py`), 상태(`state.py`), 하위 에이전트, `orchestration/`
+  - `agent/` → 그래프(`graph.py`), 조건 추출(`condition_extraction.py`), 상태(`state.py`), 하위 에이전트, `orchestration/`
   - `rag/` → 벡터 저장소, 검색·답변 생성, `prompts/`
   - `crawling/` → 판매처별 크롤러(`sellers/`), 인덱싱, 캐시, 워밍업
   - `checkout/` → 결제 세션 생성
-  - `domain/` → 판매처·조건 규칙 (외부 호출 없음)
+  - `domain/` → 상품·판매처·조건 규칙 (외부 호출 없음)
+  - 폴더 사이의 의존 방향은 `tests/test_dependency_rules.py`가 검사한다 (허용 표는 `docs/specs/backend-structure.md`)
 - `automation_worker/` → 결제 자동화. `app`과 서로 import하지 않는다
 - `tests/` → 테스트 · `benchmarks/` → 성능 측정
 

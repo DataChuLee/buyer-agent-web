@@ -8,16 +8,17 @@ from typing import Any
 from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
 from langchain_core.tools import tool
 
-from app.agent.product_search_agent import (
-    BRAND_RULES,
-    _extract_requested_price_range,
-    _requested_brand_name,
-    _requested_series_name,
-    _strip_exclude_clause,
-    extract_series_name,
-    is_no_result_answer,
-)
+from app.agent.product_search_agent import is_no_result_answer
 from app.crawling.crawl_and_index import load_raw_items_cache
+from app.domain.product_rules import (
+    BRAND_RULES,
+    compact_spaces,
+    extract_requested_price_range,
+    extract_series_name,
+    requested_brand_name,
+    requested_series_name,
+    strip_exclude_clause,
+)
 from app.domain.seller_normalization import normalize_seller_display
 from app.domain.seller_selection import (
     DOMAIN_TO_SELLER,
@@ -286,10 +287,6 @@ def _finalize_seller_search_answer(tool_output: str) -> str:
 _TAVILY_SELLERS: dict[str, Any] = {}
 
 
-def _compact_spaces(text: str) -> str:
-    return re.sub(r"\s+", " ", str(text or "")).strip()
-
-
 def _result_text(result: dict[str, Any]) -> str:
     return "\n".join(
         str(result.get(key) or "")
@@ -298,15 +295,15 @@ def _result_text(result: dict[str, Any]) -> str:
 
 
 def _product_matches(product_name: str, keyword: str) -> bool:
-    requested_series = _requested_series_name(keyword)
+    requested_series = requested_series_name(keyword)
     candidate_series = extract_series_name(product_name)
     if requested_series:
         return candidate_series == requested_series
-    requested_brand = _requested_brand_name(keyword)
+    requested_brand = requested_brand_name(keyword)
     if requested_brand:
         aliases = BRAND_RULES[requested_brand]
         return any(alias.lower() in product_name.lower() for alias in aliases)
-    return bool(_compact_spaces(product_name))
+    return bool(compact_spaces(product_name))
 
 
 def _extract_web_prices(text: str) -> tuple[int | None, int | None]:
@@ -341,10 +338,10 @@ def normalize_seller_candidate(
     if not isinstance(raw, dict):
         return None, "invalid_candidate"
     text = _result_text(raw)
-    product_name = _compact_spaces(
+    product_name = compact_spaces(
         raw.get("product_name") or raw.get("raw_name") or raw.get("title") or ""
     )
-    url = _compact_spaces(
+    url = compact_spaces(
         raw.get("product_url")
         or raw.get("detail_url")
         or raw.get("source_url")
@@ -497,7 +494,7 @@ def build_seller_search_query(
     price_hint = f" {min_price // 10000}만원대" if 0 < min_price < 9_999_999 else ""
     rejected = [seller for seller in (rejected_sellers or []) if seller]
     exclusion = f" {' '.join(rejected)} 제외" if rejected else ""
-    return _compact_spaces(f"{product_keyword}{price_hint} 구매 판매처{exclusion}")
+    return compact_spaces(f"{product_keyword}{price_hint} 구매 판매처{exclusion}")
 
 
 def _get_tavily_seller(domain: str):
@@ -516,7 +513,7 @@ async def _run_tavily_branch(
     domain: str, keyword: str, min_price: int, max_price: int
 ) -> dict[str, Any]:
     seller = DOMAIN_TO_SELLER[domain]
-    query = _compact_spaces(
+    query = compact_spaces(
         f"site:{domain} {build_seller_search_query(keyword, min_price, max_price)}"
     )
     started = time.monotonic()
@@ -583,11 +580,11 @@ _PRICE_PHRASE_RE = re.compile(r"\d+\s*만\s*원?\s*(?:대|이하|이상)|\d{5,7}
 def _seller_search_keyword(query: str) -> str:
     # 가격 문구("10만원대")와 workers.py가 재시도 시 붙이는 exclude 절은 raw_items_cache의
     # 토큰 매칭에서 리터럴로 요구되면 안 되므로(product_name에 절대 나타나지 않는 문자열이라
-    # 매칭이 항상 실패함) 여기서 제거하고, 가격은 별도로 _extract_requested_price_range가 처리한다.
-    text = _strip_exclude_clause(query)
+    # 매칭이 항상 실패함) 여기서 제거하고, 가격은 별도로 extract_requested_price_range가 처리한다.
+    text = strip_exclude_clause(query)
     text = _PRICE_PHRASE_RE.sub(" ", text)
     text = re.sub(r"(?:판매처|추천|구매|검색)", " ", text, flags=re.IGNORECASE)
-    return _compact_spaces(text)
+    return compact_spaces(text)
 
 
 def _excluded_seller_names(query: str) -> frozenset[str]:
@@ -618,7 +615,7 @@ def _valid_product_keyword(query: str, keyword: str) -> bool:
         text in lowered for text in ("검색 실패", "검색 결과 없음", "상품을 찾지 못")
     ):
         return False
-    return _requested_series_name(keyword) is not None
+    return requested_series_name(keyword) is not None
 
 
 def _status_answer(
@@ -636,7 +633,7 @@ def _status_answer(
 
 
 async def run_seller_search_pipeline(query: str) -> dict[str, Any]:
-    min_price, max_price = _extract_requested_price_range(query) or (0, 9_999_999)
+    min_price, max_price = extract_requested_price_range(query) or (0, 9_999_999)
     keyword = _seller_search_keyword(query)
     excluded_sellers = _excluded_seller_names(query)
     if not _valid_product_keyword(query, keyword):

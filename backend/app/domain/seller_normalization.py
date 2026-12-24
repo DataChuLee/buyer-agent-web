@@ -5,6 +5,7 @@ from typing import TypedDict
 class SellerCanonical(TypedDict):
     display: str
     crawler: str
+    domain: str
     aliases: tuple[str, ...]
 
 
@@ -12,21 +13,25 @@ SELLER_CANONICALS: dict[str, SellerCanonical] = {
     "crazy11": {
         "display": "크레이지11",
         "crawler": "crazy11",
+        "domain": "crazy11.co.kr",
         "aliases": ("crazy11", "crazy 11", "크레이지11", "크레이지 11"),
     },
     "soccerboom": {
         "display": "사커붐",
         "crawler": "soccerboom",
+        "domain": "soccerboom.co.kr",
         "aliases": ("soccerboom", "soccer boom", "사커붐"),
     },
     "redsoccer": {
         "display": "레드사커",
         "crawler": "redsoccer",
+        "domain": "redsoccer.co.kr",
         "aliases": ("redsoccer", "red soccer", "레드사커"),
     },
     "cafostore": {
         "display": "카포스토어",
         "crawler": "cafostore",
+        "domain": "capostore.co.kr",
         "aliases": ("cafostore", "cafo store", "카포스토어"),
     },
 }
@@ -74,3 +79,21 @@ def find_seller_displays_in_query(query: str) -> list[str]:
                 break
 
     return found
+
+
+def remove_seller_names(text: str) -> str:
+    cleaned = str(text or "")
+    for canonical in SELLER_CANONICALS.values():
+        for alias in canonical["aliases"]:
+            pattern = _build_alias_pattern(alias)
+            if alias.isascii():
+                pattern = rf"\b{pattern}\b"
+            cleaned = re.sub(pattern, " ", cleaned, flags=re.IGNORECASE)
+    return cleaned
+
+
+def find_seller_crawlers_in_query(query: str) -> list[str]:
+    return [
+        normalize_seller_crawler(display)
+        for display in find_seller_displays_in_query(query)
+    ]

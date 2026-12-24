@@ -6,6 +6,7 @@ product_search/seller_search/product_analysis를 순서 제약 없이 호출 →
 
 ## 주요 파일 (현재 사용)
 - `graph.py` → **메인 그래프**. LangMem은 쓰지 않고, 유저당 고정 키 1건을 직접 upsert하는 방식으로 장기 프로필을 관리한다(파일 내 주석 참조).
+- `condition_extraction.py` → 의도·상품 조건 추출. 메인 그래프의 노드와 워커(리뷰 중 조건 변경)가 함께 쓴다
 - `state.py` → 그래프 상태와 유저 프로필 타입 (아래 "상태" 참조)
 - `orchestration/` → Supervisor + 3개 워커 노드 (아래 "Orchestration 모듈" 참조)
 - `product_search_agent.py`, `seller_search_agent.py`, `product_analysis_agent.py` → 3개 sub-agent
@@ -76,5 +77,6 @@ Supervisor/워커 노드들은 `Command(goto=...)`로 스스로 다음 목적지
 - `last_products`, `last_sellers`, `last_analysis`는 응답 스키마로 노출하지 않는 내부 체크포인트 필드다. 직전 카드 결과를 보존해 "첫 번째 제품", "저 제품" 같은 후속 참조를 실제 상품/판매처/분석 카드명으로 해석하는 데 사용한다.
 
 ## 의존성
+- 하위 에이전트끼리 비공개 함수(`_`)를 import하지 않는다. 함께 쓰는 규칙은 `app/domain`에 둔다 (`tests/test_dependency_rules.py`가 검사)
 - `app/rag`, `app/crawling`, `app/checkout`, `app/domain`
 - Memory: Postgres/Supabase(또는 InMemoryStore) 기반 직접 upsert. LangMem 라이브러리는 미사용(dead dependency).
