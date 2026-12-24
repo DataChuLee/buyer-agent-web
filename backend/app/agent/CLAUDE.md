@@ -8,6 +8,7 @@ product_search/seller_search/product_analysis를 순서 제약 없이 호출 →
 - `graph.py` → **메인 그래프**. LangMem은 쓰지 않고, 유저당 고정 키 1건을 직접 upsert하는 방식으로 장기 프로필을 관리한다(파일 내 주석 참조).
 - `condition_extraction.py` → 의도·상품 조건 추출. 메인 그래프의 노드와 워커(리뷰 중 조건 변경)가 함께 쓴다
 - `state.py` → 그래프 상태와 유저 프로필 타입 (아래 "상태" 참조)
+- `shipping_retention.py` → 마지막 구매 대화 후 24시간이 지난 스레드에서 배송 정보를 지운다. 배송 정보를 담는 상태 필드를 추가하면 `_SHIPPING_CHANNELS`에도 넣는다
 - `orchestration/` → Supervisor + 3개 워커 노드 (아래 "Orchestration 모듈" 참조)
 - `product_search_agent.py`, `seller_search_agent.py`, `product_analysis_agent.py` → 3개 sub-agent
 

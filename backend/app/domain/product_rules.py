@@ -334,3 +334,45 @@ def query_requests_surface(query: str) -> bool:
         surface.replace("AG PRO", "AG-PRO") in upper
         for surface in BOOT_SURFACE_KEYWORDS
     )
+
+
+# 벡터DB에 넣지 않고, 이미 들어간 것은 검색에서 빼는 비축구화 상품.
+# '양말/주걱/인솔/쌕'은 축구화 사은품 표기("전용쌕/주걱/양말")로 상품명에 흔해 넣지 않는다.
+NON_SHOE_NAME_KEYWORDS = (
+    "장갑",
+    "글러브",
+    "축구공",
+    "풋살공",
+    "볼백",
+    "신가드",
+    "보호대",
+    "스타킹",
+    "유니폼",
+    "저지",
+    "쇼츠",
+    "반바지",
+    "트레이닝복",
+    "자켓",
+    "재킷",
+    "바람막이",
+    "셔츠",
+    "타이즈",
+    "워머",
+    "백팩",
+    "가방",
+    "토트백",
+    "더플백",
+    "슬리퍼",
+    "매트",
+    "반팔",
+    "긴팔",
+    "팬츠",
+)
+
+
+def is_non_shoe_name(name: Any) -> bool:
+    text = str(name or "")
+    # "티"는 티엠포 같은 이름에도 들어 있어 따로 떨어진 단어일 때만 의류로 본다
+    return any(k in text for k in NON_SHOE_NAME_KEYWORDS) or bool(
+        re.search(r"(?<!\S)티(?!\S)", text)
+    )

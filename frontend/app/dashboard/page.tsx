@@ -17,6 +17,7 @@ import PurchaseAutomationCard from "@/components/dashboard/purchase-automation-c
 import PurchaseApprovalModal from "@/components/dashboard/purchase-approval-modal";
 import { cn } from "@/lib/utils";
 import { getChatErrorMessage, settleInterruptedMessages, type ChatFailure } from "@/lib/chat-display";
+import { withoutShippingInfo } from "@/lib/chat-storage";
 import {
   approveLocalAutomation,
   cancelLocalAutomation,
@@ -242,7 +243,7 @@ export default function DashboardPage() {
     const historyStorageKey = buildStorageKey(HISTORY_STORAGE_KEY, user.id);
     const activeStorageKey = buildStorageKey(ACTIVE_CONVERSATION_STORAGE_KEY, user.id);
 
-    window.localStorage.setItem(historyStorageKey, JSON.stringify(conversations));
+    window.localStorage.setItem(historyStorageKey, JSON.stringify(withoutShippingInfo(conversations)));
 
     if (activeConversationId) {
       window.localStorage.setItem(activeStorageKey, activeConversationId);

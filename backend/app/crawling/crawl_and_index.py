@@ -28,6 +28,7 @@ from app.crawling.crawl_registry import (
     recently_failed,
     register_crawl,
 )
+from app.domain.product_rules import is_non_shoe_name
 from app.domain.seller_normalization import (
     normalize_seller_crawler,
     normalize_seller_display,
@@ -307,7 +308,7 @@ def item_to_document(item: dict[str, Any]) -> Document:
     name_upper = product_name.upper()
     age_group = (
         "유소년용"
-        if re.search(r"주니어|JR|키즈|유소년", product_name, re.IGNORECASE)
+        if re.search(r"[주쥬]니어|junior|JR|키즈|유소년", product_name, re.IGNORECASE)
         else "성인용"
     )
 
@@ -365,19 +366,6 @@ def _document_id(document: Document) -> str:
     return hashlib.sha1(key.encode("utf-8")).hexdigest()
 
 
-def _existing_vectorstore_ids(ids: list[str], store: Any) -> set[str]:
-    collection = getattr(store, "_collection", None)
-    if collection is None or not ids:
-        return set()
-
-    try:
-        existing = collection.get(ids=ids) or {}
-    except Exception:
-        return set()
-
-    return set(existing.get("ids") or [])
-
-
 def _add_new_documents(docs: list[Document], store: Any = None) -> int:
     if store is None:
         store = _get_vectorstore()
@@ -396,13 +384,8 @@ def _add_new_documents(docs: list[Document], store: Any = None) -> int:
     if not unique_docs:
         return 0
 
-    # 기존 문서 삭제 후 재삽입 — 가격·재고 변경 반영 (Option A upsert)
-    existing_ids = _existing_vectorstore_ids(unique_ids, store)
-    if existing_ids:
-        collection = getattr(store, "_collection", None)
-        if collection is not None:
-            collection.delete(ids=list(existing_ids))
-
+    # 같은 id는 Chroma가 덮어쓴다(upsert) — 가격·재고 변경 반영. 먼저 지우면 다른 스레드의 검색이
+    # 그 사이에 상품을 못 찾는다.
     store.add_documents(unique_docs, ids=unique_ids)
     return len(unique_docs)
 
@@ -457,8 +440,13 @@ async def crawl_and_index(
     if not items:
         return f"크롤링 결과 없음. 오류: {errors}"
 
-    docs = [item_to_document(item) for item in items]
-    added = _add_new_documents(docs)
+    docs = [
+        item_to_document(item)
+        for item in items
+        if not is_non_shoe_name(item.get("product_name"))
+    ]
+    # 임베딩 호출과 파일 쓰기가 이벤트 루프를 막지 않게 스레드에서 실행한다
+    added = await asyncio.to_thread(_add_new_documents, docs)
 
     # 성공 시 영속 레지스트리에 등록 (TTL 24h) — 동기 파일 쓰기이므로 to_thread로 오프로드.
     # 실패·생략한 판매처까지 등록하면 사이트가 복구돼도 24시간 재크롤되지 않으므로 실제 성공한 판매처만 등록한다.
@@ -469,7 +457,9 @@ async def crawl_and_index(
         )
 
     # Seller Search 재사용을 위해 raw items도 캐시에 저장
-    _store_raw_items(sellers, product_keyword, min_price, max_price, items)
+    await asyncio.to_thread(
+        _store_raw_items, sellers, product_keyword, min_price, max_price, items
+    )
 
     seller_counts: dict[str, int] = {}
     for item in items:

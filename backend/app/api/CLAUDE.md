@@ -17,6 +17,15 @@ REST API 서버 (현재 사용 버전). LangGraph 에이전트를 HTTP로 노출
 - 토큰 없음·무효 → 401, 설정 누락·공개키 조회 실패 → 503. `AUTH_DISABLED=1`은 로컬 측정 전용이며 `AUTH_DISABLED_LOCAL_ONLY=1`이 함께 없으면 서버가 시작되지 않는다. 이때 `user_id`를 생략한 요청은 모두 `anonymous` 대화·프로필을 공유한다
 - 예외 원문은 로그에만 남기고 응답에는 고정 문구만 보낸다
 
+## 호출 제한 (`rate_limit.py`)
+- 로그인 사용자별 1분 10회(`CHAT_RATE_LIMIT_PER_MINUTE`). 넘으면 429 + `Retry-After`. 서버 프로세스마다 따로 센다
+
+## 추적 (`tracing.py`)
+- LangSmith에는 실행 순서·시간·토큰 수만 보낸다. 대화 내용(입력·출력·스트리밍 토큰·예외 원문)은 `LANGSMITH_TRACE_CONTENT=1`일 때만 보낸다
+
+## 백그라운드 작업 (lifespan)
+- 배송 정보 보관 기한 확인(`app/agent/shipping_retention.py`)과 워밍업을 1시간마다 실행한다
+
 ## Request Schema
 ```python
 ChatRequest:

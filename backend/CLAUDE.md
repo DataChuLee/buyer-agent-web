@@ -18,7 +18,7 @@ LangGraph + FastAPI 기반 AI 쇼핑 에이전트. 사용자 조건 수집 → �
 - API: FastAPI + SSE 스트리밍, Supabase 로그인 검증
 - Vector DB: ChromaDB (RAG)
 - 상품 검색: Tavily · 크롤링: Playwright
-- 대화·프로필 저장: Postgres(Supabase). `DATABASE_URL`이 없으면 메모리
+- 대화·프로필 저장: Postgres(Supabase). `DATABASE_URL`이 없으면 서버가 시작되지 않는다 (로컬만 `ALLOW_IN_MEMORY_STATE=1`로 메모리 사용)
 
 ## Architecture
 

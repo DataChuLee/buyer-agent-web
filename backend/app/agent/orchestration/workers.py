@@ -702,6 +702,8 @@ async def product_search_worker_node(
                 ],
                 "selected_series_card": selected,
                 "selected_series": selected_name,
+                # 새 상품 목록을 보여줬으므로 "두 번째"가 예전 분석 카드를 가리키지 않게 한다
+                "last_analysis": None,
                 "user_conditions": {
                     **(state.get("user_conditions") or {}),
                     **conditions,
@@ -1074,6 +1076,8 @@ async def product_analysis_worker_node(state: dict[str, Any]) -> Command:
                 },
                 "past_steps": past,
                 "active_agent": "product_analysis",
+                # 구매 단계의 "두 번째 상품으로"는 마지막에 보여준 카드에서 찾는다
+                "last_analysis": cards or None,
             }
             if not cards or wants_all_comparison(resume):
                 return Command(
@@ -1096,6 +1100,7 @@ async def product_analysis_worker_node(state: dict[str, Any]) -> Command:
                             )
                         ],
                         "active_agent": "product_analysis",
+                        "last_analysis": cards or None,
                         "status": "done",
                     },
                     goto="supervisor_node",
@@ -1113,6 +1118,7 @@ async def product_analysis_worker_node(state: dict[str, Any]) -> Command:
         return Command(
             update={
                 "selected_product": selected,
+                "last_analysis": cards,
                 "status": "waiting_input",
                 "active_agent": "purchase_prepare",
                 "purchase_status": "awaiting_purchase_info",

@@ -38,7 +38,7 @@ class ResponsePerformanceOptimizationTest(unittest.IsolatedAsyncioTestCase):
 
         self.assertIsNone(_extract_stream_chunk(event))
 
-    def test_add_new_documents_deduplicates_batch_and_upserts_existing_ids(self):
+    def test_add_new_documents_deduplicates_batch(self):
         docs = [
             Document(
                 page_content="first",
@@ -54,19 +54,8 @@ class ResponsePerformanceOptimizationTest(unittest.IsolatedAsyncioTestCase):
             ),
         ]
 
-        class FakeCollection:
-            def __init__(self):
-                self.deleted_ids = []
-
-            def get(self, ids):
-                return {"ids": [ids[-1]]}
-
-            def delete(self, ids):
-                self.deleted_ids.extend(ids)
-
         class FakeVectorStore:
             def __init__(self):
-                self._collection = FakeCollection()
                 self.added_docs = []
                 self.added_ids = []
 
@@ -83,7 +72,6 @@ class ResponsePerformanceOptimizationTest(unittest.IsolatedAsyncioTestCase):
             [doc.page_content for doc in fake_store.added_docs],
             ["first", "second"],
         )
-        self.assertEqual(fake_store._collection.deleted_ids, [fake_store.added_ids[-1]])
 
     async def test_queue_user_memory_save_schedules_background_task(self):
         scheduled = []

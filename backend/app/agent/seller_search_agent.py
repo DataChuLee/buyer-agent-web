@@ -656,7 +656,9 @@ async def run_seller_search_pipeline(query: str) -> dict[str, Any]:
         }
     cache_error = False
     try:
-        cached = load_raw_items_cache(keyword, min_price, max_price)
+        cached = await asyncio.to_thread(
+            load_raw_items_cache, keyword, min_price, max_price
+        )
     except Exception:
         cached = None
         cache_error = True
