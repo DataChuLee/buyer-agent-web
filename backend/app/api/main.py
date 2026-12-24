@@ -3,7 +3,7 @@ import json
 import logging
 import os
 import sys
-from contextlib import asynccontextmanager
+from contextlib import aclosing, asynccontextmanager
 from typing import Any
 from uuid import uuid4
 
@@ -16,6 +16,7 @@ from langchain_teddynote import logging as langsmith_logging
 from langgraph.types import Command
 from pydantic import BaseModel, Field
 
+from app.agent.thread_activity import chatting
 from app.api.auth import check_auth_disabled, get_verified_user_id
 from app.api.rate_limit import chat_rate_limiter
 from app.api.tracing import hide_trace_content
@@ -326,10 +327,12 @@ def health() -> dict[str, str]:
 async def chat(payload: ChatRequest = Depends(_authenticated_payload)) -> ChatResponse:
     if graph is None:
         raise HTTPException(status_code=503, detail="Graph is not initialized")
-    config = {"configurable": {"thread_id": f"{payload.user_id}:{payload.session_id}"}}
+    thread_id = f"{payload.user_id}:{payload.session_id}"
+    config = {"configurable": {"thread_id": thread_id}}
     try:
-        graph_input = await _resolve_graph_input(payload, config)
-        result = await graph.ainvoke(graph_input, config=config)
+        async with chatting(thread_id):
+            graph_input = await _resolve_graph_input(payload, config)
+            result = await graph.ainvoke(graph_input, config=config)
     except Exception as exc:
         logger.exception("chat endpoint failed")
         raise HTTPException(status_code=500, detail=_INTERNAL_ERROR) from exc
@@ -346,29 +349,37 @@ async def chat_stream(
     if graph is None:
         raise HTTPException(status_code=503, detail="Graph is not initialized")
 
-    config = {"configurable": {"thread_id": f"{payload.user_id}:{payload.session_id}"}}
-    graph_input = await _resolve_graph_input(payload, config)
+    thread_id = f"{payload.user_id}:{payload.session_id}"
+    config = {"configurable": {"thread_id": thread_id}}
 
     async def event_generator():
+        async with chatting(thread_id):
+            # 연결이 끊기면 그래프를 먼저 멈춘 뒤 채팅 중 표시를 지운다
+            async with aclosing(run_chat()) as lines:
+                async for line in lines:
+                    yield line
+
+    async def run_chat():
         final_result: dict = {}
         try:
-            async for event in graph.astream_events(
-                graph_input, config=config, version="v2"
-            ):
-                event_type = event.get("event", "")
-                event_name = event.get("name", "")
-                if event_type == "on_chain_start" and event_name in _NODE_PROGRESS:
-                    payload = _build_progress_payload(event_name)
-                    if payload:
-                        yield f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
-                elif event_type == "on_chat_model_stream":
-                    chunk = _extract_stream_chunk(event)
-                    if chunk:
-                        yield f"data: {json.dumps({'type': 'stream', 'chunk': chunk}, ensure_ascii=False)}\n\n"
-                elif event_type == "on_chain_end" and event_name == "LangGraph":
-                    output = event.get("data", {}).get("output", {})
-                    if output:
-                        final_result = output
+            graph_input = await _resolve_graph_input(payload, config)
+            events = graph.astream_events(graph_input, config=config, version="v2")
+            async with aclosing(events):
+                async for event in events:
+                    event_type = event.get("event", "")
+                    event_name = event.get("name", "")
+                    if event_type == "on_chain_start" and event_name in _NODE_PROGRESS:
+                        progress = _build_progress_payload(event_name)
+                        if progress:
+                            yield f"data: {json.dumps(progress, ensure_ascii=False)}\n\n"
+                    elif event_type == "on_chat_model_stream":
+                        chunk = _extract_stream_chunk(event)
+                        if chunk:
+                            yield f"data: {json.dumps({'type': 'stream', 'chunk': chunk}, ensure_ascii=False)}\n\n"
+                    elif event_type == "on_chain_end" and event_name == "LangGraph":
+                        output = event.get("data", {}).get("output", {})
+                        if output:
+                            final_result = output
 
             if "__interrupt__" not in final_result:
                 # astream_events의 최종 LangGraph 출력에는 __interrupt__가 실리지 않으므로

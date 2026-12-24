@@ -31,6 +31,7 @@ from app.agent.shipping_retention import (  # noqa: E402
     purge_expired_shipping_info,
     redact_state,
 )
+from app.agent.thread_activity import chatting, purging  # noqa: E402
 from app.api.rate_limit import RateLimiter  # noqa: E402
 from app.api.tracing import ContentFreeClient  # noqa: E402
 from app.crawling import crawl_and_index, runner, warmup_crawler  # noqa: E402
@@ -115,6 +116,12 @@ class PurchaseTest(unittest.IsolatedAsyncioTestCase):
         for message, extracted in (
             ("두 번째 상품으로 구매할게", {"product_index": 2}),
             ("2번으로 바꿔줘", {"product_index": 2}),
+            ("2번 260", {"product_index": 2}),
+            ("두 번째가 좋아", {"product_index": 2}),
+            (
+                "2번으로, 강남역 3번 출구 앞",
+                {"product_index": 2, "address": "강남역 3번 출구 앞"},
+            ),
             ("팬텀으로 바꿔줘", {"product_name": CARD_B["name"]}),
         ):
             with self.subTest(message=message):
@@ -122,6 +129,20 @@ class PurchaseTest(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(result["selected_product"]["url"], CARD_B["url"])
                 self.assertEqual(result["purchase_missing_fields"], ["size"])
                 self.assertIn(CARD_B["name"], result["messages"][0].content)
+
+    async def test_ordinal_with_size_prepares_that_product(self):
+        result = await self.prepare("두 번째가 좋아 260", product_index=2, size="260")
+        self.assertEqual(result["checkout_session"]["product"]["name"], CARD_B["name"])
+
+    async def test_address_number_extracted_twice_does_not_hide_product_number(self):
+        result = await self.prepare(
+            "2번 260, 강남역 2번 출구",
+            product_index=2,
+            size="260",
+            address="강남역 2번 출구",
+            detail_address="2번 출구",
+        )
+        self.assertEqual(result["checkout_session"]["product"]["name"], CARD_B["name"])
 
     async def test_similar_names_and_sellers_are_told_apart(self):
         for card, message in (
@@ -157,6 +178,10 @@ class PurchaseTest(unittest.IsolatedAsyncioTestCase):
             ("270이요", {"size": "270"}),
             ("테헤란로 3번지", {"address": "테헤란로 3번지"}),
             ("강남대로 2번길 16", {"address": "강남대로 2번길 16"}),
+            ("강남역 2번 출구 앞", {"address": "강남역 2번 출구 앞"}),
+            ("을지로 2번가", {"address": "을지로 2번가"}),
+            ("골목 두 번째 집", {"detail_address": "골목 두 번째 집"}),
+            ("골목 3번째 집", {"detail_address": "골목 3번째 집"}),
         ):
             with self.subTest(message=message):
                 result = await self.prepare(message, product_index=2, **answer)
@@ -376,6 +401,30 @@ class TracingTest(unittest.TestCase):
             self.assertIn("content hidden", text)
 
 
+class ThreadActivityTest(unittest.IsolatedAsyncioTestCase):
+    async def test_chat_waits_for_purge_of_same_conversation_only(self):
+        order: list[str] = []
+
+        async def chat(thread_id):
+            async with chatting(thread_id):
+                order.append(thread_id)
+
+        with purging("a") as acquired:
+            self.assertTrue(acquired)
+            waiting = asyncio.create_task(chat("a"))
+            await asyncio.wait_for(chat("b"), 1)
+            self.assertEqual(order, ["b"])
+        await asyncio.wait_for(waiting, 1)
+        self.assertEqual(order, ["b", "a"])
+
+    async def test_conversation_in_use_is_not_purged(self):
+        async with chatting("a"), chatting("a"):
+            with purging("a") as acquired:
+                self.assertFalse(acquired)
+        with purging("a") as acquired:
+            self.assertTrue(acquired)
+
+
 class RetentionTest(unittest.IsolatedAsyncioTestCase):
     def test_only_shipping_messages_are_redacted(self):
         values = {
@@ -463,6 +512,12 @@ class RetentionTest(unittest.IsolatedAsyncioTestCase):
                 await purge_expired_shipping_info(app, now + timedelta(hours=25))
             kept = await app.aget_state(config)
             self.assertEqual(kept.values["shipping_info"], SHIPPING)
+
+            thread_id = config["configurable"]["thread_id"]
+            async with chatting(thread_id):
+                await purge_expired_shipping_info(app, now + timedelta(hours=25))
+            self.assertGreater(await leftovers(), 0)
+
             await purge_expired_shipping_info(app, now + timedelta(hours=25))
             self.assertEqual(await leftovers(), 0)
             snapshot = await app.aget_state(config)

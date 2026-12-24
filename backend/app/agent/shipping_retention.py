@@ -16,6 +16,8 @@ from typing import Any
 from langchain_core.messages import BaseMessage, HumanMessage
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 
+from app.agent.thread_activity import purging
+
 logger = logging.getLogger(__name__)
 
 RETENTION = timedelta(hours=24)
@@ -122,7 +124,10 @@ async def purge_expired_shipping_info(graph: Any, now: datetime | None = None) -
     purged = 0
     for thread_id in thread_ids:
         try:
-            purged += await _purge_thread(graph, thread_id, now)
+            # 채팅 중인 대화는 다음 주기에 다시 본다
+            with purging(thread_id) as acquired:
+                if acquired:
+                    purged += await _purge_thread(graph, thread_id, now)
         except Exception:
             # 예외 원문에 저장된 값이 섞일 수 있어 종류만 남긴다. 다음 주기에 다시 시도한다
             logger.error("failed to purge shipping info", exc_info=False)
