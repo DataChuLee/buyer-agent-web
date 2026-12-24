@@ -58,8 +58,7 @@ async def _ask_after_long_chat(case: dict) -> str:
         app = buyer_graph._build_graph(MemorySaver(), InMemoryStore())
     config = {"configurable": {"thread_id": "eval"}}
     result: dict = {}
-    extra = [case["extra"]] if "extra" in case else []
-    for message in [case["fact"], *extra, *FILLERS, case["question"]]:
+    for message in [case["fact"], *case.get("extra", []), *FILLERS, case["question"]]:
         result = await app.ainvoke(
             {"user_id": "eval", "messages": [HumanMessage(content=message)]}, config
         )
