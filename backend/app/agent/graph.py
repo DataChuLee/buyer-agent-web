@@ -12,7 +12,6 @@ from uuid import uuid4
 
 from dotenv import load_dotenv
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
-from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 from langchain_openai import ChatOpenAI
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, StateGraph
@@ -56,32 +55,19 @@ if sys.platform == "win32":
 
 llm = ChatOpenAI(model="gpt-4o-mini", temperature=0)
 
-_chitchat_chain = (
-    ChatPromptTemplate.from_messages(
-        [
-            ("system", "{system}"),
-            MessagesPlaceholder("messages"),
-        ]
-    )
-    | llm
-)
+# LLM에 보내는 최근 메시지 수 (docs/specs/recent-messages.md). 저장된 대화는 줄이지 않는다.
+# 프로필 저장은 조건 질문·구매 단계로 끝난 턴에서 실행되지 않으므로 더 많이 읽는다.
+_ANSWER_MESSAGE_LIMIT = 10
+_PROFILE_MESSAGE_LIMIT = 20
+_PROFILE_LOAD_TIMEOUT_SECONDS = 3
 
+_CHITCHAT_SYSTEM = "당신은 축구화 구매를 돕는 한국어 챗봇입니다."
 _PRODUCT_GUIDE_SYSTEM = (
     "당신은 축구화 구매 가이드 전문가입니다. "
     "FG/AG/TF/IC 지면 선택, 포지션별 추천, 브랜드 특징, 스터드 종류 등 "
     "일반적인 구매 가이드를 안내합니다. "
     "실제 재고·가격은 알 수 없으므로 상품 검색은 하지 않습니다. "
     "한국어로 답하세요."
-)
-
-_product_guide_chain = (
-    ChatPromptTemplate.from_messages(
-        [
-            ("system", _PRODUCT_GUIDE_SYSTEM),
-            MessagesPlaceholder("messages"),
-        ]
-    )
-    | llm
 )
 
 _CONDITION_QUESTIONS: dict[str, dict] = {
@@ -213,7 +199,10 @@ _PROFILE_EXTRACT_SYSTEM = (
     "이름(name), 선호 브랜드(brand), 예산(budget), 선호 지면(surface), 포지션(position), "
     "연령대(age_group), 관심 상품(product_name), 선호 판매처(seller), "
     "플레이 스타일(play_style), 신체 특징(physical_traits). "
-    "대화에서 명시적으로 드러난 항목만 채우고, 알 수 없는 항목은 비워 두세요(추측 금지)."
+    "대화에서 명시적으로 드러난 항목만 채우고, 알 수 없는 항목은 비워 두세요(추측 금지). "
+    "사용자가 자신의 정보나 선호로 말한 값, 찾아 달라고 한 조건(예: '나이키 10만원대 찾아줘'), "
+    "챗봇의 질문에 답한 값은 채우세요. 차이나 특징을 묻는 질문이나 비교에만 나온 브랜드·지면은 "
+    "선호가 아니므로 채우지 마세요(예: 'FG랑 AG 차이가 뭐야?')."
 )
 
 
@@ -268,7 +257,9 @@ def _sanitize_messages_for_memory(messages: list) -> list:
 
 async def save_user_memory(state: BuyerAgentStateV2, store: BaseStore) -> dict:
     try:
-        messages = _sanitize_messages_for_memory(state.get("messages", []))
+        messages = _sanitize_messages_for_memory(
+            state.get("messages", [])[-_PROFILE_MESSAGE_LIMIT:]
+        )
         if not messages:
             return {}
         extracted = cast(
@@ -750,54 +741,121 @@ async def _prepare_purchase(state: BuyerAgentStateV2) -> dict:
     }
 
 
-def _known_profile_text(state: BuyerAgentStateV2) -> str:
-    """load_user_memory 가 불러온 장기 프로필을 LLM 시스템 프롬프트에 주입하기 위한 텍스트.
-    새 세션에서는 state['messages'] 에 과거 대화가 없으므로, 프로필을 명시적으로 넣어주지 않으면
-    이름/선호 같은 장기 기억이 답변에 전혀 반영되지 않는다."""
-    profile = normalize_profile(dict(state.get("user_profile") or {}))
-    labels = {
-        "name": "이름",
-        "brand": "선호 브랜드",
-        "budget": "예산",
-        "surface": "선호 지면",
-        "position": "포지션",
-        "age_group": "연령대",
-        "product_name": "관심 상품",
-        "seller": "선호 판매처",
-    }
-    parts = [
-        f"{label}: {profile[key]}" for key, label in labels.items() if profile.get(key)
-    ]
-    for key in ("play_style", "physical_traits"):
-        values = profile.get(key) or []
-        if values:
-            parts.append(f"{key}: {', '.join(str(v) for v in values)}")
-    return "; ".join(parts)
+_PROFILE_LABELS = {
+    "name": "이름",
+    "brand": "선호 브랜드",
+    "budget": "예산",
+    "surface": "선호 지면",
+    "position": "포지션",
+    "age_group": "연령대",
+    "product_name": "관심 상품",
+    "seller": "선호 판매처",
+    "play_style": "플레이 스타일",
+    "physical_traits": "신체 특징",
+}
+_CONDITION_LABELS = {
+    "brand": "브랜드",
+    "budget": "예산",
+    "surface": "지면",
+    "position": "포지션",
+    "age_group": "연령대",
+    "product_name": "상품",
+    "seller": "판매처",
+    "size": "사이즈",
+}
 
 
-async def chitchat_node(state: BuyerAgentStateV2) -> dict:
-    system_prompt = "당신은 축구화 구매를 돕는 한국어 챗봇입니다."
-    known_profile = _known_profile_text(state)
-    if known_profile:
-        system_prompt += (
+async def _latest_profile(state: BuyerAgentStateV2, store: BaseStore) -> dict:
+    """저장된 최신 프로필. 상태의 프로필은 대화를 시작할 때 값이라 대화 중 저장한 정보가 없다.
+
+    상태를 갱신하지는 않는다. 의도 분류가 상태의 프로필을 읽어, 방금 본 상품·판매처가 조건으로
+    섞일 수 있기 때문이다.
+    """
+    profile = state.get("user_profile") or {}
+    try:
+        item = await asyncio.wait_for(
+            store.aget(("users", state["user_id"], "profile"), _PROFILE_KEY),
+            timeout=_PROFILE_LOAD_TIMEOUT_SECONDS,
+        )
+        if item:
+            profile = _extract_profile_content(item.value)
+    except Exception as exc:
+        # 예외 원문에는 저장된 값이 섞일 수 있어 종류만 남긴다
+        logger.warning(
+            "Failed to load the latest profile (%s), using the one from the "
+            "conversation start",
+            type(exc).__name__,
+        )
+    return normalize_profile(profile)
+
+
+def _labeled_text(values: dict, labels: dict[str, str]) -> str:
+    return "; ".join(
+        f"{label}: {', '.join(map(str, value)) if isinstance(value, list) else value}"
+        for key, label in labels.items()
+        if (value := values.get(key))
+    )
+
+
+def _known_info_text(profile: dict, conditions: dict) -> str:
+    """프로필과 이번 대화의 검색 조건. 오래된 메시지는 LLM에 보내지 않으므로 여기서 전달한다.
+
+    "FG랑 AG 차이가 뭐야?"처럼 질문에 나온 값도 조건으로 저장되므로, 조건으로 프로필을
+    덮어쓰지 않고 둘을 구분해 보낸다."""
+    conditions = sanitize_condition_map(conditions)
+    if conditions.get("seller"):
+        # 판매처 조건은 "crazy11, soccerboom" 같은 내부 코드일 수 있다
+        conditions["seller"] = ", ".join(
+            normalize_seller_display(code)
+            for code in re.split(r"[,/]", conditions["seller"])
+            if code.strip()
+        )
+
+    text = ""
+    if profile_text := _labeled_text(profile, _PROFILE_LABELS):
+        text += (
             "\n\n아래는 이 사용자에 대해 기억하고 있는 정보입니다. "
             "이름이나 선호를 물으면 이 정보를 활용해 답하세요.\n"
-            f"[사용자 프로필] {known_profile}"
+            f"[사용자 프로필] {profile_text}"
         )
-    response = await _chitchat_chain.ainvoke(
-        {"system": system_prompt, "messages": state["messages"]}
+    # 프로필과 값이 같은 조건은 두 번 보내지 않는다
+    conditions = {k: v for k, v in conditions.items() if v != profile.get(k)}
+    if condition_text := _labeled_text(conditions, _CONDITION_LABELS):
+        text += (
+            "\n\n아래는 이번 대화에서 사용자가 언급한 조건입니다. "
+            "지금 찾는 상품은 이 조건을, 평소 선호는 사용자 프로필을 따르세요.\n"
+            f"[이번 대화의 조건] {condition_text}"
+        )
+    return text
+
+
+async def _answer(system: str, state: BuyerAgentStateV2, store: BaseStore) -> AIMessage:
+    # load_user_memory가 대화 시작 때 프로필을 조건에 복사한다. 그 값이 그대로면 사용자가 이번
+    # 대화에서 말한 조건이 아니므로 빼서, 대화 중 바뀐 최신 프로필을 가리지 않게 한다.
+    initial_profile = state.get("user_profile") or {}
+    conditions = {
+        key: value
+        for key, value in (state.get("user_conditions") or {}).items()
+        if value != initial_profile.get(key)
+    }
+    system += _known_info_text(await _latest_profile(state, store), conditions)
+    response = await llm.ainvoke(
+        [SystemMessage(content=system), *state["messages"][-_ANSWER_MESSAGE_LIMIT:]]
     )
+    return AIMessage(content=response.content)
+
+
+async def chitchat_node(state: BuyerAgentStateV2, store: BaseStore) -> dict:
     return {
-        "messages": [AIMessage(content=response.content)],
+        "messages": [await _answer(_CHITCHAT_SYSTEM, state, store)],
         "active_agent": None,
         "status": "done",
     }
 
 
-async def product_guide_node(state: BuyerAgentStateV2) -> dict:
-    response = await _product_guide_chain.ainvoke({"messages": state["messages"]})
+async def product_guide_node(state: BuyerAgentStateV2, store: BaseStore) -> dict:
     return {
-        "messages": [AIMessage(content=response.content)],
+        "messages": [await _answer(_PRODUCT_GUIDE_SYSTEM, state, store)],
         "active_agent": "product_guide",
         "status": "done",
         "products": None,
