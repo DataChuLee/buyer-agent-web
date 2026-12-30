@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="736" height="382" viewBox="-16 -16 736 382" font-family="'Noto Sans KR', Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" role="img" aria-label="24시간 캐시와 장애 대응 구조">
+<rect x="-16" y="-16" width="736" height="382" fill="#fff"/>
+<rect x="0.5" y="0.5" width="103" height="149" fill="#F6F7F8" stroke="#C4C8CC"/>
+<text x="9" y="16" font-size="11.5" font-weight="700" fill="#555">클라이언트</text>
+<rect x="130.5" y="0.5" width="399" height="149" fill="#F6F7F8" stroke="#C4C8CC"/>
+<text x="139" y="16" font-size="11.5" font-weight="700" fill="#555">API 서버 (FastAPI, LangGraph)</text>
+<rect x="556.5" y="0.5" width="147" height="149" fill="#F6F7F8" stroke="#C4C8CC"/>
+<text x="565" y="16" font-size="11.5" font-weight="700" fill="#555">외부 검색과 저장소</text>
+<rect x="0.5" y="176.5" width="703" height="173" fill="#F6F7F8" stroke="#C4C8CC"/>
+<text x="112" y="192" font-size="11.5" font-weight="700" fill="#555">상품 분석 워커 안에서 바꾼 구간</text>
+<path fill="#444" d="M140.0 75.0L133.0 71.4L133.0 78.6Z"/>
+<path fill="#444" d="M96.0 75.0L103.0 78.6L103.0 71.4Z"/>
+<polyline points="102.0,75.0 134.0,75.0" fill="none" stroke="#444"/>
+<path fill="#444" d="M240.0 75.0L233.0 71.4L233.0 78.6Z"/>
+<path fill="#444" d="M220.0 75.0L227.0 78.6L227.0 71.4Z"/>
+<polyline points="226.0,75.0 234.0,75.0" fill="none" stroke="#444"/>
+<path fill="#444" d="M344.0 75.0L337.0 71.4L337.0 78.6Z"/>
+<polyline points="324.0,75.0 338.0,75.0" fill="none" stroke="#444"/>
+<path fill="#444" d="M446.0 42.0L439.0 38.4L439.0 45.6Z"/>
+<path fill="#444" d="M426.0 75.0L433.0 78.6L433.0 71.4Z"/>
+<polyline points="432.0,75.0 436.0,75.0 436.0,42.0 440.0,42.0" fill="none" stroke="#444"/>
+<path fill="#444" d="M446.0 118.0L439.0 114.4L439.0 121.6Z"/>
+<path fill="#444" d="M426.0 75.0L433.0 78.6L433.0 71.4Z"/>
+<polyline points="432.0,75.0 436.0,75.0 436.0,118.0 440.0,118.0" fill="none" stroke="#444"/>
+<path fill="#444" d="M446.0 80.0L439.0 76.4L439.0 83.6Z"/>
+<path fill="#444" d="M426.0 75.0L433.0 78.6L433.0 71.4Z"/>
+<polyline points="432.0,75.0 436.0,75.0 436.0,80.0 440.0,80.0" fill="none" stroke="#444"/>
+<path fill="#444" d="M566.0 42.0L559.0 38.4L559.0 45.6Z"/>
+<polyline points="522.0,42.0 560.0,42.0" fill="none" stroke="#444"/>
+<path fill="#444" d="M566.0 58.0L559.0 54.4L559.0 61.6Z"/>
+<polyline points="522.0,80.0 543.0,80.0 543.0,58.0 560.0,58.0" fill="none" stroke="#444"/>
+<path fill="#444" d="M566.0 138.0L559.0 134.4L559.0 141.6Z"/>
+<path fill="#444" d="M530.0 138.0L537.0 141.6L537.0 134.4Z"/>
+<polyline points="536.0,138.0 560.0,138.0" fill="none" stroke="#444"/>
+<path fill="#444" d="M64.0 222.0L60.4 215.0L67.6 215.0Z"/>
+<polyline points="484.0,134.0 484.0,163.0 64.0,163.0 64.0,216.0" fill="none" stroke="#444"/>
+<path fill="#444" d="M648.0 228.0L644.4 221.0L651.6 221.0Z"/>
+<polyline points="88.0,222.0 88.0,199.0 648.0,199.0 648.0,222.0" fill="none" stroke="#444"/>
+<path fill="#444" d="M164.0 254.0L157.0 250.4L157.0 257.6Z"/>
+<polyline points="116.0,254.0 158.0,254.0" fill="none" stroke="#444"/>
+<path fill="#444" d="M312.0 254.0L305.0 250.4L305.0 257.6Z"/>
+<polyline points="268.0,254.0 306.0,254.0" fill="none" stroke="#444"/>
+<path fill="#444" d="M602.0 254.0L595.0 250.4L595.0 257.6Z"/>
+<polyline points="216.0,286.0 216.0,327.0 580.0,327.0 580.0,254.0 596.0,254.0" fill="none" stroke="#444"/>
+<path fill="#444" d="M446.0 228.0L439.0 224.4L439.0 231.6Z"/>
+<polyline points="404.0,254.0 432.0,254.0 432.0,228.0 440.0,228.0" fill="none" stroke="#444"/>
+<path fill="#444" d="M446.0 286.0L439.0 282.4L439.0 289.6Z"/>
+<polyline points="404.0,254.0 432.0,254.0 432.0,286.0 440.0,286.0" fill="none" stroke="#444"/>
+<path fill="#444" d="M602.0 254.0L595.0 250.4L595.0 257.6Z"/>
+<polyline points="558.0,228.0 580.0,228.0 580.0,254.0 596.0,254.0" fill="none" stroke="#444"/>
+<path fill="#444" d="M602.0 254.0L595.0 250.4L595.0 257.6Z"/>
+<polyline points="558.0,286.0 580.0,286.0 580.0,254.0 596.0,254.0" fill="none" stroke="#444"/>
+<path fill="#444" d="M648.0 298.0L644.4 291.0L651.6 291.0Z"/>
+<polyline points="648.0,280.0 648.0,292.0" fill="none" stroke="#444"/>
+<rect x="8" y="44" width="88" height="62" fill="#fff" stroke="#8a8a8a" stroke-width="1"/>
+<text x="52.0" y="71.7" text-anchor="middle" font-size="12.5" font-weight="700" fill="#222">Next.js</text>
+<text x="52.0" y="87.2" text-anchor="middle" font-size="11" fill="#444">채팅 화면</text>
+<rect x="140" y="44" width="80" height="62" fill="#fff" stroke="#8a8a8a" stroke-width="1"/>
+<text x="180.0" y="63.9" text-anchor="middle" font-size="12.5" font-weight="700" fill="#222">채팅 API</text>
+<text x="180.0" y="79.4" text-anchor="middle" font-size="11" fill="#444">SSE로</text>
+<text x="180.0" y="94.9" text-anchor="middle" font-size="11" fill="#444">답변 전송</text>
+<rect x="240" y="44" width="84" height="62" fill="#fff" stroke="#8a8a8a" stroke-width="1"/>
+<text x="282.0" y="63.9" text-anchor="middle" font-size="12.5" font-weight="700" fill="#222">조건 확인</text>
+<text x="282.0" y="79.4" text-anchor="middle" font-size="11" fill="#444">부족하면</text>
+<text x="282.0" y="94.9" text-anchor="middle" font-size="11" fill="#444">되묻기</text>
+<rect x="344" y="44" width="82" height="62" fill="#fff" stroke="#8a8a8a" stroke-width="1"/>
+<text x="385.0" y="63.9" text-anchor="middle" font-size="12.5" font-weight="700" fill="#222">Supervisor</text>
+<text x="385.0" y="79.4" text-anchor="middle" font-size="11" fill="#444">다음 작업</text>
+<text x="385.0" y="94.9" text-anchor="middle" font-size="11" fill="#444">판단</text>
+<rect x="446" y="26" width="76" height="32" fill="#fff" stroke="#8a8a8a" stroke-width="1"/>
+<text x="484.0" y="46.4" text-anchor="middle" font-size="12.5" font-weight="700" fill="#222">제품 탐색</text>
+<rect x="446" y="64" width="76" height="32" fill="#fff" stroke="#8a8a8a" stroke-width="1"/>
+<text x="484.0" y="84.4" text-anchor="middle" font-size="12.5" font-weight="700" fill="#222">판매처 탐색</text>
+<rect x="446" y="102" width="76" height="32" fill="#DCE9F4" stroke="#1F4E79" stroke-width="1.5"/>
+<text x="484.0" y="122.4" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1F4E79">상품 분석</text>
+<rect x="566" y="26" width="128" height="48" fill="#fff" stroke="#8a8a8a" stroke-width="1"/>
+<text x="630.0" y="46.6" text-anchor="middle" font-size="12.5" font-weight="700" fill="#222">Tavily</text>
+<text x="630.0" y="62.1" text-anchor="middle" font-size="11" fill="#444">제품과 판매처 검색</text>
+<rect x="566" y="90" width="128" height="52" fill="#fff" stroke="#8a8a8a" stroke-width="1"/>
+<text x="630.0" y="112.7" text-anchor="middle" font-size="12.5" font-weight="700" fill="#222">Supabase Postgres</text>
+<text x="630.0" y="128.2" text-anchor="middle" font-size="11" fill="#444">대화 상태, 메모리</text>
+<rect x="12" y="222" width="104" height="64" fill="#DCE9F4" stroke="#1F4E79" stroke-width="1.5"/>
+<text x="64.0" y="242.9" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1F4E79">24시간 캐시</text>
+<text x="64.0" y="258.4" text-anchor="middle" font-size="11" fill="#444">판매처, 상품명,</text>
+<text x="64.0" y="273.9" text-anchor="middle" font-size="11" fill="#444">가격대로 확인</text>
+<rect x="164" y="222" width="104" height="64" fill="#DCE9F4" stroke="#1F4E79" stroke-width="1.5"/>
+<text x="216.0" y="242.9" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1F4E79">실패 이력 확인</text>
+<text x="216.0" y="258.4" text-anchor="middle" font-size="11" fill="#444">10분 안에 실패한</text>
+<text x="216.0" y="273.9" text-anchor="middle" font-size="11" fill="#444">판매처는 제외</text>
+<rect x="312" y="222" width="92" height="64" fill="#fff" stroke="#8a8a8a" stroke-width="1"/>
+<text x="358.0" y="242.9" text-anchor="middle" font-size="12.5" font-weight="700" fill="#222">크롤링</text>
+<text x="358.0" y="258.4" text-anchor="middle" font-size="11" fill="#444">판매처 사이트</text>
+<text x="358.0" y="273.9" text-anchor="middle" font-size="11" fill="#444">동시 수집</text>
+<rect x="446" y="206" width="112" height="44" fill="#DCE9F4" stroke="#1F4E79" stroke-width="1.5"/>
+<text x="502.0" y="224.7" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1F4E79">인덱싱, 캐시 등록</text>
+<text x="502.0" y="240.2" text-anchor="middle" font-size="11" fill="#444">성공한 판매처만</text>
+<rect x="446" y="264" width="112" height="44" fill="#DCE9F4" stroke="#1F4E79" stroke-width="1.5"/>
+<text x="502.0" y="282.6" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1F4E79">실패 기록</text>
+<text x="502.0" y="298.1" text-anchor="middle" font-size="11" fill="#444">10분간 유지</text>
+<rect x="602" y="228" width="92" height="52" fill="#fff" stroke="#8a8a8a" stroke-width="1"/>
+<text x="648.0" y="250.7" text-anchor="middle" font-size="12.5" font-weight="700" fill="#222">ChromaDB</text>
+<text x="648.0" y="266.1" text-anchor="middle" font-size="11" fill="#444">조건 필터 검색</text>
+<rect x="602" y="298" width="92" height="44" fill="#fff" stroke="#8a8a8a" stroke-width="1"/>
+<text x="648.0" y="316.6" text-anchor="middle" font-size="12.5" font-weight="700" fill="#222">답변 생성</text>
+<text x="648.0" y="332.1" text-anchor="middle" font-size="11" fill="#444">가격, URL 대조</text>
+<text x="94" y="211" font-size="11" fill="#333" text-anchor="start">있음</text>
+<text x="120" y="249" font-size="11" fill="#333" text-anchor="start">없음</text>
+<text x="272" y="249" font-size="11" fill="#333" text-anchor="start">없음</text>
+<text x="224" y="322" font-size="11" fill="#333" text-anchor="start">실패 이력 있음: 이미 수집한 상품으로 답변</text>
+<text x="408" y="223" font-size="11" fill="#333" text-anchor="start">성공</text>
+<text x="408" y="300" font-size="11" fill="#333" text-anchor="start">실패</text>
+</svg>

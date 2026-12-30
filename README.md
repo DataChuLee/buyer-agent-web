@@ -35,33 +35,9 @@ https://github.com/user-attachments/assets/68ed86c8-f8c9-4a0a-825c-842ac4a33fc2
 
 ## 아키텍처와 기술 스택
 
-```mermaid
-flowchart TB
-    Auth["Supabase Auth"] --- UI["Next.js<br/>채팅 화면"]
-    UI <-->|SSE| API["FastAPI<br/>채팅 API"]
+![Buyer Agent 전체 구조. Supervisor가 제품 탐색, 판매처 탐색, 상품 분석 중 다음 작업을 정하고, 상품 분석은 24시간 캐시를 확인한 뒤 크롤링, ChromaDB 검색, 답변 생성으로 이어진다](docs/images/architecture.svg)
 
-    subgraph Agent["Buyer Agent · LangGraph"]
-        Cond["조건 확인<br/>부족하면 되묻기"] --> Sup["Supervisor<br/>다음 작업 판단"]
-        Sup <--> P["상품 탐색"]
-        Sup <--> S["판매처 탐색"]
-        Sup <--> A["상품 분석"]
-    end
-
-    API --> Cond
-    P --> Tavily["Tavily 검색"]
-    S --> Tavily
-    A --> Cache{"24시간 캐시"}
-    Cache -->|없음| Crawl["판매처 4곳 크롤링<br/>최근 실패한 곳은 제외"]
-    Cache -->|있음| Chroma[("ChromaDB<br/>조건 필터 검색")]
-    Crawl --> Chroma
-    Chroma --> Answer["답변 생성<br/>가격·URL 대조"]
-    Agent <--> PG[("Supabase Postgres<br/>대화 상태 · 메모리")]
-
-    classDef key stroke:#f08c00,stroke-width:3px
-    class Sup,Cache,Answer key
-```
-
-주황색 테두리는 아래 [문제 해결](#문제-해결)에서 바꾼 곳입니다.
+파란 칸은 아래 [문제 해결](#문제-해결)과 [성과](#성과)에서 다루는 부분입니다.
 
 | 기술 | 선택 이유 |
 |---|---|
@@ -88,8 +64,12 @@ flowchart TB
 
 - **문제**: 같은 조건으로 다시 물어도 응답에 73.2초(중앙값)가 걸렸습니다.
 - **원인**: LangSmith로 단계별 시간을 재 보니 판매처 크롤링이 가장 큰 병목이었습니다. 판매처에 장애가 나면 요청마다 약 23초를 더 기다렸고, 실패한 판매처까지 캐시에 등록됐습니다.
-- **해결**: 판매처, 상품명, 가격대를 키로 24시간 캐시를 적용했습니다. 실패한 판매처는 10분간 건너뛰고 성공한 판매처만 캐시에 등록했습니다.
+- **해결**: 판매처, 상품명, 가격대를 키로 캐시를 적용했습니다. 가격과 재고가 바뀌는 주기를 하루로 보고 유지 시간을 24시간으로 정했고, 서버를 다시 시작해도 중복 수집하지 않도록 수집 이력을 파일로 남겼습니다. 실패한 판매처는 10분간 건너뛰고 성공한 판매처만 캐시에 등록했습니다.
 - **결과**: 재질문 응답이 **4.9초**로, 장애 중 응답이 28.6초에서 **5.5초**로 줄었습니다. 24쌍 모두 캐시 응답과 실제 크롤링 응답이 같은 문서를 사용했습니다.
+
+![24시간 캐시와 장애 대응 구조. 캐시가 없으면 10분 안에 실패한 판매처를 빼고 크롤링하며, 성공한 판매처만 캐시에 등록하고 실패한 판매처는 10분간 기록한다](docs/images/architecture-cache.svg)
+
+파란 칸이 이때 바꾼 곳입니다.
 
 ### 3. 검증 단계를 넣어도 줄지 않던 근거 없는 설명
 
