@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="736" height="322" viewBox="0 0 736 322" font-family="'Noto Sans KR', Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" role="img" aria-label="서비스 변경 전후 비교">
+<rect width="736" height="322" fill="#fff"/>
+<text x="16.0" y="42.0" font-size="13.5" font-weight="700" fill="#222" text-anchor="start">재질문 응답 시간</text>
+<text x="16.0" y="59.0" font-size="11.5" font-weight="400" fill="#666" text-anchor="start">같은 조건으로 다시 물을 때, 중앙값</text>
+<text x="272.0" y="39.0" font-size="11.5" font-weight="400" fill="#555" text-anchor="end">변경 전</text>
+<rect x="282" y="28" width="360.0" height="14" fill="#C4C8CC"/>
+<text x="650.0" y="39.5" font-size="12.5" font-weight="400" fill="#555" text-anchor="start">73.2초</text>
+<text x="272.0" y="59.0" font-size="11.5" font-weight="700" fill="#1F4E79" text-anchor="end">변경 후</text>
+<rect x="282" y="48" width="24.3" height="14" fill="#1F4E79"/>
+<text x="314.3" y="59.5" font-size="12.5" font-weight="700" fill="#1F4E79" text-anchor="start">4.9초</text>
+<line x1="16" x2="720" y1="74" y2="74" stroke="#E3E5E8"/>
+<text x="16.0" y="100.0" font-size="13.5" font-weight="700" fill="#222" text-anchor="start">판매처 장애 중 응답 시간</text>
+<text x="16.0" y="117.0" font-size="11.5" font-weight="400" fill="#666" text-anchor="start">장애 상황을 넣은 실험, 중앙값</text>
+<text x="272.0" y="97.0" font-size="11.5" font-weight="400" fill="#555" text-anchor="end">변경 전</text>
+<rect x="282" y="86" width="360.0" height="14" fill="#C4C8CC"/>
+<text x="650.0" y="97.5" font-size="12.5" font-weight="400" fill="#555" text-anchor="start">28.6초</text>
+<text x="272.0" y="117.0" font-size="11.5" font-weight="700" fill="#1F4E79" text-anchor="end">변경 후</text>
+<rect x="282" y="106" width="68.7" height="14" fill="#1F4E79"/>
+<text x="358.7" y="117.5" font-size="12.5" font-weight="700" fill="#1F4E79" text-anchor="start">5.5초</text>
+<line x1="16" x2="720" y1="132" y2="132" stroke="#E3E5E8"/>
+<text x="16.0" y="158.0" font-size="13.5" font-weight="700" fill="#222" text-anchor="start">검색 시간</text>
+<text x="16.0" y="175.0" font-size="11.5" font-weight="400" fill="#666" text-anchor="start">조건에 맞는 상품을 찾을 때, 중앙값</text>
+<text x="272.0" y="155.0" font-size="11.5" font-weight="400" fill="#555" text-anchor="end">변경 전</text>
+<rect x="282" y="144" width="360.0" height="14" fill="#C4C8CC"/>
+<text x="650.0" y="155.5" font-size="12.5" font-weight="400" fill="#555" text-anchor="start">1,364ms</text>
+<text x="272.0" y="175.0" font-size="11.5" font-weight="700" fill="#1F4E79" text-anchor="end">변경 후</text>
+<rect x="282" y="164" width="61.5" height="14" fill="#1F4E79"/>
+<text x="351.5" y="175.5" font-size="12.5" font-weight="700" fill="#1F4E79" text-anchor="start">233ms</text>
+<line x1="16" x2="720" y1="190" y2="190" stroke="#E3E5E8"/>
+<text x="16.0" y="216.0" font-size="13.5" font-weight="700" fill="#222" text-anchor="start">근거 없는 주장</text>
+<text x="16.0" y="233.0" font-size="11.5" font-weight="400" fill="#666" text-anchor="start">답변 하나당 평균</text>
+<text x="272.0" y="213.0" font-size="11.5" font-weight="400" fill="#555" text-anchor="end">변경 전</text>
+<rect x="282" y="202" width="360.0" height="14" fill="#C4C8CC"/>
+<text x="650.0" y="213.5" font-size="12.5" font-weight="400" fill="#555" text-anchor="start">2.56개</text>
+<text x="272.0" y="233.0" font-size="11.5" font-weight="700" fill="#1F4E79" text-anchor="end">변경 후</text>
+<rect x="282" y="222" width="32.9" height="14" fill="#1F4E79"/>
+<text x="322.9" y="233.5" font-size="12.5" font-weight="700" fill="#1F4E79" text-anchor="start">0.23개</text>
+<line x1="16" x2="720" y1="248" y2="248" stroke="#E3E5E8"/>
+<text x="16.0" y="274.0" font-size="13.5" font-weight="700" fill="#222" text-anchor="start">기능 선택 정답률</text>
+<text x="16.0" y="291.0" font-size="11.5" font-weight="400" fill="#666" text-anchor="start">높을수록 좋음</text>
+<text x="272.0" y="271.0" font-size="11.5" font-weight="400" fill="#555" text-anchor="end">변경 전</text>
+<rect x="282" y="260" width="240.0" height="14" fill="#C4C8CC"/>
+<text x="530.0" y="271.5" font-size="12.5" font-weight="400" fill="#555" text-anchor="start">66.7%</text>
+<text x="272.0" y="291.0" font-size="11.5" font-weight="700" fill="#1F4E79" text-anchor="end">변경 후</text>
+<rect x="282" y="280" width="348.0" height="14" fill="#1F4E79"/>
+<text x="638.0" y="291.5" font-size="12.5" font-weight="700" fill="#1F4E79" text-anchor="start">96.7%</text>
+</svg>
