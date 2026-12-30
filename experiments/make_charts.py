@@ -1,11 +1,11 @@
-"""README용 실험 결과 차트(SVG, 라이트/다크) 생성. 값은 결과 파일에서 직접 계산한다(손으로 옮기지 않음).
+"""README용 전후 비교 그림(SVG) 생성. 값은 결과 파일에서 직접 계산한다(손으로 옮기지 않음).
 
 실행: backend/venv/Scripts/python.exe experiments/make_charts.py
-출력: docs/images/experiments-light.svg, docs/images/experiments-dark.svg
-- 형태: 실험마다 단위가 달라 패널을 나눈 small multiples(이중 축 금지). 패널마다 기준선 vs 개선 후 막대 + 95% 신뢰구간.
-- 색: dataviz 기본 팔레트의 범주 1·2번(파랑=기준선, 주황=개선 후). validate_palette.js로 라이트/다크 모두 통과 확인.
-- 표준 라이브러리만 사용(새 의존성 없음).
+출력: docs/images/results.svg
+- 색은 docs/images/architecture.svg와 같다(회색=변경 전, 남색=변경 후).
+- 단위가 달라 막대 길이는 같은 항목 안에서만 비교한다. 신뢰구간은 experiments/결과_정리.md에 있다.
 """
+
 import json
 import statistics
 import sys
@@ -13,154 +13,143 @@ from html import escape
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-ROOT = HERE.parent
 sys.path.insert(0, str(HERE / "exp1_selfquery"))
-sys.path.insert(0, str(HERE / "exp2_graders"))
-from exp1 import bootstrap_ci, percentile, wilson  # noqa: E402
-from exp2 import mean_ci  # noqa: E402
+from exp1 import percentile  # noqa: E402
 
-THEMES = {
-    "light": {"surface": "#fcfcfb", "text1": "#0b0b0b", "text2": "#52514e", "grid": "#e4e3df", "axis": "#c3c2b7",
-              "s1": "#2a78d6", "s2": "#eb6834"},
-    "dark": {"surface": "#1a1a19", "text1": "#f0efec", "text2": "#c3c2b7", "grid": "#2e2e2b", "axis": "#4a4a46",
-             "s1": "#3987e5", "s2": "#d95926"},
-}
+FONT = "'Noto Sans KR', Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
 
 
 def rows(path):
-    return [json.loads(l) for l in open(HERE / path, encoding="utf-8")]
+    with open(HERE / path, encoding="utf-8") as f:
+        return [json.loads(line) for line in f]
 
 
-def p50(values, scale=1.0):
-    lo, hi = bootstrap_ci(values, .5)
-    return percentile(values, .5) / scale, lo / scale, hi / scale
-
-
-def rate(k, n):
-    lo, hi = wilson(k, n)
-    return 100 * k / n, 100 * lo, 100 * hi
-
-
-def mean_claims(rs):
-    counts = [len(r["judge_unsupported"]) for r in rs if r["context"]]
-    lo, hi = mean_ci(counts)
-    return statistics.mean(counts), lo, hi
-
-
-def build_panels():
+def build_metrics():
+    """(이름, 설명, 단위, 소수 자릿수, 막대 최댓값(None이면 큰 쪽), 변경 전, 변경 후)"""
     e1 = rows("exp1_selfquery/results.jsonl")
-    e2 = rows("exp2_graders/judged.jsonl")
     e2b = rows("exp2b_fix/judged.jsonl")
-    e3 = [r for r in rows("exp3_cache/results.jsonl") + rows("exp3_cache/results_retry.jsonl") if r["registered_after_miss"]]
+    e3 = [
+        r
+        for r in rows("exp3_cache/results.jsonl")
+        + rows("exp3_cache/results_retry.jsonl")
+        if r["registered_after_miss"]
+    ]
     e3b = [r for r in rows("exp3_cache/negative.jsonl") if r["request_index"] > 0]
-    e4 = [r for r in rows("exp4_routing/results.jsonl") if r["version"] == "old"] + rows("exp4_routing/results_new_fixed.jsonl")
-    e5 = rows("exp5_single_agent/results_combined_fixed.jsonl")
+    e4_old = [r for r in rows("exp4_routing/results.jsonl") if r["version"] == "old"]
+    e4_new = [
+        r for r in rows("exp4_routing/results_new_fixed.jsonl") if r["version"] == "new"
+    ]
 
-    def acc(rs):
-        return rate(sum(r["correct"] for r in rs), len(rs))
+    def median_of(rs, key, value):
+        return percentile([r["total_ms"] for r in rs if r[key] == value], 0.5)
 
-    def zero(rs):
-        return rate(sum(r["n_docs"] == 0 for r in rs), len(rs))
+    def claims(arm):
+        return statistics.mean(
+            len(r["judge_unsupported"]) for r in e2b if r["arm"] == arm and r["context"]
+        )
+
+    def accuracy(rs):
+        return 100 * sum(r["correct"] for r in rs) / len(rs)
 
     return [
-        ("① 검색 지연 p50", "ms · 30문항 × 3회", "ms", 0,
-         ("SelfQuery(LLM 필터)", p50([r["total_ms"] for r in e1 if r["method"] == "before"])),
-         ("메타데이터 직접 필터", p50([r["total_ms"] for r in e1 if r["method"] == "after"]))),
-        ("① 결과 0개인 검색", "% · 30문항 × 3회", "%", 1,
-         ("SelfQuery", zero([r for r in e1 if r["method"] == "before"])),
-         ("직접 필터", zero([r for r in e1 if r["method"] == "after"]))),
-        ("② LLM 채점(CRAG·Self-RAG) 효과", "답변당 근거 없는 주장 · gpt-4o 판정 · p=1.0", "개", 2,
-         ("채점 끔", mean_claims([r for r in e2 if r["arm"] == "off"])),
-         ("채점 켬", mean_claims([r for r in e2 if r["arm"] == "on"]))),
-        ("② 원인(프롬프트) 수정 + 결정적 검사", "답변당 근거 없는 주장 · p<0.0001", "개", 2,
-         ("당시 서비스", mean_claims([r for r in e2b if r["arm"] == "A"])),
-         ("수정 후", mean_claims([r for r in e2b if r["arm"] == "C"]))),
-        ("③ 크롤 캐시: 사용자 응답 p50", "초 · 판매처 4 × 시리즈 3 × 2 = 24쌍", "초", 1,
-         ("캐시 없음(실제 크롤)", p50([r["miss"]["total_ms"] for r in e3], 1000)),
-         ("캐시 적중", p50([r["hit"]["total_ms"] for r in e3], 1000))),
-        ("③ 판매처 장애 중 응답 p50", "초 · 실측 타임아웃 주입 · 연속 요청 n=10", "초", 1,
-         ("실패 캐시 없음", p50([r["total_ms"] for r in e3b if r["arm"] == "before"], 1000)),
-         ("실패 캐시", p50([r["total_ms"] for r in e3b if r["arm"] == "after"], 1000))),
-        ("④ 라우팅 정답률", "% · 60문항 × 3회 · p=0.0001", "%", 1,
-         ("단일 의도(옛 버전)", acc([r for r in e4 if r["version"] == "old"])),
-         ("다중 기능 + 조건 게이트", acc([r for r in e4 if r["version"] == "new"]))),
-        ("⑤ 단일 에이전트 vs 현재 구조", "정답률 % · 60문항 × 3회 · p=0.0117", "%", 1,
-         ("단일 ReAct 에이전트", acc([r for r in e5 if r["arm"] == "s1"])),
-         ("라우터 + Supervisor", acc([r for r in e5 if r["arm"] == "s2"]))),
+        (
+            "재질문 응답 시간",
+            "같은 조건으로 다시 물을 때, 중앙값",
+            "초",
+            1,
+            None,
+            percentile([r["miss"]["total_ms"] for r in e3], 0.5) / 1000,
+            percentile([r["hit"]["total_ms"] for r in e3], 0.5) / 1000,
+        ),
+        (
+            "판매처 장애 중 응답 시간",
+            "장애 상황을 넣은 실험, 중앙값",
+            "초",
+            1,
+            None,
+            median_of(e3b, "arm", "before") / 1000,
+            median_of(e3b, "arm", "after") / 1000,
+        ),
+        (
+            "검색 시간",
+            "조건에 맞는 상품을 찾을 때, 중앙값",
+            "ms",
+            0,
+            None,
+            median_of(e1, "method", "before"),
+            median_of(e1, "method", "after"),
+        ),
+        (
+            "근거 없는 주장",
+            "답변 하나당 평균",
+            "개",
+            2,
+            None,
+            claims("A"),
+            claims("C"),
+        ),
+        (
+            "기능 선택 정답률",
+            "높을수록 좋음",
+            "%",
+            1,
+            100,
+            accuracy(e4_old),
+            accuracy(e4_new),
+        ),
     ]
 
 
-def nice_max(v, unit):
-    """눈금 4칸으로 v를 덮는 가장 작은 '깔끔한' 최댓값. 퍼센트는 100을 넘기지 않는다."""
-    if unit == "%" and v > 50:
-        return 100, 25
-    ticks = sorted(s * m for s in (1, 2, 2.5, 5) for m in (0.1, 1, 10, 100, 1000, 10000))
-    tick = next(t for t in ticks if t * 4 >= v * 1.08)
-    return tick * 4, tick
+def text(x, y, s, size, color, weight=400, anchor="start"):
+    return (
+        f'<text x="{x:.1f}" y="{y:.1f}" font-size="{size}" font-weight="{weight}" '
+        f'fill="{color}" text-anchor="{anchor}">{escape(s)}</text>'
+    )
 
 
-def fmt(v, digits):
-    return f"{v:,.{digits}f}"
-
-
-def render(theme, panels):
-    t = THEMES[theme]
-    font = "Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif"
-    W, PW, PH, COLS, TOP = 960, 450, 230, 2, 70
-    H = TOP + PH * ((len(panels) + 1) // COLS) + 30
-    out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" font-family="{font}" role="img" '
-           f'aria-label="Buyer Agent 실험 결과: 실험별 기준선과 개선 후 비교, 95% 신뢰구간 포함">',
-           f'<rect width="{W}" height="{H}" fill="{t["surface"]}"/>',
-           f'<text x="24" y="32" font-size="18" font-weight="700" fill="{t["text1"]}">같은 조건으로 다시 측정한 개선 전후</text>',
-           f'<text x="24" y="54" font-size="12" fill="{t["text2"]}">막대 = 측정값, 선 = 95% 신뢰구간 · 측정일 2026-10-29 · 근거: experiments/결과_정리.md</text>']
-    # 범례(계열 2개: 색만으로 구분하지 않도록 막대 아래 이름도 표기)
-    lx = W - 260
-    for i, (name, key) in enumerate((("기준선", "s1"), ("개선 후 / 현재", "s2"))):
-        x = lx + i * 110
-        out.append(f'<rect x="{x}" y="22" width="12" height="12" rx="2" fill="{t[key]}"/>'
-                   f'<text x="{x + 18}" y="32" font-size="12" fill="{t["text2"]}">{name}</text>')
-    for idx, (title, sub, unit, digits, a, b) in enumerate(panels):
-        px, py = 24 + (idx % COLS) * (PW + 12), TOP + (idx // COLS) * PH
-        chart_top, chart_bottom, left = py + 52, py + PH - 46, px + 48
-        vmax, tick = nice_max(max(a[1][2], b[1][2]), unit)
-        y = lambda v: chart_bottom - (chart_bottom - chart_top) * v / vmax  # noqa: E731
-        out.append(f'<text x="{px}" y="{py + 18}" font-size="14" font-weight="700" fill="{t["text1"]}">{escape(title)}</text>'
-                   f'<text x="{px}" y="{py + 36}" font-size="11" fill="{t["text2"]}">{escape(sub)}</text>')
-        for k in range(5):
-            gv = tick * k
-            gy = y(gv)
-            out.append(f'<line x1="{left}" x2="{px + PW - 16}" y1="{gy:.1f}" y2="{gy:.1f}" stroke="{t["grid" if k else "axis"]}" stroke-width="1"/>'
-                       f'<text x="{left - 6}" y="{gy + 4:.1f}" font-size="10" text-anchor="end" fill="{t["text2"]}">{fmt(gv, 0 if gv >= 10 or gv == 0 else 1)}</text>')
-        span = px + PW - 16 - left
-        for j, ((label, (v, lo, hi)), key) in enumerate(((a, "s1"), (b, "s2"))):
-            cx = left + span * (0.3 + 0.4 * j)
-            bw, top = 72, y(v)
-            h = max(chart_bottom - top, 0.0)
-            r = min(4, h)
-            # 위쪽 모서리만 4px 둥글게, 아래는 기준선에 붙임
-            out.append(f'<path d="M{cx - bw / 2:.1f},{chart_bottom:.1f} V{top + r:.1f} Q{cx - bw / 2:.1f},{top:.1f} {cx - bw / 2 + r:.1f},{top:.1f} '
-                       f'H{cx + bw / 2 - r:.1f} Q{cx + bw / 2:.1f},{top:.1f} {cx + bw / 2:.1f},{top + r:.1f} V{chart_bottom:.1f} Z" fill="{t[key]}">'
-                       f'<title>{escape(label)}: {fmt(v, digits)}{unit} (95% CI {fmt(lo, digits)}~{fmt(hi, digits)})</title></path>')
-            ylo, yhi = y(lo), y(hi)
-            out.append(f'<g stroke="{t["text2"]}" stroke-width="2"><line x1="{cx:.1f}" x2="{cx:.1f}" y1="{ylo:.1f}" y2="{yhi:.1f}"/>'
-                       f'<line x1="{cx - 6:.1f}" x2="{cx + 6:.1f}" y1="{yhi:.1f}" y2="{yhi:.1f}"/>'
-                       f'<line x1="{cx - 6:.1f}" x2="{cx + 6:.1f}" y1="{ylo:.1f}" y2="{ylo:.1f}"/></g>')
-            out.append(f'<text x="{cx:.1f}" y="{min(top, yhi) - 8:.1f}" font-size="13" font-weight="700" text-anchor="middle" fill="{t["text1"]}">{fmt(v, digits)}{unit}</text>'
-                       f'<text x="{cx:.1f}" y="{chart_bottom + 18:.1f}" font-size="11" text-anchor="middle" fill="{t["text2"]}">{escape(label)}</text>')
+def render(metrics):
+    width, row_h, top, bar_x, bar_w = 736, 58, 16, 282, 360
+    height = top * 2 + row_h * len(metrics)
+    out = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
+        f'viewBox="0 0 {width} {height}" font-family="{FONT}" role="img" '
+        'aria-label="서비스 변경 전후 비교">',
+        f'<rect width="{width}" height="{height}" fill="#fff"/>',
+    ]
+    for i, (name, note, unit, digits, limit, before, after) in enumerate(metrics):
+        y = top + i * row_h
+        if i:
+            out.append(
+                f'<line x1="16" x2="{width - 16}" y1="{y}" y2="{y}" stroke="#E3E5E8"/>'
+            )
+        out.append(text(16, y + 26, name, 13.5, "#222", 700))
+        out.append(text(16, y + 43, note, 11.5, "#666"))
+        scale = bar_w / (limit or max(before, after))
+        for label, value, dy, fill, ink, weight in (
+            ("변경 전", before, 12, "#C4C8CC", "#555", 400),
+            ("변경 후", after, 32, "#1F4E79", "#1F4E79", 700),
+        ):
+            length = value * scale
+            out.append(text(bar_x - 10, y + dy + 11, label, 11.5, ink, weight, "end"))
+            out.append(
+                f'<rect x="{bar_x}" y="{y + dy}" width="{length:.1f}" height="14" '
+                f'fill="{fill}"/>'
+            )
+            shown = f"{value:,.{digits}f}{unit}"
+            out.append(
+                text(bar_x + length + 8, y + dy + 11.5, shown, 12.5, ink, weight)
+            )
     out.append("</svg>")
-    return "\n".join(out)
+    return "\n".join(out) + "\n"
 
 
 def main():
-    panels = build_panels()
-    dest = ROOT / "docs/images"
-    dest.mkdir(parents=True, exist_ok=True)
-    for theme in THEMES:
-        (dest / f"experiments-{theme}.svg").write_text(render(theme, panels), encoding="utf-8")
-    for title, _, unit, digits, a, b in panels:
-        print(f"{title}: {a[0]} {a[1][0]:.{digits}f}{unit} -> {b[0]} {b[1][0]:.{digits}f}{unit}")
+    metrics = build_metrics()
+    dest = HERE.parent / "docs/images/results.svg"
+    dest.write_text(render(metrics), encoding="utf-8", newline="\n")
+    for name, _, unit, digits, _, before, after in metrics:
+        print(f"{name}: {before:,.{digits}f}{unit} -> {after:,.{digits}f}{unit}")
 
 
 if __name__ == "__main__":
-    sys.stdout.reconfigure(encoding="utf-8")
     main()
