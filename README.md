@@ -107,6 +107,9 @@ https://github.com/user-attachments/assets/68ed86c8-f8c9-4a0a-825c-842ac4a33fc2
 
 ## 실행 방법
 
+<details>
+<summary>실행 방법 보기</summary>
+
 Python 3.11, Node.js 20.9 이상, OpenAI·Tavily API 키, Supabase 프로젝트가 필요합니다.
 
 ### 1. 환경 변수
@@ -157,6 +160,8 @@ cd backend
 pip install pytest
 python -m pytest tests -q
 ```
+
+</details>
 
 ## 한계와 개선 계획
 
